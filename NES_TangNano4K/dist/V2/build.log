@@ -1,0 +1,295 @@
+*** GOWIN Tcl Command Line Console  *** 
+Open project C:/Users/maco/AppData/Local/Temp/NesTangNano4K_v120_ppuram/NES/fpganes_4k/fpganes_4k.gprj finished
+GowinSynthesis start
+Running parser ...
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\DeltaSigmadac.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\MicroCode.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NES_TN4K.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NESClockGen.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\FramePulseSync.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NES4KMemoryController.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NES4KBuiltinRom.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\compat.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\cpu.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\gowin_clkdiv\gowin_clkdiv.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\gowin_rpll\gowin_rpll.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\gowin_rpll\gowin_rpll2.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\gowin_sp\gowin_sp_2KBx8.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\hdmi+a\audio_clock_regeneration_packet.sv'
+WARN  (EX2478) : Non-net output port 'clk_audio_counter_wrap' cannot be initialized at declaration in SystemVerilog mode("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\hdmi+a\audio_clock_regeneration_packet.sv":13)
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\hdmi+a\audio_info_frame.sv'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\hdmi+a\audio_sample_packet.sv'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\hdmi+a\auxiliary_video_information_info_frame.sv'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\hdmi+a\hdmi.sv'
+WARN  (EX2478) : Non-net output port 'cx' cannot be initialized at declaration in SystemVerilog mode("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\hdmi+a\hdmi.sv":40)
+WARN  (EX2478) : Non-net output port 'cy' cannot be initialized at declaration in SystemVerilog mode("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\hdmi+a\hdmi.sv":41)
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\hdmi+a\packet_assembler.sv'
+WARN  (EX2478) : Non-net output port 'counter' cannot be initialized at declaration in SystemVerilog mode("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\hdmi+a\packet_assembler.sv":11)
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\hdmi+a\packet_picker.sv'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\hdmi+a\serializer.sv'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\hdmi+a\source_product_description_info_frame.sv'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\hdmi+a\tmds_channel.sv'
+WARN  (EX2478) : Non-net output port 'tmds' cannot be initialized at declaration in SystemVerilog mode("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\hdmi+a\tmds_channel.sv":16)
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\hq2x.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\hw_led.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\nes.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ppu.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\rs232c_tx_rx.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ukp2nes.v'
+WARN  (EX3628) : Redeclaration of ANSI port 'conerr' is not allowed("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ukp2nes.v":11)
+WARN  (EX3628) : Redeclaration of ANSI port 'conerr' is not allowed("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ukp2nes.v":111)
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ukprom.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\vga.v'
+WARN  (EX3628) : Redeclaration of ANSI port 'vga_cv' is not allowed("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\vga.v":23)
+WARN  (EX3628) : Redeclaration of ANSI port 'hblnk' is not allowed("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\vga.v":25)
+WARN  (EX3628) : Redeclaration of ANSI port 'vblnk' is not allowed("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\vga.v":35)
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\hyperram_memory_interface\hyperram_memory_interface.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\gowin_pllvr\NES4K_HyperRAM_PLL.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\gowin_pllvr\NES4K_TMDS_PLL.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\gowin_pllvr\NES4K_DisplayPLL_V106.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NES4KJtagRomBridge.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\jtag_loader\gw_jtag_user1_word_loader.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\jtag_loader\gw_jtag.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\jtag_loader\jtag_user1_word_loader_sync_ip.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\jtag_loader\jtag_user1_word_loader_ram.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\jtag_loader\Async\jtag_user1_word_loader_ip.v'
+Analyzing Verilog file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\jtag_loader\Async\jtag_user1_word_loader_core.v'
+Analyzing VHDL file 'C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\sd_controller.vhd'
+Analyzing entity 'sd_controller'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\sd_controller.vhd":33)
+Analyzing architecture 'rtl'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\sd_controller.vhd":52)
+WARN  (EX4967) : Cannot read from 'out' object 'status', use 'buffer' or 'inout' instead("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\sd_controller.vhd":146)
+Compiling module 'NES_TN4K'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NES_TN4K.v":19)
+Extracting RAM for identifier 'pallut'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NES_TN4K.v":622)
+Compiling module 'GW_PLLVR'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\gowin_pllvr\NES4K_HyperRAM_PLL.v":8)
+Compiling module 'NESClockGen'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NESClockGen.v":3)
+Compiling module 'NES4K_DisplayPLL_V106'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\gowin_pllvr\NES4K_DisplayPLL_V106.v":9)
+Compiling module 'Gowin_CLKDIV'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\gowin_clkdiv\gowin_clkdiv.v":9)
+Compiling module 'hdmi_tx'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NES_TN4K.v":1146)
+WARN  (EX3780) : Using initial value of 'CTL' since it is never assigned("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NES_TN4K.v":1283)
+Compiling module 'synchronous_encoder_serializer'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NES_TN4K.v":1294)
+Compiling module 'tmds_channel'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\hdmi+a\tmds_channel.sv":4)
+WARN  (EX2565) : Input 'RESET' on this instance is undriven. Assigning to 0, simulation mismatch possible. Please assign the input or remove the declaration("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NES_TN4K.v":1303)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 10("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NES_TN4K.v":1288)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 11("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NES_TN4K.v":1290)
+WARN  (EX2565) : Input 'RESET' on this instance is undriven. Assigning to 0, simulation mismatch possible. Please assign the input or remove the declaration("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NES_TN4K.v":1256)
+Compiling module 'FramePulseSync'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\FramePulseSync.v":3)
+Compiling module 'FrameToggleSync'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\FramePulseSync.v":30)
+Compiling module 'VgaDriver'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\vga.v":4)
+WARN  (EX3791) : Expression size 11 truncated to fit in target size 10("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\vga.v":38)
+WARN  (EX3791) : Expression size 11 truncated to fit in target size 10("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\vga.v":49)
+WARN  (EX3791) : Expression size 11 truncated to fit in target size 10("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\vga.v":50)
+WARN  (EX3670) : Actual bit length 10 differs from formal bit length 1 for port 'vga_h'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NES_TN4K.v":590)
+WARN  (EX3670) : Actual bit length 10 differs from formal bit length 1 for port 'vga_v'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NES_TN4K.v":590)
+Compiling module 'LedDriver'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\hw_led.v":4)
+WARN  (EX3791) : Expression size 18 truncated to fit in target size 17("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\hw_led.v":15)
+WARN  (EX3791) : Expression size 4 truncated to fit in target size 3("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\hw_led.v":18)
+WARN  (EX3670) : Actual bit length 7 differs from formal bit length 8 for port 'SSEG_CA'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NES_TN4K.v":631)
+Compiling module 'NES(USE_LOGIC_MICROCODE=1,USE_HYPERRAM_HANDSHAKE=1,USE_CPU_PRG_WORD_CACHE=1)'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\nes.v":123)
+WARN  (EX3791) : Expression size 3 truncated to fit in target size 2("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\nes.v":224)
+Compiling module 'CPU(USE_LOGIC_MICROCODE=1)'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\cpu.v":173)
+Compiling module 'AddressGenerator'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\cpu.v":107)
+Compiling module 'MicroCodeTable(USE_LOGIC_DECODE=1)'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\MicroCode.v":2060)
+Compiling module 'MicroCodeTableInner'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\MicroCode.v":1)
+Extracting RAM for identifier 'L'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\MicroCode.v":2)
+Compiling module 'NewAlu'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\cpu.v":32)
+Compiling module 'MyAddSub'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\cpu.v":6)
+Compiling module 'MUXCY_L'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\compat.v":6)
+Compiling module 'MUXCY_D'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\compat.v":9)
+Compiling module 'MUXCY'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\compat.v":3)
+Compiling module 'XORCY'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\compat.v":13)
+Compiling module 'XOR2'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\compat.v":16)
+Compiling module 'ProgramCounter'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\cpu.v":149)
+Compiling module 'DmaController'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\nes.v":46)
+Compiling module 'rs232c_tx_rx'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\rs232c_tx_rx.v":8)
+Compiling module 'APU'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":624)
+Compiling module 'LenCtr_Lookup'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":4)
+Compiling module 'SquareChan'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":46)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 3("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":134)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 12("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":136)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 8("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":141)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 3("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":151)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 4("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":167)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 4("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":169)
+WARN  (EX3670) : Actual bit length 32 differs from formal bit length 1 for port 'sq2'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":678)
+WARN  (EX3670) : Actual bit length 32 differs from formal bit length 1 for port 'sq2'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":679)
+Compiling module 'TriangleChan'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":198)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 11("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":255)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 8("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":260)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 7("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":268)
+WARN  (EX3791) : Expression size 6 truncated to fit in target size 5("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":279)
+Compiling module 'NoiseChan'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":287)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 12("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":374)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 8("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":378)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 4("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":389)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 4("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":393)
+Compiling module 'DmcChan'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":405)
+Extracting RAM for identifier 'NewPeriod'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":432)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 9("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":515)
+WARN  (EX3791) : Expression size 4 truncated to fit in target size 3("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":526)
+WARN  (EX3791) : Expression size 16 truncated to fit in target size 15("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":536)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 12("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":537)
+WARN  (EX3791) : Expression size 17 truncated to fit in target size 16("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":718)
+Compiling module 'ApuLookupTable'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":552)
+Extracting RAM for identifier 'lookup'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":553)
+Compiling module 'PPU(SPRITE_WINDOW_START_Y=9'b001110110,SPRITE_WINDOW_START_X=9'b000111100,SPRITE_WINDOW_FIXED_ROW=4'b1000)'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ppu.v":497)
+Compiling module 'ClockGen'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ppu.v":103)
+WARN  (EX3791) : Expression size 10 truncated to fit in target size 9("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ppu.v":149)
+WARN  (EX3791) : Expression size 10 truncated to fit in target size 9("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ppu.v":168)
+Compiling module 'LoopyGen'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ppu.v":5)
+WARN  (EX3791) : Expression size 6 truncated to fit in target size 5("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ppu.v":41)
+WARN  (EX3791) : Expression size 4 truncated to fit in target size 3("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ppu.v":47)
+WARN  (EX3791) : Expression size 6 truncated to fit in target size 5("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ppu.v":53)
+WARN  (EX3791) : Expression size 16 truncated to fit in target size 15("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ppu.v":94)
+Compiling module 'BgPainter'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ppu.v":417)
+Compiling module 'SpriteRAM'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ppu.v":242)
+Extracting RAM for identifier 'sprtemp'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ppu.v":257)
+Extracting RAM for identifier 'oam'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ppu.v":258)
+WARN  (EX3791) : Expression size 4 truncated to fit in target size 3("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ppu.v":337)
+Compiling module 'SpriteAddressGen'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ppu.v":366)
+Compiling module 'SpriteSet'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ppu.v":213)
+Compiling module 'Sprite'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ppu.v":179)
+Compiling module 'PixelMuxer'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ppu.v":472)
+Compiling module 'PaletteRam'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ppu.v":480)
+Extracting RAM for identifier 'palette'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ppu.v":483)
+WARN  (EX3858) : System task 'write' is ignored for synthesis("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ppu.v":877)
+Compiling module 'MultiMapper'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1556)
+Compiling module 'MMC0'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":5)
+Compiling module 'MMC1'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":25)
+Compiling module 'Mapper28'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":947)
+Compiling module 'MMC2'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":136)
+Compiling module 'MMC3'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":253)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 8("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":287)
+Compiling module 'MMC5'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":397)
+Extracting RAM for identifier 'expansion_ram'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":437)
+WARN  (EX3791) : Expression size 7 truncated to fit in target size 6("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":542)
+WARN  (EX3858) : System task 'write' is ignored for synthesis("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":691)
+WARN  (EX3858) : System task 'write' is ignored for synthesis("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":694)
+Compiling module 'Mapper13'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":858)
+Compiling module 'Mapper15'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":884)
+Compiling module 'Mapper34'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1074)
+Compiling module 'Mapper41'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1120)
+Compiling module 'Mapper66'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1041)
+Compiling module 'Mapper68'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1157)
+Compiling module 'Mapper69'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1222)
+Compiling module 'Mapper71'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1314)
+Compiling module 'Mapper79'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1360)
+Compiling module 'Mapper228'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1450)
+Compiling module 'Mapper234'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1484)
+Compiling module 'Rambo1'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":714)
+WARN  (EX3791) : Expression size 3 truncated to fit in target size 2("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":771)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 8("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":809)
+Compiling module 'NesEvent'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1392)
+WARN  (EX3791) : Expression size 31 truncated to fit in target size 30("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1420)
+WARN  (EX3858) : System task 'write' is ignored for synthesis("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1423)
+Compiling module 'MemoryMultiplex'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\nes.v":96)
+Compiling module 'gw_jtag_user1_word_loader(MEM_BYTES=32'h00012020)'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\jtag_loader\gw_jtag_user1_word_loader.v":4)
+Compiling module 'GW_JTAG'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\jtag_loader\gw_jtag.v":1)
+Compiling module 'jtag_user1_word_loader_sync_ip(MEM_BYTES=32'b00000000000000010010000000100000)'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\jtag_loader\jtag_user1_word_loader_sync_ip.v":5)
+Compiling module 'jtag_user1_word_loader_ram(MEM_BYTES=32'b00000000000000010010000000100000)'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\jtag_loader\jtag_user1_word_loader_ram.v":7)
+Compiling module 'NES4KJtagRomBridge'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NES4KJtagRomBridge.v":3)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 13("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NES4KJtagRomBridge.v":107)
+Compiling module 'NES4KMemoryController'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NES4KMemoryController.v":3)
+Extracting RAM for identifier 'chr_mem'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NES4KMemoryController.v":59)
+Compiling module '**'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\hyperram_memory_interface\hyperram_memory_interface.v":5548)
+Compiling module 'Gowin_SP_2KBx8'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\gowin_sp\gowin_sp_2KBx8.v":9)
+Compiling module 'Simple2x'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\hq2x.v":278)
+Extracting RAM for identifier 'linebuf'("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\hq2x.v":285)
+WARN  (EX1998) : Net 'screen_width[9]' does not have a driver("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NES_TN4K.v":225)
+NOTE  (EX0101) : Current top module is "NES_TN4K"
+[5%] Running netlist conversion ...
+Running device independent optimization ...
+[10%] Optimizing Phase 0 completed
+[15%] Optimizing Phase 1 completed
+[25%] Optimizing Phase 2 completed
+Running inference ...
+[30%] Inferring Phase 0 completed
+[40%] Inferring Phase 1 completed
+[50%] Inferring Phase 2 completed
+[55%] Inferring Phase 3 completed
+Running technical mapping ...
+[60%] Tech-Mapping Phase 0 completed
+[65%] Tech-Mapping Phase 1 completed
+[75%] Tech-Mapping Phase 2 completed
+[80%] Tech-Mapping Phase 3 completed
+[90%] Tech-Mapping Phase 4 completed
+WARN  (NL0002) : The module "FramePulseSync" instantiated to "frame_sync_cdc" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NES_TN4K.v":572)
+WARN  (NL0002) : The module "LedDriver" instantiated to "led_driver" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NES_TN4K.v":631)
+WARN  (NL0002) : The module "LenCtr_Lookup" instantiated to "len" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":664)
+WARN  (NL0002) : The module "ApuLookupTable" instantiated to "lookup" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\apu.v":792)
+WARN  (NL0002) : The module "MyAddSub" instantiated to "addsub" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\cpu.v":82)
+WARN  (NL0002) : The module "MUXCY" instantiated to "MUXCY_7" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\cpu.v":20)
+WARN  (NL0002) : The module "MUXCY_D" instantiated to "MUXCY_D6" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\cpu.v":19)
+WARN  (NL0002) : The module "MUXCY_L" instantiated to "MUXCY_L0" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\cpu.v":13)
+WARN  (NL0002) : The module "MUXCY_L" instantiated to "MUXCY_L1" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\cpu.v":14)
+WARN  (NL0002) : The module "MUXCY_L" instantiated to "MUXCY_L2" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\cpu.v":15)
+WARN  (NL0002) : The module "MUXCY_L" instantiated to "MUXCY_L3" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\cpu.v":16)
+WARN  (NL0002) : The module "MUXCY_L" instantiated to "MUXCY_L4" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\cpu.v":17)
+WARN  (NL0002) : The module "MUXCY_L" instantiated to "MUXCY_L5" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\cpu.v":18)
+WARN  (NL0002) : The module "XOR2" instantiated to "X1" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\cpu.v":29)
+WARN  (NL0002) : The module "XORCY" instantiated to "XORCY0" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\cpu.v":21)
+WARN  (NL0002) : The module "XORCY" instantiated to "XORCY1" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\cpu.v":22)
+WARN  (NL0002) : The module "XORCY" instantiated to "XORCY2" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\cpu.v":23)
+WARN  (NL0002) : The module "XORCY" instantiated to "XORCY3" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\cpu.v":24)
+WARN  (NL0002) : The module "XORCY" instantiated to "XORCY4" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\cpu.v":25)
+WARN  (NL0002) : The module "XORCY" instantiated to "XORCY5" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\cpu.v":26)
+WARN  (NL0002) : The module "XORCY" instantiated to "XORCY6" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\cpu.v":27)
+WARN  (NL0002) : The module "XORCY" instantiated to "XORCY7" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\cpu.v":28)
+WARN  (NL0002) : The module "MemoryMultiplex" instantiated to "mem" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\nes.v":720)
+WARN  (NL0002) : The module "Mapper13" instantiated to "map13" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1608)
+WARN  (NL0002) : The module "Mapper15" instantiated to "map15" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1613)
+WARN  (NL0002) : The module "Mapper228" instantiated to "map228" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1654)
+WARN  (NL0002) : The module "Mapper234" instantiated to "map234" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1660)
+WARN  (NL0002) : The module "Mapper34" instantiated to "map34" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1618)
+WARN  (NL0002) : The module "Mapper41" instantiated to "map41" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1623)
+WARN  (NL0002) : The module "Mapper66" instantiated to "map66" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1628)
+WARN  (NL0002) : The module "Mapper68" instantiated to "map68" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1633)
+WARN  (NL0002) : The module "Mapper69" instantiated to "map69" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1638)
+WARN  (NL0002) : The module "Mapper71" instantiated to "map71" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1643)
+WARN  (NL0002) : The module "Mapper79" instantiated to "map79" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1648)
+WARN  (NL0002) : The module "MMC0" instantiated to "mmc0" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1575)
+WARN  (NL0002) : The module "MMC1" instantiated to "mmc1" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1580)
+WARN  (NL0002) : The module "MMC2" instantiated to "mmc2" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1590)
+WARN  (NL0002) : The module "MMC3" instantiated to "mmc3" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1595)
+WARN  (NL0002) : The module "MMC5" instantiated to "mmc5" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1603)
+WARN  (NL0002) : The module "NesEvent" instantiated to "nesev" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1669)
+WARN  (NL0002) : The module "Rambo1" instantiated to "rambo1" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\mmu.v":1665)
+WARN  (NL0002) : The module "PixelMuxer" instantiated to "pixel_muxer" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\ppu.v":681)
+WARN  (NL0002) : The module "Gowin_CLKDIV" instantiated to "u_div_5" is swept in optimizing("C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes\src\NES_TN4K.v":170)
+[95%] Generate netlist file "C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes_4k\impl\gwsynthesis\NES4K.vg" completed
+[100%] Generate report file "C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes_4k\impl\gwsynthesis\NES4K_syn.rpt.html" completed
+GowinSynthesis finish
+Reading netlist file: "C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes_4k\impl\gwsynthesis\NES4K.vg"
+Parsing netlist file "C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes_4k\impl\gwsynthesis\NES4K.vg" completed
+Processing netlist completed
+Reading constraint file: "C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes_4k\src\NES_TN4K_V1_0_120.cst"
+Physical Constraint parsed completed
+Running placement......
+[10%] Placement Phase 0 completed
+[20%] Placement Phase 1 completed
+[30%] Placement Phase 2 completed
+WARN  (TA1132) :  'jtag_rom_loader/tap/tck_pad_i' was determined to be a clock but was not created.
+WARN  (TA1117) : Can't calculate clocks' relationship between: "clk_nes_ppu" and "clk27M"
+WARN  (TA1117) : Can't calculate clocks' relationship between: "clk27M" and "clk_nes_ppu"
+[50%] Placement Phase 3 completed
+Running routing......
+[60%] Routing Phase 0 completed
+[70%] Routing Phase 1 completed
+[80%] Routing Phase 2 completed
+WARN  (PR1014) : Generic routing resource will be used to clock signal 'clk27M_d' by the specified constraint. And then it may lead to the excessive delay or skew
+[90%] Routing Phase 3 completed
+Running timing analysis......
+[95%] Timing analysis completed
+Placement and routing completed
+Bitstream generation in progress......
+Bitstream generation completed
+Running power analysis......
+[100%] Power analysis completed
+Generate file "C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes_4k\impl\pnr\NES4K.power.html" completed
+Generate file "C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes_4k\impl\pnr\NES4K.pin.html" completed
+Generate file "C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes_4k\impl\pnr\NES4K.rpt.html" completed
+Generate file "C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes_4k\impl\pnr\NES4K.rpt.txt" completed
+Generate file "C:\Users\maco\AppData\Local\Temp\NesTangNano4K_v120_ppuram\NES\fpganes_4k\impl\pnr\NES4K.tr.html" completed
+Mon Dec 14 21:09:03 2026
+

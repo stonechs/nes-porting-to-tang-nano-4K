@@ -1,0 +1,16 @@
+Log: D:\2026work\NesTangNano4K\Hi631\dist\V1.0.120\pig_user1_validation\user1.log
+Image: D:\2026work\NesTangNano4K\Hi631\dist\V1.0.115\pig.payload.bin; bytes=73736; aligned=73736; words=18434
+FPGA configuration and Flash are not modified; loading active NES PRG/CHR memory over USER1.
+D2XX device count: 2
+  [0] desc='USB Debugger A' serial='A' type=0x4 loc=305
+  [1] desc='USB Debugger B' serial='B' type=0x4 loc=306
+Opened D2XX index 0, handle=0x127C9C16780
+MPSSE sync: FA AA
+MPSSE divisor command: requested_nominal=1000000 Hz FT2232H_nominal=1000000 Hz divisor=29; physical TCK not measured
+HOLD_USER2=0x10
+WRITE_USER2=0x30
+READBACK_USER2=0x10
+RESUME_USER2=0x00
+READBACK: PASS (18434 words, byte-for-byte match)
+TOTAL_SECONDS=4.615
+RESULT: PASS

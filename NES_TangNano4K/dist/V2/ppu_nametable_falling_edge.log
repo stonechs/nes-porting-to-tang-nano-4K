@@ -1,0 +1,24 @@
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-312-g4c8586326 (mod)
+- Verilator: Built from 0.466 MB sources in 37 modules, into 0.395 MB in 7 C++ files needing 0.000 MB
+- Verilator: Walltime 0.149 s (elab=0.021, cvt=0.065, bld=0.000); cpu 0.000 s on 1 threads; allocated 23.184 MB
+**********************************************************************
+** Visual Studio 2022 Developer Command Prompt v17.14.45
+** Copyright (c) 2025 Microsoft Corporation
+**********************************************************************
+sc_time_stamp.cpp
+Vppu_nametable_falling_edge_tb___024root__0__Slow.cpp
+Vppu_nametable_falling_edge_tb___024root__0.cpp
+Vppu_nametable_falling_edge_tb___024root__Slow.cpp
+Vppu_nametable_falling_edge_tb__ConstPool__0__Slow.cpp
+Vppu_nametable_falling_edge_tb__main.cpp
+Vppu_nametable_falling_edge_tb__Syms__Slow.cpp
+Vppu_nametable_falling_edge_tb.cpp
+verilated.cpp
+verilated_timing.cpp
+verilated_threads.cpp
+正在生成代码...
+PASS: 2048 nametable writes, buffered PPUDATA reads, 1906 tile and 1905 attribute fetches
+- D:\2026work\NesTangNano4K\Hi631\NES\fpganes_4k\tests\ppu_nametable_falling_edge_tb.sv:125: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.055 devel
+- Verilator: $finish at 19ms; walltime 5.438 s; speed 3.574 ms/s
+- Verilator: cpu 0.000 s on 1 threads; allocated 3 MB

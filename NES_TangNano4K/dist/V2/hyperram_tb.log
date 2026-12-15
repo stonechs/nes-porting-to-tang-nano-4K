@@ -1,0 +1,24 @@
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-312-g4c8586326 (mod)
+- Verilator: Built from 0.102 MB sources in 6 modules, into 0.294 MB in 7 C++ files needing 0.000 MB
+- Verilator: Walltime 0.078 s (elab=0.006, cvt=0.026, bld=0.000); cpu 0.000 s on 1 threads; allocated 18.496 MB
+**********************************************************************
+** Visual Studio 2022 Developer Command Prompt v17.14.45
+** Copyright (c) 2025 Microsoft Corporation
+**********************************************************************
+sc_time_stamp.cpp
+Vnes4k_memory_controller_tb___024root__0__Slow.cpp
+Vnes4k_memory_controller_tb___024root__0.cpp
+Vnes4k_memory_controller_tb___024root__Slow.cpp
+Vnes4k_memory_controller_tb__ConstPool__0__Slow.cpp
+Vnes4k_memory_controller_tb__main.cpp
+Vnes4k_memory_controller_tb__Syms__Slow.cpp
+Vnes4k_memory_controller_tb.cpp
+verilated.cpp
+verilated_timing.cpp
+verilated_threads.cpp
+正在生成代码...
+PASS: HyperRAM CPU burst and on-chip CHR/VRAM tests
+- D:\2026work\NesTangNano4K\Hi631\NES\fpganes_4k\tests\nes4k_memory_controller_tb.v:190: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.055 devel
+- Verilator: $finish at 241us; walltime 0.224 s; speed 1.075 ms/s
+- Verilator: cpu 0.000 s on 1 threads; allocated 3 MB

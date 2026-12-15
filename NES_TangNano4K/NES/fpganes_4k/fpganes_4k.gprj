@@ -1,0 +1,57 @@
+<?xml version="1" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+    <Template>FPGA</Template>
+    <Version>5</Version>
+    <Device name="GW1NSR-4C" pn="GW1NSR-LV4CQN48PC6/I5">gw1nsr4c-000</Device>
+    <FileList>
+        <File path="../fpganes/src/DeltaSigmadac.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/MicroCode.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/NES_TN4K.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/NESClockGen.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/FramePulseSync.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/NES4KMemoryController.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/NES4KBuiltinRom.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/apu.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/compat.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/cpu.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/gowin_clkdiv/gowin_clkdiv.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/gowin_rpll/gowin_rpll.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/gowin_rpll/gowin_rpll2.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/gowin_sp/gowin_sp_2KBx8.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/hdmi+a/audio_clock_regeneration_packet.sv" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/hdmi+a/audio_info_frame.sv" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/hdmi+a/audio_sample_packet.sv" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/hdmi+a/auxiliary_video_information_info_frame.sv" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/hdmi+a/hdmi.sv" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/hdmi+a/packet_assembler.sv" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/hdmi+a/packet_picker.sv" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/hdmi+a/serializer.sv" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/hdmi+a/source_product_description_info_frame.sv" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/hdmi+a/tmds_channel.sv" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/hq2x.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/hw_led.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/mmu.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/nes.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/ppu.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/rs232c_tx_rx.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/ukp2nes.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/ukprom.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/vga.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/sd_controller.vhd" type="file.vhdl" enable="1"/>
+        <File path="../fpganes/src/hyperram_memory_interface/hyperram_memory_interface.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/gowin_pllvr/NES4K_HyperRAM_PLL.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/gowin_pllvr/NES4K_TMDS_PLL.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/gowin_pllvr/NES4K_DisplayPLL_V106.v" type="file.verilog" enable="1"/>
+        <File path="src/NES_TN4K_V1_0_120.cst" type="file.cst" enable="1"/>
+        <File path="src/NES4K_V1_0_120.sdc" type="file.sdc" enable="1"/>
+        <File path="../fpganes/src/gao/fpganes_vga.rao" type="file.gao" enable="0"/>
+        <File path="../fpganes/src/NES4KJtagRomBridge.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/jtag_loader/gw_jtag_user1_word_loader.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/jtag_loader/gw_jtag.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/jtag_loader/jtag_user1_word_loader_sync_ip.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/jtag_loader/jtag_user1_word_loader_ram.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/jtag_loader/Async/jtag_user1_word_loader_ip.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/jtag_loader/Async/jtag_user1_word_loader_core.v" type="file.verilog" enable="1"/>
+    </FileList>
+</Project>
