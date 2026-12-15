@@ -1,0 +1,238 @@
+Gowin V1.9.11.03 Education; 2026-12-14; HEAD 091974a
+PNR rerun with existing synthesis netlist; temporary report_timing command for clk_system.
+report_timing -setup -from_clock [get_clocks {clk_system}] -to_clock [get_clocks {clk_system}] -max_paths 20 -max_common_paths 1
+
+Path 1
+Slack -1.084
+Data Arrival Time 69.104
+Data Required Time 68.021
+From jtag_rom_bridge/mapper_flags_10_s0
+To memory/chr_mem_chr_mem_0_3_s
+Launch Clk clk_system:[R]
+Latch Clk clk_system:[R]
+AT DELAY TYPE RF FANOUT LOC NODE
+13.333 13.333 active clock edge time
+13.333 0.000 clk_system
+13.333 0.000 tCL RR 359 R12C4[0][A] core_divider_1_s0/Q
+14.731 1.397 tNET RR 1 R6C19[2][A] jtag_rom_bridge/mapper_flags_10_s0/CLK
+15.189 0.458 tC2Q RF 6 R6C19[2][A] jtag_rom_bridge/mapper_flags_10_s0/Q
+17.146 1.957 tNET FF 1 R12C20[3][A] nes/multi_mapper/prg_linaddr_15_s/I1
+18.178 1.032 tINS FF 3 R12C20[3][A] nes/multi_mapper/prg_linaddr_15_s/F
+18.194 0.016 tNET FF 1 R12C20[3][B] nes/multi_mapper/prg_linaddr_16_s/I2
+19.016 0.822 tINS FF 2 R12C20[3][B] nes/multi_mapper/prg_linaddr_16_s/F
+20.790 1.773 tNET FF 2 R12C25[2][B] nes/n336_s0/I1
+21.835 1.045 tINS FF 1 R12C25[2][B] nes/n336_s0/COUT
+21.835 0.000 tNET FF 2 R12C26[0][A] nes/n337_s0/CIN
+21.892 0.057 tINS FF 1 R12C26[0][A] nes/n337_s0/COUT
+21.892 0.000 tNET FF 2 R12C26[0][B] nes/n338_s0/CIN
+21.949 0.057 tINS FF 1 R12C26[0][B] nes/n338_s0/COUT
+21.949 0.000 tNET FF 2 R12C26[1][A] nes/n339_s0/CIN
+22.006 0.057 tINS FF 1 R12C26[1][A] nes/n339_s0/COUT
+24.022 2.016 tNET FF 1 R16C28[0][B] nes/n159_s7/I0
+24.824 0.802 tINS FR 1 R16C28[0][B] nes/n159_s7/F
+25.243 0.419 tNET RR 1 R17C28[1][B] nes/n159_s1/I0
+25.869 0.626 tINS RF 18 R17C28[1][B] nes/n159_s1/F
+27.202 1.333 tNET FF 1 R15C26[2][B] nes/dbg_access_probe_cpu_req_Z_s1/I3
+28.024 0.822 tINS FF 6 R15C26[2][B] nes/dbg_access_probe_cpu_req_Z_s1/F
+28.845 0.821 tNET FF 1 R14C25[2][B] nes/from_data_bus_0_s7/I3
+29.667 0.822 tINS FF 2 R14C25[2][B] nes/from_data_bus_0_s7/F
+32.111 2.443 tNET FF 1 R4C25[3][B] nes/from_data_bus_0_s2/I2
+33.210 1.099 tINS FF 3 R4C25[3][B] nes/from_data_bus_0_s2/F
+37.589 4.379 tNET FF 1 R13C21[1][B] nes/from_data_bus_0_s12/I3
+38.215 0.626 tINS FF 10 R13C21[1][B] nes/from_data_bus_0_s12/F
+41.634 3.419 tNET FF 1 R4C24[3][A] nes/cpu/new_alu/R_0_s8/I0
+42.733 1.099 tINS FF 1 R4C24[3][A] nes/cpu/new_alu/R_0_s8/F
+45.639 2.907 tNET FF 2 R5C23[0][B] nes/cpu/new_alu/n55_s1/CIN
+45.696 0.057 tINS FF 1 R5C23[0][B] nes/cpu/new_alu/n55_s1/COUT
+45.696 0.000 tNET FF 2 R5C23[1][A] nes/cpu/new_alu/n54_s1/CIN
+45.753 0.057 tINS FF 1 R5C23[1][A] nes/cpu/new_alu/n54_s1/COUT
+45.753 0.000 tNET FF 2 R5C23[1][B] nes/cpu/new_alu/n53_s1/CIN
+45.810 0.057 tINS FF 1 R5C23[1][B] nes/cpu/new_alu/n53_s1/COUT
+45.810 0.000 tNET FF 2 R5C23[2][A] nes/cpu/new_alu/n52_s1/CIN
+45.867 0.057 tINS FF 1 R5C23[2][A] nes/cpu/new_alu/n52_s1/COUT
+45.867 0.000 tNET FF 2 R5C23[2][B] nes/cpu/new_alu/n51_s1/CIN
+46.430 0.563 tINS FF 1 R5C23[2][B] nes/cpu/new_alu/n51_s1/SUM
+47.405 0.975 tNET FF 1 R5C27[3][A] nes/cpu/n374_s13/I1
+48.437 1.032 tINS FF 1 R5C27[3][A] nes/cpu/n374_s13/F
+48.443 0.005 tNET FF 1 R5C27[2][B] nes/cpu/n374_s11/I3
+49.265 0.822 tINS FF 2 R5C27[2][B] nes/cpu/n374_s11/F
+50.893 1.628 tNET FF 1 R11C25[0][B] nes/cpu/n374_s9/I1
+51.925 1.032 tINS FF 7 R11C25[0][B] nes/cpu/n374_s9/F
+55.178 3.254 tNET FF 1 R4C27[1][A] nes/chr_dout_7_s10/I1
+56.000 0.822 tINS FF 2 R4C27[1][A] nes/chr_dout_7_s10/F
+57.943 1.943 tNET FF 1 R13C26[1][B] nes/chr_dout_7_s7/I3
+59.004 1.061 tINS FR 1 R13C26[1][B] nes/chr_dout_7_s7/F
+59.423 0.419 tNET RR 1 R14C26[1][A] nes/chr_dout_7_s1/I1
+60.522 1.099 tINS RF 3 R14C26[1][A] nes/chr_dout_7_s1/F
+61.670 1.148 tNET FF 1 R18C25[0][B] nes/chr_dout_7_s/I1
+62.769 1.099 tINS FF 36 R18C25[0][B] nes/chr_dout_7_s/F
+67.201 4.432 tNET FF 1 R11C12[1][B] memory/chr_mem_s122/I0
+68.300 1.099 tINS FF 1 R11C12[1][B] memory/chr_mem_s122/F
+69.104 0.804 tNET FF 1 BSRAM_R10[3] memory/chr_mem_chr_mem_0_3_s/DI[1]
+AT DELAY TYPE RF FANOUT LOC NODE
+66.667 66.667 active clock edge time
+66.667 0.000 clk_system
+66.667 0.000 tCL RR 359 R12C4[0][A] core_divider_1_s0/Q
+68.064 1.397 tNET RR 1 BSRAM_R10[3] memory/chr_mem_chr_mem_0_3_s/CLKA
+68.021 -0.043 tSu 1 BSRAM_R10[3] memory/chr_mem_chr_mem_0_3_s
+Clock Skew 0.000
+Setup Relationship 53.333
+Logic Level 23
+Arrival Clock Path Delay cell: 0.000, 0.000%; route: 1.397, 100.000%
+Arrival Data Path Delay cell: 17.823, 32.779%; route: 36.092, 66.378%; tC2Q: 0.458, 0.843%
+Required Clock Path Delay cell: 0.000, 0.000%; route: 1.397, 100.000%
+Clock Skew 0.000 Setup Relationship 53.333 Logic Level 23 Arrival Clock Path Delay cell: 0.000, 0.000%; route: 1.397, 100.000% Arrival Data Path Delay cell: 17.823, 32.779%; route: 36.092, 66.378%; tC2Q: 0.458, 0.843% Required Clock Path Delay cell: 0.000, 0.000%; route: 1.397, 100.000% 
+
+Path 2
+Slack -0.932
+Data Arrival Time 68.953
+Data Required Time 68.021
+From jtag_rom_bridge/mapper_flags_10_s0
+To memory/chr_mem_chr_mem_0_2_s
+Launch Clk clk_system:[R]
+Latch Clk clk_system:[R]
+AT DELAY TYPE RF FANOUT LOC NODE
+13.333 13.333 active clock edge time
+13.333 0.000 clk_system
+13.333 0.000 tCL RR 359 R12C4[0][A] core_divider_1_s0/Q
+14.731 1.397 tNET RR 1 R6C19[2][A] jtag_rom_bridge/mapper_flags_10_s0/CLK
+15.189 0.458 tC2Q RF 6 R6C19[2][A] jtag_rom_bridge/mapper_flags_10_s0/Q
+17.146 1.957 tNET FF 1 R12C20[3][A] nes/multi_mapper/prg_linaddr_15_s/I1
+18.178 1.032 tINS FF 3 R12C20[3][A] nes/multi_mapper/prg_linaddr_15_s/F
+18.194 0.016 tNET FF 1 R12C20[3][B] nes/multi_mapper/prg_linaddr_16_s/I2
+19.016 0.822 tINS FF 2 R12C20[3][B] nes/multi_mapper/prg_linaddr_16_s/F
+20.790 1.773 tNET FF 2 R12C25[2][B] nes/n336_s0/I1
+21.835 1.045 tINS FF 1 R12C25[2][B] nes/n336_s0/COUT
+21.835 0.000 tNET FF 2 R12C26[0][A] nes/n337_s0/CIN
+21.892 0.057 tINS FF 1 R12C26[0][A] nes/n337_s0/COUT
+21.892 0.000 tNET FF 2 R12C26[0][B] nes/n338_s0/CIN
+21.949 0.057 tINS FF 1 R12C26[0][B] nes/n338_s0/COUT
+21.949 0.000 tNET FF 2 R12C26[1][A] nes/n339_s0/CIN
+22.006 0.057 tINS FF 1 R12C26[1][A] nes/n339_s0/COUT
+24.022 2.016 tNET FF 1 R16C28[0][B] nes/n159_s7/I0
+24.824 0.802 tINS FR 1 R16C28[0][B] nes/n159_s7/F
+25.243 0.419 tNET RR 1 R17C28[1][B] nes/n159_s1/I0
+25.869 0.626 tINS RF 18 R17C28[1][B] nes/n159_s1/F
+27.202 1.333 tNET FF 1 R15C26[2][B] nes/dbg_access_probe_cpu_req_Z_s1/I3
+28.024 0.822 tINS FF 6 R15C26[2][B] nes/dbg_access_probe_cpu_req_Z_s1/F
+28.845 0.821 tNET FF 1 R14C25[2][B] nes/from_data_bus_0_s7/I3
+29.667 0.822 tINS FF 2 R14C25[2][B] nes/from_data_bus_0_s7/F
+32.111 2.443 tNET FF 1 R4C25[3][B] nes/from_data_bus_0_s2/I2
+33.210 1.099 tINS FF 3 R4C25[3][B] nes/from_data_bus_0_s2/F
+37.589 4.379 tNET FF 1 R13C21[1][B] nes/from_data_bus_0_s12/I3
+38.215 0.626 tINS FF 10 R13C21[1][B] nes/from_data_bus_0_s12/F
+41.634 3.419 tNET FF 1 R4C24[3][A] nes/cpu/new_alu/R_0_s8/I0
+42.733 1.099 tINS FF 1 R4C24[3][A] nes/cpu/new_alu/R_0_s8/F
+45.639 2.907 tNET FF 2 R5C23[0][B] nes/cpu/new_alu/n55_s1/CIN
+45.696 0.057 tINS FF 1 R5C23[0][B] nes/cpu/new_alu/n55_s1/COUT
+45.696 0.000 tNET FF 2 R5C23[1][A] nes/cpu/new_alu/n54_s1/CIN
+46.259 0.563 tINS FF 1 R5C23[1][A] nes/cpu/new_alu/n54_s1/SUM
+47.064 0.804 tNET FF 1 R5C26[2][B] nes/cpu/n377_s14/I2
+48.090 1.026 tINS FR 1 R5C26[2][B] nes/cpu/n377_s14/F
+48.509 0.419 tNET RR 1 R5C27[1][A] nes/cpu/n377_s10/I1
+49.608 1.099 tINS RF 2 R5C27[1][A] nes/cpu/n377_s10/F
+50.747 1.140 tNET FF 1 R6C26[1][B] nes/cpu/new_alu/AluR_3_s6/I1
+51.846 1.099 tINS FF 3 R6C26[1][B] nes/cpu/new_alu/AluR_3_s6/F
+52.668 0.821 tNET FF 1 R5C25[0][B] nes/chr_dout_7_s15/I3
+53.694 1.026 tINS FR 1 R5C25[0][B] nes/chr_dout_7_s15/F
+54.112 0.419 tNET RR 1 R5C25[3][A] nes/chr_dout_7_s5/I3
+55.144 1.032 tINS RF 4 R5C25[3][A] nes/chr_dout_7_s5/F
+56.779 1.635 tNET FF 1 R11C23[2][B] nes/ppu/sprite_ram/oam_10344_DIAREG_G_4_s3/I1
+57.601 0.822 tINS FF 3 R11C23[2][B] nes/ppu/sprite_ram/oam_10344_DIAREG_G_4_s3/F
+58.100 0.499 tNET FF 1 R13C23[0][B] nes/ppu/sprite_ram/oam_10344_DIAREG_G_4_s2/I0
+59.132 1.032 tINS FF 26 R13C23[0][B] nes/ppu/sprite_ram/oam_10344_DIAREG_G_4_s2/F
+67.116 7.984 tNET FF 1 R11C9[0][A] memory/chr_mem_s119/I0
+68.148 1.032 tINS FF 1 R11C9[0][A] memory/chr_mem_s119/F
+68.953 0.804 tNET FF 1 BSRAM_R10[2] memory/chr_mem_chr_mem_0_2_s/DI[0]
+AT DELAY TYPE RF FANOUT LOC NODE
+66.667 66.667 active clock edge time
+66.667 0.000 clk_system
+66.667 0.000 tCL RR 359 R12C4[0][A] core_divider_1_s0/Q
+68.064 1.397 tNET RR 1 BSRAM_R10[2] memory/chr_mem_chr_mem_0_2_s/CLKA
+68.021 -0.043 tSu 1 BSRAM_R10[2] memory/chr_mem_chr_mem_0_2_s
+Clock Skew 0.000
+Setup Relationship 53.333
+Logic Level 22
+Arrival Clock Path Delay cell: 0.000, 0.000%; route: 1.397, 100.000%
+Arrival Data Path Delay cell: 17.754, 32.743%; route: 36.010, 66.412%; tC2Q: 0.458, 0.845%
+Required Clock Path Delay cell: 0.000, 0.000%; route: 1.397, 100.000%
+Clock Skew 0.000 Setup Relationship 53.333 Logic Level 22 Arrival Clock Path Delay cell: 0.000, 0.000%; route: 1.397, 100.000% Arrival Data Path Delay cell: 17.754, 32.743%; route: 36.010, 66.412%; tC2Q: 0.458, 0.845% Required Clock Path Delay cell: 0.000, 0.000%; route: 1.397, 100.000% 
+
+Path 3
+Slack -0.517
+Data Arrival Time 68.538
+Data Required Time 68.021
+From jtag_rom_bridge/mapper_flags_10_s0
+To memory/chr_mem_chr_mem_0_2_s
+Launch Clk clk_system:[R]
+Latch Clk clk_system:[R]
+AT DELAY TYPE RF FANOUT LOC NODE
+13.333 13.333 active clock edge time
+13.333 0.000 clk_system
+13.333 0.000 tCL RR 359 R12C4[0][A] core_divider_1_s0/Q
+14.731 1.397 tNET RR 1 R6C19[2][A] jtag_rom_bridge/mapper_flags_10_s0/CLK
+15.189 0.458 tC2Q RF 6 R6C19[2][A] jtag_rom_bridge/mapper_flags_10_s0/Q
+17.146 1.957 tNET FF 1 R12C20[3][A] nes/multi_mapper/prg_linaddr_15_s/I1
+18.178 1.032 tINS FF 3 R12C20[3][A] nes/multi_mapper/prg_linaddr_15_s/F
+18.194 0.016 tNET FF 1 R12C20[3][B] nes/multi_mapper/prg_linaddr_16_s/I2
+19.016 0.822 tINS FF 2 R12C20[3][B] nes/multi_mapper/prg_linaddr_16_s/F
+20.790 1.773 tNET FF 2 R12C25[2][B] nes/n336_s0/I1
+21.835 1.045 tINS FF 1 R12C25[2][B] nes/n336_s0/COUT
+21.835 0.000 tNET FF 2 R12C26[0][A] nes/n337_s0/CIN
+21.892 0.057 tINS FF 1 R12C26[0][A] nes/n337_s0/COUT
+21.892 0.000 tNET FF 2 R12C26[0][B] nes/n338_s0/CIN
+21.949 0.057 tINS FF 1 R12C26[0][B] nes/n338_s0/COUT
+21.949 0.000 tNET FF 2 R12C26[1][A] nes/n339_s0/CIN
+22.006 0.057 tINS FF 1 R12C26[1][A] nes/n339_s0/COUT
+24.022 2.016 tNET FF 1 R16C28[0][B] nes/n159_s7/I0
+24.824 0.802 tINS FR 1 R16C28[0][B] nes/n159_s7/F
+25.243 0.419 tNET RR 1 R17C28[1][B] nes/n159_s1/I0
+25.869 0.626 tINS RF 18 R17C28[1][B] nes/n159_s1/F
+27.202 1.333 tNET FF 1 R15C26[2][B] nes/dbg_access_probe_cpu_req_Z_s1/I3
+28.024 0.822 tINS FF 6 R15C26[2][B] nes/dbg_access_probe_cpu_req_Z_s1/F
+28.845 0.821 tNET FF 1 R14C25[2][B] nes/from_data_bus_0_s7/I3
+29.667 0.822 tINS FF 2 R14C25[2][B] nes/from_data_bus_0_s7/F
+32.111 2.443 tNET FF 1 R4C25[3][B] nes/from_data_bus_0_s2/I2
+33.210 1.099 tINS FF 3 R4C25[3][B] nes/from_data_bus_0_s2/F
+37.589 4.379 tNET FF 1 R13C21[1][B] nes/from_data_bus_0_s12/I3
+38.215 0.626 tINS FF 10 R13C21[1][B] nes/from_data_bus_0_s12/F
+41.634 3.419 tNET FF 1 R4C24[3][A] nes/cpu/new_alu/R_0_s8/I0
+42.733 1.099 tINS FF 1 R4C24[3][A] nes/cpu/new_alu/R_0_s8/F
+45.639 2.907 tNET FF 2 R5C23[0][B] nes/cpu/new_alu/n55_s1/CIN
+45.696 0.057 tINS FF 1 R5C23[0][B] nes/cpu/new_alu/n55_s1/COUT
+45.696 0.000 tNET FF 2 R5C23[1][A] nes/cpu/new_alu/n54_s1/CIN
+45.753 0.057 tINS FF 1 R5C23[1][A] nes/cpu/new_alu/n54_s1/COUT
+45.753 0.000 tNET FF 2 R5C23[1][B] nes/cpu/new_alu/n53_s1/CIN
+45.810 0.057 tINS FF 1 R5C23[1][B] nes/cpu/new_alu/n53_s1/COUT
+45.810 0.000 tNET FF 2 R5C23[2][A] nes/cpu/new_alu/n52_s1/CIN
+45.867 0.057 tINS FF 1 R5C23[2][A] nes/cpu/new_alu/n52_s1/COUT
+45.867 0.000 tNET FF 2 R5C23[2][B] nes/cpu/new_alu/n51_s1/CIN
+46.430 0.563 tINS FF 1 R5C23[2][B] nes/cpu/new_alu/n51_s1/SUM
+47.405 0.975 tNET FF 1 R5C27[3][A] nes/cpu/n374_s13/I1
+48.437 1.032 tINS FF 1 R5C27[3][A] nes/cpu/n374_s13/F
+48.443 0.005 tNET FF 1 R5C27[2][B] nes/cpu/n374_s11/I3
+49.265 0.822 tINS FF 2 R5C27[2][B] nes/cpu/n374_s11/F
+50.893 1.628 tNET FF 1 R11C25[0][B] nes/cpu/n374_s9/I1
+51.925 1.032 tINS FF 7 R11C25[0][B] nes/cpu/n374_s9/F
+55.509 3.584 tNET FF 1 R3C27[3][B] nes/cpu/new_alu/AluR_5_s1/I3
+56.541 1.032 tINS FF 1 R3C27[3][B] nes/cpu/new_alu/AluR_5_s1/F
+57.516 0.975 tNET FF 1 R4C25[1][B] nes/cpu/new_alu/AluR_5_s/I1
+58.548 1.032 tINS FF 8 R4C25[1][B] nes/cpu/new_alu/AluR_5_s/F
+61.641 3.094 tNET FF 1 R16C25[3][B] nes/chr_dout_5_s2/I2
+62.267 0.626 tINS FF 60 R16C25[3][B] nes/chr_dout_5_s2/F
+67.494 5.226 tNET FF 1 R9C8[3][B] memory/chr_mem_s120/I0
+68.119 0.625 tINS FR 1 R9C8[3][B] memory/chr_mem_s120/F
+68.538 0.419 tNET RR 1 BSRAM_R10[2] memory/chr_mem_chr_mem_0_2_s/DI[1]
+AT DELAY TYPE RF FANOUT LOC NODE
+66.667 66.667 active clock edge time
+66.667 0.000 clk_system
+66.667 0.000 tCL RR 359 R12C4[0][A] core_divider_1_s0/Q
+68.064 1.397 tNET RR 1 BSRAM_R10[2] memory/chr_mem_chr_mem_0_2_s/CLKA
+68.021 -0.043 tSu 1 BSRAM_R10[2] memory/chr_mem_chr_mem_0_2_s
+Clock Skew 0.000
+Setup Relationship 53.333
+Logic Level 22
+Arrival Clock Path Delay cell: 0.000, 0.000%; route: 1.397, 100.000%
+Arrival Data Path Delay cell: 15.958, 29.658%; route: 37.391, 69.490%; tC2Q: 0.458, 0.852%
+Required Clock Path Delay cell: 0.000, 0.000%; route: 1.397, 100.000%
+Clock Skew 0.000 Setup Relationship 53.333 Logic Level 22 Arrival Clock Path Delay cell: 0.000, 0.000%; route: 1.397, 100.000% Arrival Data Path Delay cell: 15.958, 29.658%; route: 37.391, 69.490%; tC2Q: 0.458, 0.852% Required Clock Path Delay cell: 0.000, 0.000%; route: 1.397, 100.000% 
