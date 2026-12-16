@@ -29,7 +29,7 @@ $rtl = @(
     (Join-Path $repoRoot 'NES\fpganes\src\MicroCode.v'),
     (Join-Path $repoRoot 'NES\fpganes\src\rs232c_tx_rx.v')
 )
-& $verilator --cc --exe --main --timing -Wno-fatal -Wno-WIDTHEXPAND --top-module nes_cpu_ppu_ratio_tb --Mdir $buildDir @rtl
+& $verilator --cc --exe --main --timing -DNES_4K_ENABLE_DIAGNOSTICS -Wno-fatal -Wno-WIDTHEXPAND --top-module nes_cpu_ppu_ratio_tb --Mdir $buildDir @rtl
 if ($LASTEXITCODE -ne 0) { throw "Verilator elaboration failed ($LASTEXITCODE)" }
 
 $timeShim = Join-Path $buildDir 'sc_time_stamp.cpp'

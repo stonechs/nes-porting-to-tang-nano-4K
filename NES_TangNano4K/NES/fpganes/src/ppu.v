@@ -623,8 +623,13 @@ endmodule  // PaletteRam
                        sprite_eval_state_internal,
                        sprite_oam_ptr_internal);
   assign sprite_overflow_flag = sprite_overflow;
+`ifdef NES_4K_ENABLE_DIAGNOSTICS
   assign sprite_eval_state = sprite_eval_state_internal;
   assign sprite_oam_ptr = sprite_oam_ptr_internal;
+`else
+  assign sprite_eval_state = 2'b0;
+  assign sprite_oam_ptr = 8'b0;
+`endif
   wire [4:0] obj_pixel_noblank;
   wire [12:0] sprite_vram_addr;
   wire is_obj0_pixel;               // True if obj_pixel originates from sprite0.
@@ -650,10 +655,15 @@ endmodule  // PaletteRam
   
   reg sprite0_hit_bg;            // True if sprite#0 has collided with the BG in the last frame.
   assign sprite0_hit = sprite0_hit_bg;
+`ifdef NES_4K_ENABLE_DIAGNOSTICS
   assign sprite0_pixel_active = !cycle[8] && !is_pre_render_line && obj0_on_line &&
                                 is_obj0_pixel && show_obj_on_pixel;
   assign sprite0_bg_overlap = sprite0_pixel_active && is_rendering &&
                               bg_pixel[1:0] != 0;
+`else
+  assign sprite0_pixel_active = 1'b0;
+  assign sprite0_bg_overlap = 1'b0;
+`endif
   always @(posedge clk) if (ce) begin
     if (exiting_vblank)
       sprite0_hit_bg <= 0;
@@ -680,6 +690,7 @@ endmodule  // PaletteRam
   wire pixel_is_obj;
   PixelMuxer pixel_muxer(bg_pixel, obj_pixel[3:0], obj_pixel[4], pixel, pixel_is_obj);
 
+`ifdef NES_4K_ENABLE_DIAGNOSTICS
   // Keep a frame-level count of pixels that survive sprite priority and
   // clipping. The board diagnostic overlay uses it to separate PPU sprite
   // generation from line-buffer/display readout failures.
@@ -819,6 +830,15 @@ endmodule  // PaletteRam
         oam_write_count_live <= oam_write_count_live + 1'b1;
     end
   end
+`else
+  always @* begin
+    sprite_pixel_count = 16'b0;
+    oam_write_count = 16'b0;
+    selected_sprite_seen = 1'b0;
+    sprite_in_target_window = 1'b0;
+    sprite_probe_row = 4'b0;
+  end
+`endif
  
   // Compute the value to put on the VRAM address bus
   // Palette reads return palette RAM immediately, while the PPUDATA read

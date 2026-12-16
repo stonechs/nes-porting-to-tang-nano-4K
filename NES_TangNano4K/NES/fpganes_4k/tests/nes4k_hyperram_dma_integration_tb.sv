@@ -25,7 +25,20 @@ module nes4k_hyperram_dma_integration_tb #(
   wire [7:0] prg_din;
   wire prg_read, prg_write;
   wire [1:0] cpu_cycle_counter, dbgctr;
-  wire [31:0] dbgadr;
+  wire [31:0] dbgadr, dbg_source, dbg_rom_data, dbg_ram_write, dbg_readback;
+  wire [31:0] dbg_core_read;
+  wire [7:0] dbg_test_result, dbg_ppumask_last, dbg_oam_dma_page;
+  wire [15:0] dbg_ppumask_write_count, dbg_ram0f_trace;
+  wire [14:0] dbg_cpu_commit_count;
+  wire dbg_ram0f_seen, dbg_case_sprite_pixel_seen, dbg_case_bg_overlap_seen;
+  wire dbg_case_sprite0_hit_seen, dbg_case_overflow_seen, dbg_status_read_seen;
+  wire dbg_status_bit, dbg_eval_ppu_status, dbg_eval_overflow_at_read;
+  wire [1:0] dbg_eval_state;
+  wire [7:0] dbg_eval_oam_ptr;
+  wire [8:0] dbg_eval_scanline, dbg_eval_cycle;
+  wire dbg_oam_dma_start, dbg_cpu_stats_toggle;
+  wire dbg_access_probe_cpu_req, dbg_access_probe_cpu_advance;
+  wire dbg_access_probe_response_ready;
   wire txs, hyperram_req, hyperram_we;
   wire [21:0] hyperram_addr;
   wire [7:0] hyperram_data;
@@ -156,22 +169,36 @@ module nes4k_hyperram_dma_integration_tb #(
     .prg_linaddr(prg_linaddr), .prg_din(prg_din),
     .prg_read(prg_read), .prg_write(prg_write),
     .cpu_cycle_counter(cpu_cycle_counter), .dbgadr(dbgadr), .dbgctr(dbgctr),
-    .dbg_source(), .dbg_rom_data(), .dbg_ram_write(), .dbg_readback(),
+    .dbg_source(dbg_source), .dbg_rom_data(dbg_rom_data),
+    .dbg_ram_write(dbg_ram_write), .dbg_readback(dbg_readback),
     .txs(txs), .rxs(1'b1), .hyperram_ack(nes_ack),
     .hyperram_req(hyperram_req), .hyperram_addr(hyperram_addr),
     .hyperram_data(hyperram_data), .hyperram_we(hyperram_we),
     .sprite_pixel_count(sprite_pixel_count), .ppu_render_enable(render_enable),
     .ppu_oam_write_count(oam_write_count), .ppu_selected_sprite_seen(selected_sprite_seen),
-    .dbg_core_read(), .ppu_sprite0_hit(),
-    .dbg_test_result(), .dbg_ppumask_last(), .dbg_ppumask_write_count(),
-    .dbg_case_sprite_pixel_seen(), .dbg_case_bg_overlap_seen(),
-    .dbg_case_sprite0_hit_seen(), .dbg_case_overflow_seen(),
-    .dbg_status_read_seen(), .dbg_status_bit(), .dbg_eval_state(),
-    .dbg_eval_oam_ptr(), .dbg_eval_scanline(), .dbg_eval_cycle(),
-    .dbg_eval_ppu_status(), .dbg_eval_overflow_at_read(),
+    .dbg_core_read(dbg_core_read), .ppu_sprite0_hit(),
+    .dbg_test_result(dbg_test_result), .dbg_ppumask_last(dbg_ppumask_last),
+    .dbg_ppumask_write_count(dbg_ppumask_write_count),
+    .dbg_ram0f_trace(dbg_ram0f_trace), .dbg_ram0f_seen(dbg_ram0f_seen),
+    .dbg_case_sprite_pixel_seen(dbg_case_sprite_pixel_seen),
+    .dbg_case_bg_overlap_seen(dbg_case_bg_overlap_seen),
+    .dbg_case_sprite0_hit_seen(dbg_case_sprite0_hit_seen),
+    .dbg_case_overflow_seen(dbg_case_overflow_seen),
+    .dbg_status_read_seen(dbg_status_read_seen), .dbg_status_bit(dbg_status_bit),
+    .dbg_eval_state(dbg_eval_state), .dbg_eval_oam_ptr(dbg_eval_oam_ptr),
+    .dbg_eval_scanline(dbg_eval_scanline), .dbg_eval_cycle(dbg_eval_cycle),
+    .dbg_eval_ppu_status(dbg_eval_ppu_status),
+    .dbg_eval_overflow_at_read(dbg_eval_overflow_at_read),
+    .dbg_oam_dma_start(dbg_oam_dma_start), .dbg_oam_dma_page(dbg_oam_dma_page),
+    .dbg_cpu_commit_count(dbg_cpu_commit_count),
+    .dbg_cpu_stats_toggle(dbg_cpu_stats_toggle),
+    .dbg_access_probe_cpu_req(dbg_access_probe_cpu_req),
+    .dbg_access_probe_cpu_advance(dbg_access_probe_cpu_advance),
+    .dbg_access_probe_response_ready(dbg_access_probe_response_ready),
     .hyperram_word(controller_cpu_word),
     .hyperram_word_mask(controller_cpu_word_mask)
   );
+  wire cpu_transfer_commit = dut.apu_ce && !dut.pause_cpu && !dut.hyperram_wait;
 
   // Check the V1.0.96 launch boundary on the real NES mailbox-capture edge.
   // Address/data/direction must be captured together; idle ACK launches REQ
@@ -198,7 +225,7 @@ module nes4k_hyperram_dma_integration_tb #(
       trace_event("REQ_CAPTURE",trace_transaction_id,dut.cpu_cycle_counter,
         dut.cpu_debug_pc,dut.cpu_addr,dut.prg_linaddr,hyperram_addr,
         hyperram_data,hyperram_we,hyperram_req,nes_ack,dut.hyperram_busy,
-        dut.hyperram_wait,dut.from_data_bus,dut.cpu_transfer_commit,
+        dut.hyperram_wait,dut.from_data_bus,cpu_transfer_commit,
         dut.dma_hyper_read_pending,dut.odd_or_even,trace_wait_opportunities);
       if (hyperram_addr !== address_at_capture ||
           hyperram_data !== data_at_capture || hyperram_we !== write_at_capture)
@@ -244,7 +271,7 @@ module nes4k_hyperram_dma_integration_tb #(
         dut.cpu_debug_pc,dut.cpu_addr,memory.addr_r,hyperram_addr,
         memory.active_data,memory.cmd_r,hyperram_req,controller_ack,
         dut.hyperram_busy,dut.hyperram_wait,dut.from_data_bus,
-        dut.cpu_transfer_commit,dut.dma_hyper_read_pending,dut.odd_or_even,
+        cpu_transfer_commit,dut.dma_hyper_read_pending,dut.odd_or_even,
         trace_wait_opportunities);
       expected_req_valid = 0;
     end
@@ -259,7 +286,7 @@ module nes4k_hyperram_dma_integration_tb #(
         dut.cpu_debug_pc,dut.cpu_addr,memory.addr_r,hyperram_addr,
         memory.dout_cpu_hyper,memory.cmd_r,hyperram_req,controller_ack,
         dut.hyperram_busy,dut.hyperram_wait,dut.from_data_bus,
-        dut.cpu_transfer_commit,dut.dma_hyper_read_pending,dut.odd_or_even,
+        cpu_transfer_commit,dut.dma_hyper_read_pending,dut.odd_or_even,
         trace_wait_opportunities);
     trace_controller_ack_prev = controller_ack;
   end
@@ -270,9 +297,9 @@ module nes4k_hyperram_dma_integration_tb #(
       trace_event("CPU_OPPORTUNITY",trace_transaction_id,dut.cpu_cycle_counter,
         dut.cpu_debug_pc,dut.cpu_addr,dut.prg_linaddr,hyperram_addr,
         hyperram_data,hyperram_we,hyperram_req,nes_ack,dut.hyperram_busy,
-        dut.hyperram_wait,dut.from_data_bus,dut.cpu_transfer_commit,
+        dut.hyperram_wait,dut.from_data_bus,cpu_transfer_commit,
         dut.dma_hyper_read_pending,dut.odd_or_even,trace_wait_opportunities);
-      if (dut.cpu_transfer_commit && dut.external_cpu_request)
+      if (cpu_transfer_commit && dut.external_cpu_request)
         trace_event("CPU_CONSUME",trace_transaction_id,dut.cpu_cycle_counter,
           dut.cpu_debug_pc,dut.cpu_addr,dut.prg_linaddr,hyperram_addr,
           dut.from_data_bus,dut.prg_write,hyperram_req,nes_ack,
@@ -431,6 +458,21 @@ module nes4k_hyperram_dma_integration_tb #(
     if (reset_abort_count != 1)
       $fatal(1,"expected one reset interruption of an in-flight request, got %0d",reset_abort_count);
     if (dut.dma_aout_enable) $fatal(1,"DMA bus not released");
+`ifndef NES_4K_ENABLE_DIAGNOSTICS
+    if (dbgadr !== 32'b0 || dbgctr !== 2'b0 || dbg_source !== 32'b0 ||
+        dbg_rom_data !== 32'b0 || dbg_ram_write !== 32'b0 ||
+        dbg_readback !== 32'b0 || dbg_core_read !== 32'b0 ||
+        dbg_test_result !== 8'b0 || dbg_ppumask_last !== 8'b0 ||
+        dbg_ppumask_write_count !== 16'b0 || dbg_ram0f_trace !== 16'b0 ||
+        dbg_ram0f_seen !== 1'b0 || dbg_oam_dma_start !== 1'b0 ||
+        dbg_oam_dma_page !== 8'b0 || dbg_cpu_commit_count !== 15'b0 ||
+        dbg_cpu_stats_toggle !== 1'b0 || dbg_access_probe_cpu_req !== 1'b0 ||
+        dbg_access_probe_cpu_advance !== 1'b0 ||
+        dbg_access_probe_response_ready !== 1'b0 ||
+        sprite_pixel_count !== 16'b0 || oam_write_count !== 16'b0 ||
+        selected_sprite_seen !== 1'b0)
+      $fatal(1,"diagnostic outputs not zero with NES_4K_ENABLE_DIAGNOSTICS disabled");
+`endif
     for (int i=0;i<256;i++) begin
       if (dut.ppu.sprite_ram.oam[i] !== (((i&3)==2)?(prg_rom[i]&8'hE3):prg_rom[i]))
         $fatal(1,"OAM[%0d]=%02x expected %02x",i,dut.ppu.sprite_ram.oam[i],

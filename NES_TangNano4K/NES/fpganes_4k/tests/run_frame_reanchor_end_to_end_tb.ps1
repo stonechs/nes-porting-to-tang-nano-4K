@@ -25,7 +25,7 @@ $rtl = @(
     (Join-Path $repoRoot 'NES\fpganes\src\ppu.v'),
     (Join-Path $repoRoot 'NES\fpganes\src\hq2x.v')
 )
-& $verilator --cc --exe --main --timing -Wno-WIDTHEXPAND -Wno-PINMISSING -Wno-UNUSED -Wno-ASCRANGE -Wno-CASEINCOMPLETE --top-module frame_reanchor_end_to_end_tb --Mdir $buildDir @rtl
+& $verilator --cc --exe --main --timing -DNES_4K_ENABLE_DIAGNOSTICS -Wno-WIDTHEXPAND -Wno-PINMISSING -Wno-UNUSED -Wno-ASCRANGE -Wno-CASEINCOMPLETE --top-module frame_reanchor_end_to_end_tb --Mdir $buildDir @rtl
 if ($LASTEXITCODE -ne 0) { throw "Verilator elaboration failed ($LASTEXITCODE)" }
 
 $timeShim = Join-Path $buildDir 'sc_time_stamp.cpp'

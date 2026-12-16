@@ -386,14 +386,17 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
 
   // Focused board probe: page $06 entry 52 is the mirror of the balloon
   // source entry captured in page $07 entry 0 by the prior probe version.
+`ifdef NES_4K_ENABLE_DIAGNOSTICS
   reg [5:0] dma_diag_entry_index;
   reg [7:0] dma_diag_source_page;
   reg [7:0] dma_diag_dest_index;
   reg [3:0] dbg_rom_read_seen, dbg_ram_write_seen;
-  wire [1:0] dbg_rom_offset = cpu_addr[1:0] - 2'd3;
   reg [3:0] dbg_core_read_seen;
   wire [1:0] dbg_core_read_offset = hyperram_addr[1:0] - 2'd3;
+`endif
+`ifdef NES_4K_ENABLE_DIAGNOSTICS
   wire cpu_transfer_commit = apu_ce && !pause_cpu && !hyperram_wait;
+`endif
   //
   wire [7:0]  iodt, rxdt, sardt;
   wire sarcs;
@@ -450,6 +453,7 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
   wire [7:0] chr_to_ppu;
   wire [19:0] mapper_ppu_flags;  // PPU flags for mapper cheating
   wire [7:0] ppu_sprite_oam_ptr_internal;
+`ifdef NES_4K_ENABLE_DIAGNOSTICS
   // Board diagnostic: keep the last $4014 transfer's timing and flag any
   // DMA OAM write outside this RTL's scanline-241..260 VBlank interval.
   reg dma_timing_active = 0;
@@ -460,6 +464,9 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
   assign dbg_oam_dma_start = dma_timing_trigger;
   wire dma_timing_oam_write = dma_aout_enable && !dma_bus_read &&
                               ppu_cs && mw_ppu && (addr == 16'h2004);
+`else
+  assign dbg_oam_dma_start = 1'b0;
+`endif
 `ifdef NES_4K_ENABLE_DIAGNOSTICS
   // Per-PPU-frame CPU commits, HyperRAM wait cycles, and OAM-DMA pause cycles
   // are diagnostic counters only; they never participate in emulation flow.
@@ -500,6 +507,7 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
   end
 `endif
 
+`ifdef NES_4K_ENABLE_DIAGNOSTICS
   always @(posedge clk) begin
     if (reset) begin
       dma_timing_active <= 0;
@@ -571,6 +579,16 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
       end
     end
   end
+`else
+  always @* begin
+    dbg_oam_dma_page = 8'b0;
+    dbgadr = 32'b0;
+    dbg_source = 32'b0;
+    dbg_readback = 32'b0;
+    dbg_core_read = 32'b0;
+    dbg_ram_write = 32'b0;
+  end
+`endif
   wire [15:0] ppu_sprite_pixel_count;
   wire [1:0] ppu_render_enable_internal;
   wire [15:0] ppu_oam_write_count_internal;
@@ -608,6 +626,7 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
   assign ppu_sprite_in_target_window = ppu_sprite_in_target_window_internal;
   assign ppu_sprite_probe_row = ppu_sprite_probe_row_internal;
 
+`ifdef NES_4K_ENABLE_DIAGNOSTICS
   // Track events only after the ROM writes a new test number to $F8. If it
   // later leaves that number unchanged, these flags describe the failing
   // sprite-hit case that led to the terminal result.
@@ -700,6 +719,28 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
       dbg_ppuctrl_write_seen <= 1'b1;
   end
   assign dbgctr = {dbg_ppuctrl_write_seen, (dbg_ppumask_write_count != 0)};
+`else
+  always @* begin
+    dbg_test_result = 8'b0;
+    dbg_ppumask_last = 8'b0;
+    dbg_ppumask_write_count = 16'b0;
+    dbg_ram0f_trace = 16'b0;
+    dbg_ram0f_seen = 1'b0;
+    dbg_case_sprite_pixel_seen = 1'b0;
+    dbg_case_bg_overlap_seen = 1'b0;
+    dbg_case_sprite0_hit_seen = 1'b0;
+    dbg_case_overflow_seen = 1'b0;
+    dbg_status_read_seen = 1'b0;
+    dbg_status_bit = 1'b0;
+    dbg_eval_state = 2'b0;
+    dbg_eval_oam_ptr = 8'b0;
+    dbg_eval_scanline = 9'b0;
+    dbg_eval_cycle = 9'b0;
+    dbg_eval_ppu_status = 1'b0;
+    dbg_eval_overflow_at_read = 1'b0;
+  end
+  assign dbgctr = 2'b0;
+`endif
 
   // -- Memory mapping logic
   wire [15:0] prg_addr = addr;

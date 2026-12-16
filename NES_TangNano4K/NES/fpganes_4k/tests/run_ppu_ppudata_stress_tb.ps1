@@ -22,7 +22,7 @@ $rtl = @(
     (Join-Path $repoRoot 'NES\fpganes\src\ppu.v'),
     (Join-Path $repoRoot 'NES\fpganes\src\NESClockGen.v')
 )
-& $verilator --cc --exe --main --timing -Wno-WIDTHEXPAND -Wno-ASCRANGE -Wno-ZERODLY --top-module ppu_ppudata_stress_tb --Mdir $buildDir @rtl
+& $verilator --cc --exe --main --timing -DNES_4K_ENABLE_DIAGNOSTICS -Wno-WIDTHEXPAND -Wno-ASCRANGE -Wno-ZERODLY --top-module ppu_ppudata_stress_tb --Mdir $buildDir @rtl
 if ($LASTEXITCODE -ne 0) { throw "Verilator elaboration failed ($LASTEXITCODE)" }
 
 $timeShim = Join-Path $buildDir 'sc_time_stamp.cpp'

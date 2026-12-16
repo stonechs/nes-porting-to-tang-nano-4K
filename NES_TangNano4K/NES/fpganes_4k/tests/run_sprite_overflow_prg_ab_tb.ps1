@@ -46,7 +46,7 @@ $rtl = @(
 foreach ($mode in 0,1) {
     $buildDir = Join-Path $buildRoot "mode_$mode"
     New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
-    & $verilator --cc --exe --main --timing -Wno-fatal -Wno-WIDTHEXPAND -Wno-PINMISSING --top-module sprite_overflow_prg_ab_tb --Mdir $buildDir "-GWAIT_MODE=$mode" @rtl
+    & $verilator --cc --exe --main --timing -DNES_4K_ENABLE_DIAGNOSTICS -Wno-fatal -Wno-WIDTHEXPAND -Wno-PINMISSING --top-module sprite_overflow_prg_ab_tb --Mdir $buildDir "-GWAIT_MODE=$mode" @rtl
     if ($LASTEXITCODE -ne 0) { throw "Verilator elaboration failed for wait mode $mode ($LASTEXITCODE)" }
 
     $timeShim = Join-Path $buildDir 'sc_time_stamp.cpp'

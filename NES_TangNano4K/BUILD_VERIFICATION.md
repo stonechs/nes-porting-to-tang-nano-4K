@@ -57,6 +57,15 @@
 - V2.0.3 位流 SHA256：`DA0276C503E29D20A051CAC57BD834AC402B763E5C76110756B3DBE4D10DD360`，候选包位于 `dist/V2.0.3/`。V2.0.2 交付位流未覆盖，哈希仍为 `900D7C9A058689B70EFBC4263E23A4D4104384B109F665AD0B1F711737E89775`。
 - 本次没有下载 FPGA；诊断关闭模式和画面结果尚未上板确认。
 
+## 2026-12-15 V2.0.5 其余 NES/PPU 诊断宏隔离
+
+- 对照 V2.0.4 后，将 NES 内残留的 OAM DMA 时序/数据捕获、HyperRAM 核心读探针、blargg `$F8` 结果和 PPUMASK/PPU 状态采集，以及 PPU 帧级 sprite 统计和诊断状态输出统一纳入 `NES_4K_ENABLE_DIAGNOSTICS`。宏关闭时这些接口输出常量零；sprite-0 hit 与 overflow 的实际 PPU 功能保持不变。相关 PPU 专项仿真显式定义诊断宏，集成 testbench 则在宏关闭模式检查诊断输出为零。
+- `NES_TangNano4K/test.ps1` 完整专项回归通过。HyperRAM/OAM DMA 集成仿真在宏关闭、宏开启两种配置均通过，均完成 256 个 CPU 采样字节、256 次 OAM 写入和 PPU 读取；宏关闭模式额外检查探针和统计输出为零。
+- 默认宏关闭的 Gowin EDA V1.9.11.03 Education 构建通过。与 V2.0.4 相比资源无变化：Logic 4068 / 4608（3813 LUT、255 ALU）、寄存器 2628 / 3612（2624 逻辑 FF、4 I/O FF）、CLS 2268 / 2304、BSRAM 9 / 10。综合阶段为 Logic 4023（3801 LUT、222 ALU）、FF 2613。
+- 本次资源未继续下降：宏隔离前，默认顶层不消费这些诊断输出，综合器已经优化掉对应统计/探针逻辑。V2.0.5 的改动让 RTL 本身明确不编译纯诊断采集，避免依赖综合器死逻辑消除；其价值是源级隔离，非新增资源节省。
+- STA 总览仍为 978 个 setup、16 个 hold 违例端点；逐时钟 TNS 行均为 0 / 0 endpoints，与全局统计不一致。TCK 未创建时钟、`clk27M` 与 `clk_nes_ppu` 关系无法计算及 `clk27M_d` generic routing 警告仍在，不能视为时序签核通过。
+- 候选位流位于 `dist/V2.0.5/NES4K_V2.0.5.fs`，SHA256 `3821A417CE4079A8D4C10FA24C6B4773A9EDF7C82AF229BBE1ECC1132FF73951`。未下载 FPGA，尚未实板验证；V2.0.4 及之前交付包均未覆盖。
+
 ## 2026-12-15 V2.0.4 调试统计宏隔离
 
 - 源码对比：仓库根目录的上游基础 `NES/fpganes/src/nes.v` 没有本工程的每帧 CPU commit、HyperRAM wait、DMA pause 统计和 HyperRAM 请求探针；原 Hi631 4K 开发工程已有这些观测逻辑，但未用宏隔离。V2.0.4 将其与 USER1 运行时 CPU/PPU/HyperRAM 快照、访问计数器及 HDMI 诊断显示统一置于 `NES_4K_ENABLE_DIAGNOSTICS` 下。默认不定义该宏，统计输出接常量 0；定义宏可恢复诊断功能。NES CPU/PPU/HyperRAM 正常功能通路未改。
