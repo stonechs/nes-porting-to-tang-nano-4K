@@ -1,3 +1,23 @@
+## Tang Nano 4K NES Port
+
+This repository also contains a separate NES port for the Sipeed Tang Nano 4K. The original Tang Nano 9K project remains in the repository root.
+
+- Project directory: [`NES_TangNano4K/`](NES_TangNano4K/README.md)
+- FPGA target: Gowin GW1NSR-4C.
+- V2 architecture: PRG data is stored in onboard HyperRAM; CHR and nametable memory use on-chip BSRAM. The NES PPU clock is derived from the 75 MHz HyperRAM user clock by an integer divide-by-14 (about 5.357 MHz). Nametable BSRAM is sampled on the falling PPU edge and read by the PPU on the rising edge.
+- ROM loading: the Windows Python loader sends a prepared PRG/CHR payload over JTAG USER1. The standard `.NES` file is not accepted directly by the loader.
+- Keyboard controls: the virtual controller maps arrow keys, Z/X, Enter, and Space to the NES joypad through USER1.
+- Latest candidate: [Tang Nano 4K NES V2.0.7 release](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V2.0.7). The release includes the `.fs` bitstream and a ZIP bundle of the loader, virtual controller, and support modules.
+
+Build and run the focused regression suite from the repository root with Gowin EDA V1.9.11.03 Education and the project's Verilator toolchain:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1
+powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\test.ps1
+```
+
+V2.0.7 passed SRAM Program and Verify on a Tang Nano 4K, and the Mario USER1 payload passed full readback. The display check for the final columns is pending. Static timing is not signed off; the report still lists 985 setup and 19 hold violated endpoints. See [`NES_TangNano4K/BUILD_VERIFICATION.md`](NES_TangNano4K/BUILD_VERIFICATION.md) for the detailed validation record.
+
 I tried various things that can be done with Tang-Nano-9K
 <br>
 The explanation is described in Qiita. (Japanese)
