@@ -34,7 +34,7 @@ py -3 .\NES_TangNano4K\tools\virtual_controller.py --channel 0
 
 虚拟手柄窗口获得焦点时，Z/X 对应 A/B，空格对应 Select，Enter 对应 Start，方向键控制方向。按键状态只在发生变化时通过 JTAG USER1 发送。窗口失焦和正常关闭时发送全松开状态。默认 DLL 路径见脚本，也可用 `--ftd2xx` 指定其他位置。详细命令协议和硬件接入见 [虚拟手柄设计](docs/virtual_controller_design.md)。
 
-已实板验证的 V2.0.1 交付文件（`.fs`、虚拟手柄和 USER1 ROM 加载脚本及依赖）保存在 [`dist/V2.0.1`](dist/V2.0.1/README.md)，原 `dist/V2` 发布内容保持不变。V2.0.2 候选版本修正 Simple2x 行缓冲写入起点，V2.0.3 关闭 USER1 运行时诊断元数据。V2.0.4 将 HyperRAM 请求探针、CPU/HyperRAM/DMA 周期统计和 USER1/HDMI 运行时诊断纳入 `NES_4K_ENABLE_DIAGNOSTICS`；V2.0.5 再将 NES 的 DMA/ROM/PPU 测试采集及 PPU 帧统计探针也纳入该宏。V2.0.6 为 PPU 到 CHR BSRAM 写数据端增加受限的多周期时序约束；V2.0.7 对 PPU 到 CPURAM DI 的特定路径增加 false path 并输出全局路径明细。默认构建不定义诊断宏，仿真专项脚本按需开启。V2.0.5–V2.0.7 候选包尚未进行实板验证，见 [`dist/V2.0.5`](dist/V2.0.5/README.md)、[`dist/V2.0.6`](dist/V2.0.6/README.md) 和 [`dist/V2.0.7`](dist/V2.0.7/README.md)。
+已实板验证的 V2.0.1 交付文件（`.fs`、虚拟手柄和 USER1 ROM 加载脚本及依赖）保存在 [`dist/V2.0.1`](dist/V2.0.1/README.md)，原 `dist/V2` 发布内容保持不变。V2.0.2 候选版本修正 Simple2x 行缓冲写入起点，V2.0.3 关闭 USER1 运行时诊断元数据。V2.0.4 将 HyperRAM 请求探针、CPU/HyperRAM/DMA 周期统计和 USER1/HDMI 运行时诊断纳入 `NES_4K_ENABLE_DIAGNOSTICS`；V2.0.5 再将 NES 的 DMA/ROM/PPU 测试采集及 PPU 帧统计探针也纳入该宏。V2.0.6 为 PPU 到 CHR BSRAM 写数据端增加受限的多周期时序约束；V2.0.7 对 PPU 到 CPURAM DI 的特定路径增加 false path 并输出全局路径明细。V2.0.5 和 V2.0.6 尚未实板验证；V2.0.7 已完成 SRAM Program and Verify，并加载 Mario、USER1 全量回读通过，最后几列画面待确认。默认构建不定义诊断宏，仿真专项脚本按需开启。版本记录见 [`dist/V2.0.5`](dist/V2.0.5/README.md)、[`dist/V2.0.6`](dist/V2.0.6/README.md) 和 [`dist/V2.0.7`](dist/V2.0.7/README.md)。
 
 ## 版本与验证
 
