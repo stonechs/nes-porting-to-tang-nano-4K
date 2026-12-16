@@ -1,6 +1,8 @@
 `timescale 1ns/1ps
 `default_nettype none
-module NES4KJtagRomBridge(
+module NES4KJtagRomBridge #(
+ parameter ENABLE_DIAGNOSTICS = 1
+)(
  input wire clk, input wire reset,
  input wire wb_cyc, input wire wb_we, input wire [31:0] wb_addr, input wire [31:0] wb_wdata,
  output reg [31:0] wb_rdata, output reg wb_ack, output reg wb_error,
@@ -67,14 +69,14 @@ module NES4KJtagRomBridge(
              state <= CHR_START;
            end else if (wb_addr == META_FLAGS || wb_addr == META_VALID) begin
              state <= META;
-           end else if (wb_addr == META_ACCESS_PROBE) begin
+           end else if (ENABLE_DIAGNOSTICS && wb_addr == META_ACCESS_PROBE) begin
              state <= ACCESS_PROBE;
-           end else if (wb_addr == META_ACCESS_PROBE_TICKS) begin
+           end else if (ENABLE_DIAGNOSTICS && wb_addr == META_ACCESS_PROBE_TICKS) begin
              state <= ACCESS_PROBE;
-           end else if (wb_addr == META_RUNTIME_CPU ||
+           end else if (ENABLE_DIAGNOSTICS && (wb_addr == META_RUNTIME_CPU ||
                         wb_addr == META_RUNTIME_PPU ||
                         wb_addr == META_RUNTIME_STATS ||
-                        wb_addr == META_RUNTIME_FLAGS) begin
+                        wb_addr == META_RUNTIME_FLAGS)) begin
              state <= RUNTIME_META;
            end else begin
              wb_error <= 1; state <= WB_DONE;

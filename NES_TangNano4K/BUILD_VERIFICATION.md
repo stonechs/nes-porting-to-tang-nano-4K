@@ -45,3 +45,14 @@
 - STA 总览列出 1122 个 setup 及 9 个 hold 违例端点；仍有 TCK 未约束、时钟关系无法计算和 `clk27M_d` generic routing 警告。本次按当前任务范围未处理时序，未完成时序签核。
 - 构建位流 SHA256：`900D7C9A058689B70EFBC4263E23A4D4104384B109F665AD0B1F711737E89775`，候选交付位于 `dist/V2.0.2/`。V2.0.1 位流 SHA256 仍为 `F62AC8556ED79CF805C8352D67B6ECA9CB74F2FD85338EB9BAF29CF8C97F23A7`。
 - 本次未将 V2.0.2 位流下载到 FPGA，板级画面效果尚未验证。
+
+## 2026-12-15 V2.0.3 运行时诊断裁剪
+
+- 4K 顶层将 `NES4KJtagRomBridge.ENABLE_DIAGNOSTICS` 设为 0，关闭 USER1 `0x12008`–`0x1201c` 的 HyperRAM 访问统计和 CPU/PPU 运行时诊断读回。`0x12000` mapper flags、`0x12004` ROM-valid 元数据以及 ROM/JTAG 虚拟手柄通路保留。桥接模块参数默认仍为 1，供旧诊断读回测试和调试配置使用。
+- Verilator debug-trim 单测通过：关闭配置拒绝诊断地址、mapper/ROM-valid 访问成功；另一个默认配置单测验证原诊断读回功能仍可用。
+- `test.ps1` 完整专项回归通过，包括 Python 单测、虚拟手柄、debug-trim、新增的名称表、PPUDATA、CHR/JTAG 和 HyperRAM 测试。
+- `build.ps1` 使用 Gowin EDA V1.9.11.03 Education 完成综合、布局布线、STA 和位流生成。
+- 与 V2.0.2 构建比较：逻辑资源 4486 → 4378 / 4608（减少 108）；CLS 2300 → 2295 / 2304（减少 5）；BSRAM 保持 9 / 10。CLS 使用率仍约 99.6%。
+- Gowin STA 全局总览的 setup 违例端点 1122 → 1118（减少 4），hold 违例端点 9 → 7（减少 2）。时钟级 TNS 表仅在 `clk_hyperram_user` 列出 setup TNS −0.103 ns、1 个端点；其他已列时钟均为 0。全局端点计数与具名时钟表不一致，报告仍含 TCK 未约束、PPU/像素时钟关系无法计算及 `clk27M_d` generic routing 警告，不能视为时序签核。
+- V2.0.3 位流 SHA256：`DA0276C503E29D20A051CAC57BD834AC402B763E5C76110756B3DBE4D10DD360`，候选包位于 `dist/V2.0.3/`。V2.0.2 交付位流未覆盖，哈希仍为 `900D7C9A058689B70EFBC4263E23A4D4104384B109F665AD0B1F711737E89775`。
+- 本次没有下载 FPGA；诊断关闭模式和画面结果尚未上板确认。

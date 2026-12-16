@@ -909,7 +909,9 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
     .o_wb_adr(jtag_wb_addr), .o_wb_dat(jtag_wb_wdata), .o_wb_sel(jtag_wb_sel), .o_wb_we(jtag_wb_we), .o_wb_cyc(jtag_wb_cyc),
     .i_wb_rdt(jtag_wb_rdata), .i_wb_ack(jtag_wb_ack), .i_wb_error(jtag_wb_error),
     .o_serv_hold(jtag_hold), .o_pad_state(virtual_pad_state), .o_status());
-  NES4KJtagRomBridge jtag_rom_bridge(
+  // The shipping image keeps USER1 ROM loading and virtual-pad commands but
+  // omits the optional USER1 runtime/debug metadata window to trim logic.
+  NES4KJtagRomBridge #(.ENABLE_DIAGNOSTICS(0)) jtag_rom_bridge(
     .clk(clk), .reset(breset), .wb_cyc(jtag_wb_cyc), .wb_we(jtag_wb_we), .wb_addr(jtag_wb_addr), .wb_wdata(jtag_wb_wdata),
     .wb_rdata(jtag_wb_rdata), .wb_ack(jtag_wb_ack), .wb_error(jtag_wb_error),
     .prg_req(jtag_prg_req), .prg_addr(jtag_prg_addr), .prg_wdata(jtag_prg_wdata), .prg_we(jtag_prg_we),
