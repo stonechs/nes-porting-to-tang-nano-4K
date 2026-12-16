@@ -24,6 +24,18 @@ powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\test.ps1
 
 覆盖名称表下降沿访问、PPUDATA、CHR/JTAG 写入窗口和 HyperRAM 控制器。需要 OSS CAD Suite Verilator、Visual Studio C++ Build Tools，部分脚本还需要 Python。更多测试脚本位于 `NES/fpganes_4k/tests`。
 
+## ROM 加载（V2.0.8）
+
+V2.0.8 更新 PC 工具，FPGA 使用 V2.0.7 的 `.fs`。先通过 Gowin Programmer 的 SRAM Program and Verify 加载位流，再从仓库根目录运行
+
+```powershell
+py -3 .\NES_TangNano4K\dist\V2.0.8\load_rom_user1.py .\NES_TangNano4K\roms\mario.NES --channel 0
+```
+
+支持 Mapper 0 的 iNES 文件，PRG 为 16/32 KiB，CHR 为 0/8 KiB。NES 2.0、Trainer、四屏镜像及其他 Mapper 暂不支持。脚本也接受已准备的 `.bin`，写入后执行全量回读。加载前关闭虚拟手柄窗口。
+
+[工具说明](dist/V2.0.8/README.md) · [交付包](dist/V2.0.8/NES4K_V2.0.8_bundle.zip)
+
 ## PC 虚拟手柄
 
 使用包含虚拟手柄修改的新构建 NES4K 位流时，可用 PC 键盘控制 Player 1。原始 `dist/V2/NES4K_V2.fs` 不含此功能。需要 Windows Python、Tkinter 和 Gowin Programmer 随附的 `ftd2xx.dll`。从仓库根目录启动：

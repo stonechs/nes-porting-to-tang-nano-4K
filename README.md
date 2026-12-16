@@ -17,12 +17,16 @@ py -3 .\NES_TangNano4K\dist\V2.0.8\load_rom_user1.py D:\path\to\game.nes --chann
 
 Replace the example path with your iNES ROM. Mapper 0 supports 16/32 KiB PRG and 0/8 KiB CHR. NES 2.0, trainers and four-screen mirroring are unsupported. On success, the script reports a full USER1 readback comparison. Use `--ftd2xx <path>` if the default Gowin Programmer `ftd2xx.dll` path is not available.
 
+V2.0.8 is a PC-side tool update. It uses the unchanged V2.0.7 FPGA bitstream. Download the [V2.0.8 tool bundle](NES_TangNano4K/dist/V2.0.8/NES4K_V2.0.8_bundle.zip) or see the [tool guide](NES_TangNano4K/dist/V2.0.8/README.md).
+
+The loader checks the iNES header and file length before connecting, builds the USER1 PRG/CHR layout and valid marker, then writes and verifies the payload. Load the ROM before opening the controller window.
+
 ## Use the keyboard virtual controller
 
 Run the controller from the repository root:
 
 ```powershell
-py -3 .\NES_TangNano4K\dist\V2.0.7\virtual_controller.py --channel 0
+py -3 .\NES_TangNano4K\dist\V2.0.8\virtual_controller.py --channel 0
 ```
 
 With the window focused, arrow keys control directions, Z is A, X is B, Enter is Start, and Space is Select. Losing focus or closing the window sends all buttons released. The loader and controller share the JTAG channel, so close the controller before loading another ROM. Windows Python 3 with Tkinter and Gowin Programmer `ftd2xx.dll` are required.
