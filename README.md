@@ -5,8 +5,27 @@ This repository also contains a separate NES port for the Sipeed Tang Nano 4K. T
 - Project directory: [`NES_TangNano4K/`](NES_TangNano4K/README.md)
 - FPGA target: Gowin GW1NSR-4C.
 - V2 architecture: PRG data is stored in onboard HyperRAM; CHR and nametable memory use on-chip BSRAM. The NES PPU clock is derived from the 75 MHz HyperRAM user clock by an integer divide-by-14 (about 5.357 MHz). Nametable BSRAM is sampled on the falling PPU edge and read by the PPU on the rising edge.
-- ROM loading: the Windows Python loader sends a prepared PRG/CHR payload over JTAG USER1. The standard `.NES` file is not accepted directly by the loader.
-- Keyboard controls: the virtual controller maps arrow keys, Z/X, Enter, and Space to the NES joypad through USER1.
+## Load a ROM
+
+First program `NES4K_V2.0.7.fs` to FPGA SRAM with Gowin Programmer using **SRAM Program and Verify** (operation index 4). The ROM loader does not program FPGA configuration Flash.
+
+The USER1 loader accepts a prepared PRG/CHR `.bin` payload (1-73,736 bytes); it cannot load a standard `.NES` file directly. From the repository root, run:
+
+```powershell
+py -3 .\NES_TangNano4K\dist\V2.0.7\load_rom_user1.py D:\path\to\game.payload.bin --channel 0
+```
+
+Replace the example path with the prepared payload. On success, the script reports a full USER1 readback comparison. Use `--ftd2xx <path>` if the default Gowin Programmer `ftd2xx.dll` path is not available.
+
+## Use the keyboard virtual controller
+
+Run the controller from the repository root:
+
+```powershell
+py -3 .\NES_TangNano4K\dist\V2.0.7\virtual_controller.py --channel 0
+```
+
+With the window focused, arrow keys control directions, Z is A, X is B, Enter is Start, and Space is Select. Losing focus or closing the window sends all buttons released. The loader and controller share the JTAG channel, so close the controller before loading another ROM. Windows Python 3 with Tkinter and Gowin Programmer `ftd2xx.dll` are required.
 - Latest candidate: [Tang Nano 4K NES V2.0.7 release](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V2.0.7). The release includes the `.fs` bitstream and a ZIP bundle of the loader, virtual controller, and support modules.
 
 Build and run the focused regression suite from the repository root with Gowin EDA V1.9.11.03 Education and the project's Verilator toolchain:
