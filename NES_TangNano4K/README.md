@@ -36,6 +36,8 @@ py -3 .\NES_TangNano4K\tools\virtual_controller.py --channel 0
 
 已实板验证的 V2.0.1 交付文件（`.fs`、虚拟手柄和 USER1 ROM 加载脚本及依赖）保存在 [`dist/V2.0.1`](dist/V2.0.1/README.md)，原 `dist/V2` 发布内容保持不变。V2.0.2 候选版本修正 Simple2x 行缓冲写入起点，V2.0.3 关闭 USER1 运行时诊断元数据。V2.0.4 将 HyperRAM 请求探针、CPU/HyperRAM/DMA 周期统计和 USER1/HDMI 运行时诊断纳入 `NES_4K_ENABLE_DIAGNOSTICS`；V2.0.5 再将 NES 的 DMA/ROM/PPU 测试采集及 PPU 帧统计探针也纳入该宏。V2.0.6 为 PPU 到 CHR BSRAM 写数据端增加受限的多周期时序约束；V2.0.7 对 PPU 到 CPURAM DI 的特定路径增加 false path 并输出全局路径明细。V2.0.5 和 V2.0.6 尚未实板验证；V2.0.7 已完成 SRAM Program and Verify，并加载 Mario、USER1 全量回读通过，最后几列画面待确认。默认构建不定义诊断宏，仿真专项脚本按需开启。版本记录见 [`dist/V2.0.5`](dist/V2.0.5/README.md)、[`dist/V2.0.6`](dist/V2.0.6/README.md) 和 [`dist/V2.0.7`](dist/V2.0.7/README.md)。
 
+V2.0.8 更新 PC 端加载器，可直接读取 Mapper 0 的 iNES `.nes`，保留 `.bin` 输入。位流沿用 V2.0.7。使用方法见 [V2.0.8 工具说明](dist/V2.0.8/README.md)。
+
 ## 版本与验证
 
 名称表 BSRAM 使用 PPU 下降沿访问，PPU 在上升沿取数。V2 的 Mario、pig、balloon 实板记录和发布限制见 `dist/V2/RELEASE.md`。本仓库重新构建的结果见 `BUILD_VERIFICATION.md`。

@@ -9,13 +9,13 @@ This repository also contains a separate NES port for the Sipeed Tang Nano 4K. T
 
 First program `NES4K_V2.0.7.fs` to FPGA SRAM with Gowin Programmer using **SRAM Program and Verify** (operation index 4). The ROM loader does not program FPGA configuration Flash.
 
-The USER1 loader accepts a prepared PRG/CHR `.bin` payload (1-73,736 bytes); it cannot load a standard `.NES` file directly. From the repository root, run:
+The V2.0.8 USER1 loader accepts standard Mapper 0 `.nes` files or prepared `.bin` payloads. From the repository root, run:
 
 ```powershell
-py -3 .\NES_TangNano4K\dist\V2.0.7\load_rom_user1.py D:\path\to\game.payload.bin --channel 0
+py -3 .\NES_TangNano4K\dist\V2.0.8\load_rom_user1.py D:\path\to\game.nes --channel 0
 ```
 
-Replace the example path with the prepared payload. On success, the script reports a full USER1 readback comparison. Use `--ftd2xx <path>` if the default Gowin Programmer `ftd2xx.dll` path is not available.
+Replace the example path with your iNES ROM. Mapper 0 supports 16/32 KiB PRG and 0/8 KiB CHR. NES 2.0, trainers and four-screen mirroring are unsupported. On success, the script reports a full USER1 readback comparison. Use `--ftd2xx <path>` if the default Gowin Programmer `ftd2xx.dll` path is not available.
 
 ## Use the keyboard virtual controller
 
