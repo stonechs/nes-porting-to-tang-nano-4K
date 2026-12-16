@@ -1,6 +1,7 @@
 param(
     [switch]$BoardCpuDmaRom,
-    [switch]$V1095RequestTiming
+    [switch]$V1095RequestTiming,
+    [switch]$EnableDiagnostics
 )
 
 $ErrorActionPreference = 'Stop'
@@ -19,9 +20,11 @@ if (-not $vsPath) { throw 'Visual Studio C++ Build Tools installation not found.
 $vsDevCmd = Join-Path $vsPath 'Common7\Tools\VsDevCmd.bat'
 if (-not (Test-Path $vsDevCmd)) { throw "VsDevCmd.bat not found: $vsDevCmd" }
 
-$buildDir = Join-Path $projectRoot 'impl\sim\nes4k_hyperram_dma_integration'
+$buildName = if ($EnableDiagnostics) { 'nes4k_hyperram_dma_integration_debug' } else { 'nes4k_hyperram_dma_integration' }
+$buildDir = Join-Path $projectRoot "impl\sim\$buildName"
 New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
 $verilatorOptions = @()
+if ($EnableDiagnostics) { $verilatorOptions += '-DNES_4K_ENABLE_DIAGNOSTICS' }
 $nesSource = Join-Path $repoRoot 'NES\fpganes\src\nes.v'
 if ($V1095RequestTiming) {
     if (-not $BoardCpuDmaRom) { throw '-V1095RequestTiming requires -BoardCpuDmaRom for a controlled A/B.' }
@@ -72,7 +75,7 @@ $compile = 'call "' + $vsDevCmd + '" -arch=amd64 && cl /nologo /std:c++20 /EHsc 
 Push-Location $buildDir
 try { & $env:ComSpec /d /c $compile } finally { Pop-Location }
 $simulationExitCode = $LASTEXITCODE
-$traceName = if ($V1095RequestTiming) { 'board_cpu_dma_v1095_trace.csv' } elseif ($BoardCpuDmaRom) { 'board_cpu_dma_trace.csv' } else { 'integration_synthetic_trace.csv' }
+$traceName = if ($V1095RequestTiming) { 'board_cpu_dma_v1095_trace.csv' } elseif ($BoardCpuDmaRom) { 'board_cpu_dma_trace.csv' } elseif ($EnableDiagnostics) { 'integration_synthetic_debug_trace.csv' } else { 'integration_synthetic_trace.csv' }
 $tracePath = Join-Path $buildDir 'hyperram_request_trace.csv'
 $evidenceDir = Join-Path $repoRoot 'dist\diagnostics\v1.0.96_cpu_request_trace'
 New-Item -ItemType Directory -Force -Path $evidenceDir | Out-Null

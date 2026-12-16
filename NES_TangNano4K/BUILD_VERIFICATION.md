@@ -56,3 +56,11 @@
 - Gowin STA 全局总览的 setup 违例端点 1122 → 1118（减少 4），hold 违例端点 9 → 7（减少 2）。时钟级 TNS 表仅在 `clk_hyperram_user` 列出 setup TNS −0.103 ns、1 个端点；其他已列时钟均为 0。全局端点计数与具名时钟表不一致，报告仍含 TCK 未约束、PPU/像素时钟关系无法计算及 `clk27M_d` generic routing 警告，不能视为时序签核。
 - V2.0.3 位流 SHA256：`DA0276C503E29D20A051CAC57BD834AC402B763E5C76110756B3DBE4D10DD360`，候选包位于 `dist/V2.0.3/`。V2.0.2 交付位流未覆盖，哈希仍为 `900D7C9A058689B70EFBC4263E23A4D4104384B109F665AD0B1F711737E89775`。
 - 本次没有下载 FPGA；诊断关闭模式和画面结果尚未上板确认。
+
+## 2026-12-15 V2.0.4 调试统计宏隔离
+
+- 源码对比：仓库根目录的上游基础 `NES/fpganes/src/nes.v` 没有本工程的每帧 CPU commit、HyperRAM wait、DMA pause 统计和 HyperRAM 请求探针；原 Hi631 4K 开发工程已有这些观测逻辑，但未用宏隔离。V2.0.4 将其与 USER1 运行时 CPU/PPU/HyperRAM 快照、访问计数器及 HDMI 诊断显示统一置于 `NES_4K_ENABLE_DIAGNOSTICS` 下。默认不定义该宏，统计输出接常量 0；定义宏可恢复诊断功能。NES CPU/PPU/HyperRAM 正常功能通路未改。
+- `test.ps1` 完整专项回归通过。另以 `-EnableDiagnostics` 编译并运行 HyperRAM/OAM DMA 集成仿真，256 字节 CPU 采样检查通过，证明宏开启路径可用。
+- 默认关闭宏的 Gowin EDA V1.9.11.03 Education 构建通过，完成综合、布局布线、STA 和位流生成。资源为逻辑 4068 / 4608、寄存器 2628 / 3612、CLS 2268 / 2304、BSRAM 9 / 10。相对 V2.0.3 的逻辑 4378、CLS 2295，分别减少 310 和 27。
+- STA 全局总览为 978 个 setup、16 个 hold 违例端点；相对 V2.0.3 的 1118 / 7，setup 少 140、hold 多 9。逐时钟 TNS/端点行与全局总览计数不一致，报告仍提示 TCK 未创建时钟以及 `clk27M` 与 `clk_nes_ppu` 时钟关系无法计算，不能据此认定时序签核通过。
+- 候选包位于 `dist/V2.0.4/`，位流 SHA256 为 `7F7C9BEC710F24927DC20F8795F7B612119F0B55BDAB5F15789E25340B2C365E`。本次未下载 FPGA，画面与运行状态尚未实板验证；V2.0.1 及此前版本包未覆盖。

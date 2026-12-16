@@ -10,6 +10,8 @@
 `define NES_4K_JTAG_ROM
 // Use the two board buttons as short/long NES controller presses.
 `define NES_4K_MANUAL_BUTTONS
+// Leave NES_4K_ENABLE_DIAGNOSTICS undefined in release builds. Define it in
+// the compiler options to restore USER1 timing/stat snapshots and overlays.
 // Leave NES_4K_HDMI_OUTPUT undefined: send DVI-compatible TMDS without HDMI packets.
 `ifndef NES_4K_TRIM
 `define UseSDCard
@@ -78,6 +80,7 @@ module NES_TN4K(
   wire dbg_access_probe_cpu_advance;
   wire dbg_access_probe_response_ready;
 
+`ifdef NES_4K_ENABLE_DIAGNOSTICS
   // Board-only diagnostic counters. Sample one in every eight CPU-owned
   // HyperRAM requests and count CPU advance opportunities missed before ACK.
   reg [2:0] access_probe_req_divider = 0;
@@ -145,6 +148,14 @@ module NES_TN4K(
       end
     end
   end
+`else
+  wire [7:0] access_probe_sample_count = 8'b0;
+  wire [7:0] access_probe_first_ready_count = 8'b0;
+  wire [7:0] access_probe_missed_opportunities = 8'b0;
+  wire [7:0] access_probe_ack_min_ticks = 8'b0;
+  wire [7:0] access_probe_ack_max_ticks = 8'b0;
+  wire [15:0] access_probe_ack_sum_ticks = 16'b0;
+`endif
 
   GW_PLLVR cpuclk( .clkin(clk27M), .clkout(clk_hyperram_phy), .lock(pll_lock1) );
   reg [1:0] core_divider = 0;
@@ -264,6 +275,7 @@ wire hdmi_reset = reset;
 wire hdmi_hsync0 = vga_hsync0;
 wire hdmi_vsync0 = vga_vsync0;
 `endif
+`ifdef NES_4K_ENABLE_DIAGNOSTICS
 reg [15:0] cpu_addr_snapshot = 16'h0000;
 reg [15:0] cpu_pc_snapshot = 16'h0000;
 reg [8:0] scanline_snapshot = 9'h000;
@@ -273,6 +285,17 @@ reg [7:0] runtime_ppumask_snapshot = 8'h00;
 reg [1:0] runtime_render_enable_snapshot = 2'b00;
 reg [14:0] runtime_cpu_commit_snapshot = 15'h0000;
 reg [15:0] runtime_sprite_pixel_count_snapshot = 16'h0000;
+`else
+wire [15:0] cpu_addr_snapshot = 16'h0000;
+wire [15:0] cpu_pc_snapshot = 16'h0000;
+wire [8:0] scanline_snapshot = 9'h000;
+wire [8:0] cycle_snapshot = 9'h000;
+wire [5:0] runtime_flags_snapshot = 6'b0;
+wire [7:0] runtime_ppumask_snapshot = 8'h00;
+wire [1:0] runtime_render_enable_snapshot = 2'b00;
+wire [14:0] runtime_cpu_commit_snapshot = 15'h0000;
+wire [15:0] runtime_sprite_pixel_count_snapshot = 16'h0000;
+`endif
 reg [15:0] ram0f_trace_snapshot = 16'h0000;
 reg diag_start_sent = 0;
 reg diag_select_sent = 0;
@@ -360,8 +383,8 @@ reg [1:0] ppu_reg_write_meta = 0, ppu_reg_write_sync = 0;
 reg case_pixel_meta = 0, case_pixel_sync = 0, case_pixel_snapshot = 0;
 reg case_overlap_meta = 0, case_overlap_sync = 0, case_overlap_snapshot = 0;
 reg case_hit_meta = 0, case_hit_sync = 0, case_hit_snapshot = 0;
-// USER1 runtime snapshots are kept active in normal builds. These values
-// update once per HDMI frame and remain stable for JTAG reads between frames.
+// USER1 runtime snapshots are only compiled into diagnostic builds.
+`ifdef NES_4K_ENABLE_DIAGNOSTICS
 always @(posedge clk_pixel) begin
   if (sample_x == -11'sd65 && sample_y == -10'sd1 &&
       load_ready && ps_calib && jtag_rom_valid && !jtag_hold) begin
@@ -377,6 +400,7 @@ always @(posedge clk_pixel) begin
     runtime_sprite_pixel_count_snapshot <= sprite_pixel_count;
   end
 end
+`endif
 `ifdef NES_4K_ENABLE_DIAGNOSTICS
 // Sample the PPU's palette color before it enters Simple2x's dual-clock line
 // buffer. This can be correlated with the captured HDMI pixel at x≈50,y≈474.
@@ -910,8 +934,13 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
     .i_wb_rdt(jtag_wb_rdata), .i_wb_ack(jtag_wb_ack), .i_wb_error(jtag_wb_error),
     .o_serv_hold(jtag_hold), .o_pad_state(virtual_pad_state), .o_status());
   // The shipping image keeps USER1 ROM loading and virtual-pad commands but
-  // omits the optional USER1 runtime/debug metadata window to trim logic.
-  NES4KJtagRomBridge #(.ENABLE_DIAGNOSTICS(0)) jtag_rom_bridge(
+  // omits optional USER1 diagnostics unless explicitly enabled at compile time.
+`ifdef NES_4K_ENABLE_DIAGNOSTICS
+  localparam ENABLE_USER1_DIAGNOSTICS = 1;
+`else
+  localparam ENABLE_USER1_DIAGNOSTICS = 0;
+`endif
+  NES4KJtagRomBridge #(.ENABLE_DIAGNOSTICS(ENABLE_USER1_DIAGNOSTICS)) jtag_rom_bridge(
     .clk(clk), .reset(breset), .wb_cyc(jtag_wb_cyc), .wb_we(jtag_wb_we), .wb_addr(jtag_wb_addr), .wb_wdata(jtag_wb_wdata),
     .wb_rdata(jtag_wb_rdata), .wb_ack(jtag_wb_ack), .wb_error(jtag_wb_error),
     .prg_req(jtag_prg_req), .prg_addr(jtag_prg_addr), .prg_wdata(jtag_prg_wdata), .prg_we(jtag_prg_we),

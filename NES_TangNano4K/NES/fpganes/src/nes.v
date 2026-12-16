@@ -324,14 +324,18 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
   end
   wire hyperram_wait = USE_HYPERRAM_HANDSHAKE && hyperram_busy &&
                        (!hyperram_req || !hyperram_ack);
-  // Read-only probes for the 4K board test. These expose existing bus/CPU
-  // events; they do not feed back into the CPU or HyperRAM handshake.
-  // A one-cycle pulse on the exact PPU edge that captures/launches a CPU
-  // request. The top-level can use this to time the raw ACK in PPU periods.
+  // Read-only probes for the 4K board test. Keep the normal build free of
+  // probe logic; defining NES_4K_ENABLE_DIAGNOSTICS restores the observations.
+`ifdef NES_4K_ENABLE_DIAGNOSTICS
   assign dbg_access_probe_cpu_req = !hyperram_busy && ce &&
       (cpu_cycle_counter == 0) && external_cpu_request;
   assign dbg_access_probe_cpu_advance = apu_ce && !pause_cpu;
   assign dbg_access_probe_response_ready = hyperram_busy && hyperram_req && hyperram_ack;
+`else
+  assign dbg_access_probe_cpu_req = 1'b0;
+  assign dbg_access_probe_cpu_advance = 1'b0;
+  assign dbg_access_probe_response_ready = 1'b0;
+`endif
 
   // -- CPU
   wire [15:0] cpu_addr;
@@ -451,40 +455,25 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
   reg dma_timing_active = 0;
   reg [8:0] dma_timing_write_count = 0;
   reg dma_timing_bad = 0;
-  reg [14:0] dbg_cpu_commit_accum, dbg_hyper_wait_accum;
-  reg [9:0] dbg_dma_pause_accum;
   wire ppu_vblank_phase = (scanline >= 9'd241) && (scanline <= 9'd260);
   wire dma_timing_trigger = (addr == 16'h4014) && mw_int;
   assign dbg_oam_dma_start = dma_timing_trigger;
   wire dma_timing_oam_write = dma_aout_enable && !dma_bus_read &&
                               ppu_cs && mw_ppu && (addr == 16'h2004);
+`ifdef NES_4K_ENABLE_DIAGNOSTICS
+  // Per-PPU-frame CPU commits, HyperRAM wait cycles, and OAM-DMA pause cycles
+  // are diagnostic counters only; they never participate in emulation flow.
+  reg [14:0] dbg_cpu_commit_accum, dbg_hyper_wait_accum;
+  reg [9:0] dbg_dma_pause_accum;
   always @(posedge clk) begin
     if (reset) begin
-      dma_timing_active <= 0;
-      dma_timing_write_count <= 0;
-      dma_timing_bad <= 0;
       dbg_cpu_commit_accum <= 0;
       dbg_hyper_wait_accum <= 0;
       dbg_dma_pause_accum <= 0;
       dbg_cpu_commit_count <= 0;
       dbg_cpu_stats_toggle <= 0;
-      dbg_oam_dma_page <= 0;
-      dbgadr <= 0;
-      dbg_source <= 0;
-      dbg_readback <= 0;
-      dbg_core_read <= 0;
-      dbg_core_read_seen <= 0;
-      dbg_rom_read_seen <= 0;
-      dbg_ram_write_seen <= 0;
-      dma_diag_entry_index <= 6'd52;
-      dma_diag_source_page <= 0;
-      dma_diag_dest_index <= 0;
       dbg_rom_data <= 0;
-      dbg_ram_write <= 0;
     end else if (ce) begin
-      // Measure effective CPU work and stalls over each PPU frame. The three
-      // counters use CPU-cycle opportunities (apu_ce), so HyperRAM waits and
-      // OAM-DMA pauses are directly comparable to committed CPU cycles.
       if (scanline == 9'd0 && cycle == 9'd0) begin
         dbg_cpu_commit_count <= dbg_cpu_commit_accum;
         dbg_rom_data <= {7'b0, dbg_dma_pause_accum, dbg_hyper_wait_accum};
@@ -501,6 +490,34 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
         else
           dbg_cpu_commit_accum <= dbg_cpu_commit_accum + 1'b1;
       end
+    end
+  end
+`else
+  always @* begin
+    dbg_cpu_commit_count = 15'b0;
+    dbg_cpu_stats_toggle = 1'b0;
+    dbg_rom_data = 32'b0;
+  end
+`endif
+
+  always @(posedge clk) begin
+    if (reset) begin
+      dma_timing_active <= 0;
+      dma_timing_write_count <= 0;
+      dma_timing_bad <= 0;
+      dbg_oam_dma_page <= 0;
+      dbgadr <= 0;
+      dbg_source <= 0;
+      dbg_readback <= 0;
+      dbg_core_read <= 0;
+      dbg_core_read_seen <= 0;
+      dbg_rom_read_seen <= 0;
+      dbg_ram_write_seen <= 0;
+      dma_diag_entry_index <= 6'd52;
+      dma_diag_source_page <= 0;
+      dma_diag_dest_index <= 0;
+      dbg_ram_write <= 0;
+    end else if (ce) begin
       if (apu_ce && hyperram_busy && hyperram_req && hyperram_ack &&
           hyperram_addr >= 22'h00213F && hyperram_addr <= 22'h002142 &&
           !dbg_core_read_seen[dbg_core_read_offset]) begin
