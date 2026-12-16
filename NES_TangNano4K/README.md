@@ -24,6 +24,18 @@ powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\test.ps1
 
 覆盖名称表下降沿访问、PPUDATA、CHR/JTAG 写入窗口和 HyperRAM 控制器。需要 OSS CAD Suite Verilator、Visual Studio C++ Build Tools，部分脚本还需要 Python。更多测试脚本位于 `NES/fpganes_4k/tests`。
 
+## PC 虚拟手柄
+
+使用包含虚拟手柄修改的新构建 NES4K 位流时，可用 PC 键盘控制 Player 1。原始 `dist/V2/NES4K_V2.fs` 不含此功能。需要 Windows Python、Tkinter 和 Gowin Programmer 随附的 `ftd2xx.dll`。从仓库根目录启动：
+
+```powershell
+py -3 .\NES_TangNano4K\tools\virtual_controller.py --channel 0
+```
+
+虚拟手柄窗口获得焦点时，Z/X 对应 A/B，空格对应 Select，Enter 对应 Start，方向键控制方向。按键状态只在发生变化时通过 JTAG USER1 发送。窗口失焦和正常关闭时发送全松开状态。默认 DLL 路径见脚本，也可用 `--ftd2xx` 指定其他位置。详细命令协议和硬件接入见 [虚拟手柄设计](docs/virtual_controller_design.md)。
+
+本次已实板验证的 V2.0.1 交付文件（`.fs`、虚拟手柄和 USER1 ROM 加载脚本及依赖）集中在 [`dist/V2.0.1`](dist/V2.0.1/README.md)。该版本位流已 SRAM 下载；原 `dist/V2` 发布内容保持不变。
+
 ## 版本与验证
 
 名称表 BSRAM 使用 PPU 下降沿访问，PPU 在上升沿取数。V2 的 Mario、pig、balloon 实板记录和发布限制见 `dist/V2/RELEASE.md`。本仓库重新构建的结果见 `BUILD_VERIFICATION.md`。

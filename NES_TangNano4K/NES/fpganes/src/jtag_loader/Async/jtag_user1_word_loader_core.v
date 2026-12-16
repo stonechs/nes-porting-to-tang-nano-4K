@@ -17,6 +17,7 @@ module jtag_user1_word_loader_core
    input wire i_overflow_set,
    output wire o_tdo,
    output wire o_cpu_hold,
+   output wire [7:0] o_pad_state,
    output wire o_write_mode,
    output wire o_read_mode,
    output wire o_token_busy,
@@ -30,6 +31,7 @@ module jtag_user1_word_loader_core
    localparam [7:0] OP_HOLD_SERV     = 8'h04;
    localparam [7:0] OP_RESUME_SERV   = 8'h05;
    localparam [7:0] OP_READ_DATA_END = 8'h06;
+   localparam [7:0] OP_SET_PAD_STATE = 8'h07;
 
    reg [32:0] scan_shift_user1 = 33'd0;
    reg [32:0] scan_shift_user2 = 33'd0;
@@ -46,6 +48,7 @@ module jtag_user1_word_loader_core
    reg ack_sys = 1'b0;
    reg token_dispatched_sys = 1'b0;
    reg serv_hold_sys = 1'b0;
+   reg [7:0] pad_state_sys = 8'h00;
    reg write_mode_sys = 1'b0;
    reg read_mode_sys = 1'b0;
    reg address_error_sys = 1'b0;
@@ -94,6 +97,7 @@ module jtag_user1_word_loader_core
    // a 32-bit write-data register.
    assign o_token_valid = token_pending_sys && !token_dispatched_sys;
    assign o_cpu_hold = serv_hold_sys;
+   assign o_pad_state = pad_state_sys;
    assign o_write_mode = write_mode_sys;
    assign o_read_mode = read_mode_sys;
    assign o_token_busy = token_busy_tck;
@@ -200,6 +204,7 @@ module jtag_user1_word_loader_core
          ack_sys <= 1'b0;
          token_dispatched_sys <= 1'b0;
          serv_hold_sys <= 1'b0;
+         pad_state_sys <= 8'h00;
          write_mode_sys <= 1'b0;
          read_mode_sys <= 1'b0;
          address_error_sys <= 1'b0;
@@ -231,6 +236,7 @@ module jtag_user1_word_loader_core
                      overflow_clear_toggle_sys <= !overflow_clear_toggle_sys;
                   end
                   OP_RESUME_SERV: serv_hold_sys <= 1'b0;
+                  OP_SET_PAD_STATE: pad_state_sys <= token_mailbox_tck[7:0];
                   OP_READ_DATA_END: begin end
                   default: begin end
                endcase

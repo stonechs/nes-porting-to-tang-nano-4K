@@ -24,6 +24,7 @@ module jtag_user1_word_loader_ip
    input wire i_wb_ack,
    input wire i_wb_error,
    output wire o_serv_hold,
+   output wire [7:0] o_pad_state,
    output wire [7:0] o_status);
 
    wire write_mode;
@@ -44,6 +45,7 @@ module jtag_user1_word_loader_ip
       .i_data_busy(data_busy), .i_address_error_set(address_error_set),
       .i_wb_error_set(wb_error_set), .i_overflow_set(overflow_set),
       .o_tdo(o_jtag_tdo), .o_cpu_hold(o_serv_hold),
+      .o_pad_state(o_pad_state),
       .o_write_mode(write_mode), .o_read_mode(read_mode),
       .o_token_busy(), .o_token(token),
       .o_token_valid(token_valid), .o_status(o_status)

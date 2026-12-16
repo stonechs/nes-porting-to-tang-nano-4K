@@ -636,6 +636,7 @@ hdmi_tx sample_tx(.pixelClock(clk_pixel), .serialClock(clk_126),
   wire [5:0] color;
   wire joypad_strobe;
   wire [1:0] joypad_clock;
+  wire [7:0] virtual_pad_state;
   wire mem_read_cpu, mem_read_ppu;
   wire mem_write;
   reg prg_read_seen = 0, ppu_read_seen = 0;
@@ -671,8 +672,8 @@ hdmi_tx sample_tx(.pixelClock(clk_pixel), .serialClock(clk_126),
   end
   wire [7:0] mem_din_ppu;
   wire [7:0] chr_dout;
-  reg [7:0] joypad_bits, joypad_bits2;
-  reg [1:0] last_joypad_clock;
+  wire [7:0] joypad_bits, joypad_bits2;
+  wire [1:0] last_joypad_clock;
   localparam [17:0] BUTTON_TICK_LAST = 18'd187499; // 10 ms at clk_system = 18.75 MHz; used only for long-press timing.
   reg [17:0] button_tick_divider = 0;
   wire button_tick = (button_tick_divider == BUTTON_TICK_LAST);
@@ -777,9 +778,6 @@ hdmi_tx sample_tx(.pixelClock(clk_pixel), .serialClock(clk_126),
 
   always @(posedge clk) begin
     if (reset) begin
-      joypad_bits <= 0;
-      joypad_bits2 <= 0;
-      last_joypad_clock <= 0;
       diag_start_sent <= 0;
       diag_select_sent <= 0;
       diag_start_delay <= 0;
@@ -795,19 +793,6 @@ hdmi_tx sample_tx(.pixelClock(clk_pixel), .serialClock(clk_126),
       diag_start_read_shifted <= 0;
     end else begin
       if (joypad_strobe) begin
-`ifdef NES_4K_MANUAL_BUTTONS
-        joypad_bits <= btn_nes;
-        joypad_bits2 <= 8'h00;
-`else
-        joypad_bits <= btn_nes |
-                       (diag_select_press_pending ? 8'h04 : 8'h00) |
-                       (diag_start_press_pending ? 8'h08 : 8'h00) |
-                       ((!diag_select_sent && show_nes &&
-                         diag_start_delay == 6'd59) ? 8'h04 : 8'h00) |
-                       ((diag_select_sent && !diag_start_sent && show_nes &&
-                         diag_start_delay == 6'd59) ? 8'h08 : 8'h00);
-        joypad_bits2 <= 8'h00;
-`endif
 `ifndef NES_4K_MANUAL_BUTTONS
         if (!diag_select_sent && show_nes && diag_start_delay == 6'd59) begin
           diag_select_press_pending <= 1;
@@ -836,10 +821,6 @@ hdmi_tx sample_tx(.pixelClock(clk_pixel), .serialClock(clk_126),
         end
 `endif
       end
-      else if (!joypad_clock[0] && last_joypad_clock[0])
-        joypad_bits <= {1'b0, joypad_bits[7:1]};
-      if (!joypad_clock[1] && last_joypad_clock[1])
-        joypad_bits2 <= {1'b0, joypad_bits2[7:1]};
       if (diag_button_probe_active && !joypad_clock[0] && last_joypad_clock[0]) begin
         diag_button_read_capture[diag_button_read_index] <= joypad_bits[0];
         if (diag_button_probe_kind == 1 && diag_button_read_index == 1)
@@ -859,7 +840,6 @@ hdmi_tx sample_tx(.pixelClock(clk_pixel), .serialClock(clk_126),
         end else
           diag_button_read_index <= diag_button_read_index + 1'b1;
       end
-      last_joypad_clock <= joypad_clock;
     end
   end
 
@@ -927,7 +907,8 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
   gw_jtag_user1_word_loader #(.MEM_BYTES(32'h00012020), .WORD_ADDR_WIDTH(16), .USE_SYSCLK_TCK(1), .USER1_LOOPBACK(0), .DEBUG_ADDR(0)) jtag_rom_loader(
     .i_sys_clk(clk), .i_rst(breset), .tck_pad_i(1'b0), .tms_pad_i(1'b0), .tdi_pad_i(1'b0), .tdo_pad_o(),
     .o_wb_adr(jtag_wb_addr), .o_wb_dat(jtag_wb_wdata), .o_wb_sel(jtag_wb_sel), .o_wb_we(jtag_wb_we), .o_wb_cyc(jtag_wb_cyc),
-    .i_wb_rdt(jtag_wb_rdata), .i_wb_ack(jtag_wb_ack), .i_wb_error(jtag_wb_error), .o_serv_hold(jtag_hold), .o_status());
+    .i_wb_rdt(jtag_wb_rdata), .i_wb_ack(jtag_wb_ack), .i_wb_error(jtag_wb_error),
+    .o_serv_hold(jtag_hold), .o_pad_state(virtual_pad_state), .o_status());
   NES4KJtagRomBridge jtag_rom_bridge(
     .clk(clk), .reset(breset), .wb_cyc(jtag_wb_cyc), .wb_we(jtag_wb_we), .wb_addr(jtag_wb_addr), .wb_wdata(jtag_wb_wdata),
     .wb_rdata(jtag_wb_rdata), .wb_ack(jtag_wb_ack), .wb_error(jtag_wb_error),
@@ -1133,6 +1114,25 @@ sd_controller	sd1 (
   assign btn_nes = button_event_bits;
   assign conerr = 1'b0;
 `endif
+
+  wire [7:0] controller1_live_buttons;
+`ifdef NES_4K_MANUAL_BUTTONS
+  assign controller1_live_buttons = btn_nes | virtual_pad_state;
+`else
+  assign controller1_live_buttons = btn_nes | virtual_pad_state |
+      (diag_select_press_pending ? 8'h04 : 8'h00) |
+      (diag_start_press_pending ? 8'h08 : 8'h00) |
+      ((!diag_select_sent && show_nes &&
+        diag_start_delay == 6'd59) ? 8'h04 : 8'h00) |
+      ((diag_select_sent && !diag_start_sent && show_nes &&
+        diag_start_delay == 6'd59) ? 8'h08 : 8'h00);
+`endif
+
+  NES4KJoypadPort joypad_port(
+      .clk(clk), .reset(reset), .joypad_strobe(joypad_strobe),
+      .joypad_clock(joypad_clock), .controller1_buttons(controller1_live_buttons),
+      .joypad_bits(joypad_bits), .joypad_bits2(joypad_bits2),
+      .last_joypad_clock(last_joypad_clock));
 endmodule
 
 

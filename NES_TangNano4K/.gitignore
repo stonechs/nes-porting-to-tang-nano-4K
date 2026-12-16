@@ -1,1 +1,3 @@
 /NES/fpganes/src/psram_memory_interface_hs_2ch/temp/
+__pycache__/
+*.py[cod]

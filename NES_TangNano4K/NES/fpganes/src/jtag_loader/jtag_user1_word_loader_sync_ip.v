@@ -27,6 +27,7 @@ module jtag_user1_word_loader_sync_ip
    input wire i_wb_ack,
    input wire i_wb_error,
    output wire o_serv_hold,
+   output wire [7:0] o_pad_state,
    output wire [7:0] o_status);
 
    localparam [7:0] OP_SET_ADDR      = 8'h01;
@@ -35,6 +36,7 @@ module jtag_user1_word_loader_sync_ip
    localparam [7:0] OP_HOLD_SERV     = 8'h04;
    localparam [7:0] OP_RESUME_SERV   = 8'h05;
    localparam [7:0] OP_READ_DATA_END = 8'h06;
+   localparam [7:0] OP_SET_PAD_STATE = 8'h07;
 
    // 每根 GW_JTAG 输出分别用两级寄存器同步到系统时钟域。
    reg tck_meta_sys = 1'b0;
@@ -62,6 +64,7 @@ module jtag_user1_word_loader_sync_ip
    reg token_valid = 1'b0;
    reg token_busy = 1'b0;
    reg serv_hold = 1'b0;
+   reg [7:0] pad_state_sys = 8'h00;
    reg write_mode = 1'b0;
    reg read_mode = 1'b0;
    reg address_error = 1'b0;
@@ -94,6 +97,7 @@ module jtag_user1_word_loader_sync_ip
       (i_jtag_user2 && capture_start_tck ? user2_capture_word[0] :
                                                 scan_shift_user2_tck[0]);
    assign o_serv_hold = serv_hold;
+   assign o_pad_state = pad_state_sys;
    wire [7:0] normal_status = {
       (DEBUG_TRACE ? update_toggle : 1'b0), read_mode, write_mode, serv_hold,
       (token_busy | data_busy), wb_error, address_error, overflow
@@ -120,6 +124,7 @@ module jtag_user1_word_loader_sync_ip
          token_valid <= 1'b0;
          token_busy <= 1'b0;
          serv_hold <= 1'b0;
+         pad_state_sys <= 8'h00;
          write_mode <= 1'b0;
          read_mode <= 1'b0;
          address_error <= 1'b0;
@@ -214,6 +219,7 @@ module jtag_user1_word_loader_sync_ip
                   overflow <= 1'b0;
                end
                OP_RESUME_SERV: serv_hold <= 1'b0;
+               OP_SET_PAD_STATE: pad_state_sys <= scan_shift_user1[7:0];
                default: begin end
             endcase
          end

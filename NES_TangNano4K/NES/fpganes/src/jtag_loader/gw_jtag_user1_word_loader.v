@@ -26,6 +26,7 @@ module gw_jtag_user1_word_loader
    input wire i_wb_ack,
    input wire i_wb_error,
    output wire o_serv_hold,
+   output wire [7:0] o_pad_state,
    output wire [7:0] o_status);
 
    wire tap_tck;
@@ -64,6 +65,7 @@ module gw_jtag_user1_word_loader
             .o_wb_sel(o_wb_sel), .o_wb_we(o_wb_we), .o_wb_cyc(o_wb_cyc),
             .i_wb_rdt(i_wb_rdt), .i_wb_ack(i_wb_ack),
             .i_wb_error(i_wb_error), .o_serv_hold(o_serv_hold),
+            .o_pad_state(o_pad_state),
             .o_status(o_status)
          );
       end else begin: delayed_tck_sampler
@@ -87,6 +89,7 @@ module gw_jtag_user1_word_loader
             .o_wb_sel(o_wb_sel), .o_wb_we(o_wb_we), .o_wb_cyc(o_wb_cyc),
             .i_wb_rdt(i_wb_rdt), .i_wb_ack(i_wb_ack),
             .i_wb_error(i_wb_error), .o_serv_hold(o_serv_hold),
+            .o_pad_state(o_pad_state),
             .o_status(o_status)
          );
       end

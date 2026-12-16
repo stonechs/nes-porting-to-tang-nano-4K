@@ -12,6 +12,7 @@
         <File path="../fpganes/src/FramePulseSync.v" type="file.verilog" enable="1"/>
         <File path="../fpganes/src/NES4KMemoryController.v" type="file.verilog" enable="1"/>
         <File path="../fpganes/src/NES4KBuiltinRom.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/NES4KJoypadPort.v" type="file.verilog" enable="1"/>
         <File path="../fpganes/src/apu.v" type="file.verilog" enable="1"/>
         <File path="../fpganes/src/compat.v" type="file.verilog" enable="1"/>
         <File path="../fpganes/src/cpu.v" type="file.verilog" enable="1"/>
