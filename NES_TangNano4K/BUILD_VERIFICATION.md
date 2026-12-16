@@ -14,6 +14,15 @@
 
 `test.ps1` 退出码为 0。名称表测试覆盖 2048 次写入，PPUDATA 测试覆盖 14 个启动偏移，CHR/JTAG 写入窗口测试及 HyperRAM CPU burst、本地 CHR/VRAM 测试均通过。
 
+## 2026-12-15 V2.0.6 CHR BSRAM 多周期约束
+
+- `NES4KMemoryController` 在 `clk_system` 第一次采到 PPU CHR 写请求时置 pending，下一采样边沿推进 delay，第三次采样边沿才提交写入。`chr_write_window_tb` 覆盖多个相位，并检查提交发生在该 PPU 周期内。
+- `run_chr_write_window_tb.ps1` 通过（Verilator 5.055 devel、VS C++ Build Tools 2022 17.14.45）。测试在多个相位验证第三个采样边沿提交、JTAG 写立即生效且优先。测试台在请求期间保持地址/数据不变；真实 PPU RTL 的完整地址/数据稳定性仍未由该测试直接覆盖。
+- 在 SDC 中只对 `clk_nes_ppu` 启动、到 CHR BSRAM `DI[*]` 的路径加入 setup 3 / hold 2 多周期约束；没有对整个 PPU、系统或 HyperRAM 时钟域设 false path。
+- Gowin EDA V1.9.11.03 Education 构建成功。Timing Exceptions Report 确认目标约束命中：sprite 坐标寄存器到 CHR BSRAM DI 的路径 slack 为 +63.335 ns；约束前独立探针报告的同一路径 slack 为 −36.499 ns。
+- 本次全局摘要为 990 setup、19 hold 违例端点。与 V2.0.5 的 978 / 16 不作直接数量归因：新旧报告来自不同布局布线结果；其他跨域路径仍需逐类核实。TCK 未创建时钟、`clk27M` 与 `clk_nes_ppu` 关系无法计算、`clk27M_d` generic routing 警告仍在，未完成时序签核。
+- 候选位流 `dist/V2.0.6/NES4K_V2.0.6.fs` SHA256：`2F18BC69230332900A46155960C12AA1F864C8C0893C01634963A295E722936C`。未进行实板验证；V2.0.5 及此前交付包未覆盖。
+
 本次未写入 FPGA。原 V2 发布位流的实板验证记录见 `dist/V2/RELEASE.md`。
 
 ## 2026-12-15 虚拟手柄开发验证

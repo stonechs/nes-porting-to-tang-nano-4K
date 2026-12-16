@@ -32,3 +32,10 @@ report_timing -setup -from_clock [get_clocks {clk_nes_ppu}] -to_clock [get_clock
 report_timing -hold -from_clock [get_clocks {clk_nes_ppu}] -to_clock [get_clocks {clk_nes_nametable}] -max_paths 10 -max_common_paths 1
 report_timing -setup -from_clock [get_clocks {clk_nes_nametable}] -to_clock [get_clocks {clk_nes_ppu}] -max_paths 10 -max_common_paths 1
 report_timing -hold -from_clock [get_clocks {clk_nes_nametable}] -to_clock [get_clocks {clk_nes_ppu}] -max_paths 10 -max_common_paths 1
+
+# CHR PPUDATA writes are recognized on one clk_system edge, delayed for one
+# additional edge, and committed on the third sampled edge. The PPU holds its
+# address/data window for the full PPU cycle; constrain only PPU-launched data
+# paths to the shared CHR BSRAM data pins. Keep all other CDC paths timed.
+set_multicycle_path -setup -from [get_clocks {clk_nes_ppu}] -to [get_pins {memory/chr_mem_chr_mem_0_*/DI[*]}] 3
+set_multicycle_path -hold -from [get_clocks {clk_nes_ppu}] -to [get_pins {memory/chr_mem_chr_mem_0_*/DI[*]}] 2
