@@ -34,7 +34,7 @@ py -3 .\NES_TangNano4K\tools\virtual_controller.py --channel 0
 
 虚拟手柄窗口获得焦点时，Z/X 对应 A/B，空格对应 Select，Enter 对应 Start，方向键控制方向。按键状态只在发生变化时通过 JTAG USER1 发送。窗口失焦和正常关闭时发送全松开状态。默认 DLL 路径见脚本，也可用 `--ftd2xx` 指定其他位置。详细命令协议和硬件接入见 [虚拟手柄设计](docs/virtual_controller_design.md)。
 
-本次已实板验证的 V2.0.1 交付文件（`.fs`、虚拟手柄和 USER1 ROM 加载脚本及依赖）集中在 [`dist/V2.0.1`](dist/V2.0.1/README.md)。该版本位流已 SRAM 下载；原 `dist/V2` 发布内容保持不变。
+已实板验证的 V2.0.1 交付文件（`.fs`、虚拟手柄和 USER1 ROM 加载脚本及依赖）保存在 [`dist/V2.0.1`](dist/V2.0.1/README.md)，原 `dist/V2` 发布内容保持不变。当前 V2.0.2 候选版本修正 Simple2x 行缓冲写入起点，构建位流和验证说明见 [`dist/V2.0.2`](dist/V2.0.2/README.md)；该候选位流尚未实板验证。
 
 ## 版本与验证
 

@@ -295,7 +295,7 @@ reg [5:0] read_phase;
 wire [6:0] phase_sum = {1'b0, read_phase} + 7'd16;
 wire [6:0] phase_reduced = phase_sum - 7'd45;
 wire selected_bank = completed_sync;
-wire less_254 = (offs >= 510) || (offs < 254);
+wire write_active = (offs < 9'd256);
 initial last_reset_line = 0;
 initial begin
   completed_bank = 1'b1;
@@ -307,13 +307,13 @@ initial begin
 end
 
 always @(posedge clk) begin
-  if (!reset_frame && less_254)
+  if (!reset_frame && write_active)
     linebuf[{curbuf, offs[7:0]}] <= inputpixel;
 
   if (reset_frame) begin
     // Reinitialize the write-side line/bank state on each HDMI frame event.
     // The PPU clock keeps running; only the line-buffer scan position moves.
-    offs <= -2;
+    offs <= 9'd0;
     first_pixel <= 1;
     y <= 0;
     yshort <= 0;
@@ -323,7 +323,7 @@ always @(posedge clk) begin
     offs <= offs + 9'b1;
     first_pixel <= 0;
     if (reset_line) begin
-      offs <= -2;
+      offs <= 9'd0;
       first_pixel <= 1;
       if (!last_reset_line) begin
         y <= y + 8'b1;

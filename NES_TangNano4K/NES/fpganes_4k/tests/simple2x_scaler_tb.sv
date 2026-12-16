@@ -6,6 +6,7 @@ module simple2x_scaler_tb;
   reg reset_line = 0;
   reg line_start = 0;
   reg [10:0] read_x = 0;
+  reg [14:0] inputpixel = 0;
   wire [14:0] outpixel;
   wire frame_available;
   integer x;
@@ -15,7 +16,7 @@ module simple2x_scaler_tb;
   always #4 clk_pixel = ~clk_pixel;
 
   Simple2x dut(
-    .clk(clk), .clk_pixel(clk_pixel), .inputpixel(15'd0),
+    .clk(clk), .clk_pixel(clk_pixel), .inputpixel(inputpixel),
     .reset_frame(reset_frame), .reset_line(reset_line),
     .read_x(read_x), .line_start(line_start),
     .frame_available(frame_available), .outpixel(outpixel)
@@ -36,12 +37,26 @@ module simple2x_scaler_tb;
     dut.last_reset_line = 1'b1;
     reset_frame = 1'b1;
     @(posedge clk); #1;
-    if (dut.offs !== 9'd510 || dut.y !== 8'd0 ||
+    if (dut.offs !== 9'd0 || dut.y !== 8'd0 ||
         dut.completed_bank !== 1'b1 || dut.last_reset_line !== 1'b0 ||
         dut.first_pixel !== 1'b1)
       $fatal(1, "frame re-anchor did not reset line-buffer writer state");
     @(negedge clk);
     reset_frame = 1'b0;
+
+    // The write-side line map must match the reader's 0..255 order. A
+    // two-pixel rotation here would put source columns 0 and 1 at the right
+    // edge of every displayed scanline.
+    for (x = 0; x < 256; x = x + 1) begin
+      inputpixel = x[14:0];
+      @(posedge clk); #1;
+      if (dut.linebuf[x] !== x[14:0])
+        $fatal(1, "source x=%0d was not stored at line-buffer x=%0d: got %0d",
+               x, x, dut.linebuf[x]);
+      @(negedge clk);
+    end
+    if (dut.offs !== 9'd256)
+      $fatal(1, "writer must stop immediately after source column 255");
 
     @(negedge clk_pixel);
     line_start = 1'b1;
@@ -69,7 +84,7 @@ module simple2x_scaler_tb;
       @(negedge clk_pixel);
     end
 
-    $display("PASS: all 720 output columns map monotonically from source x=0 through x=255");
+    $display("PASS: source columns 0..255 write/read in order and all 720 output columns map monotonically");
     $finish;
   end
 endmodule

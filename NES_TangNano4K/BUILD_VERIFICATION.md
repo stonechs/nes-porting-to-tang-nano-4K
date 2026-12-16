@@ -35,3 +35,13 @@
 - V2.0.1 位流 SHA256：`F62AC8556ED79CF805C8352D67B6ECA9CB74F2FD85338EB9BAF29CF8C97F23A7`。
 - ROM 加载记录：`work/virtual_controller_board_test/pig_user1_load.log`、`mario_user1_load_recovered.log`。上述 `.bin` 是 USER1 专用 ROM 载荷，不是标准 `.NES` 文件。
 - 实板按键结果来自用户对 pig.NES 的确认；本次没有逐键采集诊断。STA 仍有 `clk_hyperram_user` 汇总负 slack，具体路径尚未确认，未完成时序签核。
+
+## 2026-12-15 V2.0.2 Simple2x 行尾映射修正
+
+- 修正 `Simple2x` 行缓冲写端从 `offs=0` 开始，并只允许偏移 0–255 写入，使源像素列 0–255 与读端地址一一对应。旧 HQ2x 实现保持原样。
+- 定向 `run_simple2x_scaler_tb.ps1` 通过：检查源列 0–255 逐像素写入地址、写端在偏移 256 停止，以及 720 个输出列映射单调。
+- `test.ps1` 专项回归通过；Python 虚拟手柄单测及虚拟手柄、名称表、PPUDATA、CHR/JTAG 窗口、HyperRAM 测试均通过。
+- `build.ps1` 使用 Gowin EDA V1.9.11.03 Education 构建成功，完成综合、布局布线、STA 和位流生成。资源：逻辑 4486 / 4608，CLS 2300 / 2304，BSRAM 9 / 10。
+- STA 总览列出 1122 个 setup 及 9 个 hold 违例端点；仍有 TCK 未约束、时钟关系无法计算和 `clk27M_d` generic routing 警告。本次按当前任务范围未处理时序，未完成时序签核。
+- 构建位流 SHA256：`900D7C9A058689B70EFBC4263E23A4D4104384B109F665AD0B1F711737E89775`，候选交付位于 `dist/V2.0.2/`。V2.0.1 位流 SHA256 仍为 `F62AC8556ED79CF805C8352D67B6ECA9CB74F2FD85338EB9BAF29CF8C97F23A7`。
+- 本次未将 V2.0.2 位流下载到 FPGA，板级画面效果尚未验证。
