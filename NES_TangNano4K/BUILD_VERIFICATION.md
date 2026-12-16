@@ -23,6 +23,15 @@
 - 本次全局摘要为 990 setup、19 hold 违例端点。与 V2.0.5 的 978 / 16 不作直接数量归因：新旧报告来自不同布局布线结果；其他跨域路径仍需逐类核实。TCK 未创建时钟、`clk27M` 与 `clk_nes_ppu` 关系无法计算、`clk27M_d` generic routing 警告仍在，未完成时序签核。
 - 候选位流 `dist/V2.0.6/NES4K_V2.0.6.fs` SHA256：`2F18BC69230332900A46155960C12AA1F864C8C0893C01634963A295E722936C`。未进行实板验证；V2.0.5 及此前交付包未覆盖。
 
+## 2026-12-15 V2.0.7 CPURAM DI 路径例外
+
+- 按当前 CPURAM 读写使能互斥假设，只对 `clk_nes_ppu` 启动到 `memory/cpuram/sp_inst_0/DI[*]` 加窄范围 false path；其他 PPU→系统、HyperRAM→PPU、系统→名称表 RAM 路径仍保留时序分析。Gowin 报告的 timing exception 列表显示该约束为 Actived。
+- SDC 增加全局 setup/hold 前 50 条路径报告。Gowin EDA V1.9.11.03 Education 构建成功。
+- 全局摘要由 V2.0.6 的 990/19 变为本次 985/19。由于重新布局布线，不能把 5 个 setup 端点减少全部归因于该例外。
+- 探针报告最差 setup 路径为 `jtag_rom_bridge/mapper_flags_9_s0/Q` → `memory/ppuram/sp_inst_0/DI[2]`，跨 `clk_system` 上升沿到名称表 RAM 下降沿，slack −29.493 ns；其次包括 HyperRAM 用户时钟到 PPU APU 状态路径、PPU 到 joypad 系统时钟寄存器路径。最差 hold 仍是系统时钟到 TCK 状态采样路径，slack −1.184 ns。
+- TCK 未创建时钟、`clk27M` 与 `clk_nes_ppu` 关系无法计算、`clk27M_d` generic routing 警告仍在，未完成时序签核。未进行实板验证。
+- 候选位流 `dist/V2.0.7/NES4K_V2.0.7.fs` SHA256：`2686F27E71F81B97FBD79EC1CD44E023D2503970879323C7F71AEB5A9B6C3F9D`。
+
 本次未写入 FPGA。原 V2 发布位流的实板验证记录见 `dist/V2/RELEASE.md`。
 
 ## 2026-12-15 虚拟手柄开发验证

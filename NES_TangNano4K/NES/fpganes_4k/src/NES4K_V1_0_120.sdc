@@ -39,3 +39,12 @@ report_timing -hold -from_clock [get_clocks {clk_nes_nametable}] -to_clock [get_
 # paths to the shared CHR BSRAM data pins. Keep all other CDC paths timed.
 set_multicycle_path -setup -from [get_clocks {clk_nes_ppu}] -to [get_pins {memory/chr_mem_chr_mem_0_*/DI[*]}] 3
 set_multicycle_path -hold -from [get_clocks {clk_nes_ppu}] -to [get_pins {memory/chr_mem_chr_mem_0_*/DI[*]}] 2
+
+# This PPU-to-CPURAM DI arc is active only in the read-data mux; actual CPURAM
+# writes require the independent cpu_local and cart_cpu_we write enables.
+# Keep the exception on this pin group only; do not cut other CDC paths.
+set_false_path -from [get_clocks {clk_nes_ppu}] -to [get_pins {memory/cpuram/sp_inst_0/DI[*]}]
+
+# Emit global worst paths so remaining cross-domain checks are visible.
+report_timing -setup -max_paths 50 -max_common_paths 1
+report_timing -hold -max_paths 50 -max_common_paths 1
