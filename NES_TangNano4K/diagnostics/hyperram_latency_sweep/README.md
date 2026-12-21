@@ -44,3 +44,30 @@ py -3 .\NES_TangNano4K\diagnostics\hyperram_latency_sweep\run_sweep.py --program
 ```
 
 脚本拒绝重复下载已尝试的清单。种子、位流哈希和结果见 [结果清单](results_20261221.json)。详细构建和下载日志在各次 `build` 目录。
+
+## 关闭 burst 的最小延迟实测
+
+同一时钟和器件配置下关闭 burst，分别测试统一延迟和读写分离延迟。每组使用不同种子，写入整字和互补数据后回读，并校验 SRAM 位流。
+
+| 读 latency | 写 latency | 实板结果 |
+|---:|---:|---|
+| 7 | 7 | 通过 |
+| 3 | 3 | 首个整字回读不匹配 |
+| 4 | 4 | 首个整字回读不匹配 |
+| 5 | 5 | 首个整字回读不匹配 |
+| 6 | 6 | 首个整字回读不匹配 |
+| 7 | 3 | 首个整字回读不匹配 |
+| 3 | 7 | 通过 |
+
+统一读写延迟中，当前器件配置下最低通过值为 7。读写分离时，控制器读延迟设为 3、写延迟保留 7 的测试通过。此结果未验证更低写延迟与读写分离的所有组合，也没有测量物理访问延迟。测试未改写 HyperRAM 配置寄存器，不能据此确定器件支持的最低延迟。最后板上为读 3、写 7 的诊断位流，未写 Flash。
+
+种子、哈希和结果见 [无突发实测清单](results_no_burst_20261221.json)。共 8 组完成综合、布线、数字仿真和 SRAM 校验。失败项为实板数据比对失败。
+
+复现构建和仿真
+
+```powershell
+py -3 .\NES_TangNano4K\diagnostics\hyperram_latency_sweep\run_no_burst.py
+py -3 .\NES_TangNano4K\diagnostics\hyperram_latency_sweep\build_cross.py --no-burst
+```
+
+需要实板验证时，分别对新生成的清单使用前述 `--program --resume` 命令。

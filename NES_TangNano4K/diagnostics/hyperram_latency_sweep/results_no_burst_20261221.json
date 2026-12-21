@@ -1,0 +1,77 @@
+[
+  {
+    "group": "uniform",
+    "latency": 7,
+    "burst": 0,
+    "seed": "F2C62DD8",
+    "sha256": "74b110a62504fea15a7e0264cb112612ca961c53c8c85393883ed04a112e68c3",
+    "read_exit": 0,
+    "result": "PASS: word and byte write/read verified"
+  },
+  {
+    "group": "uniform",
+    "latency": 3,
+    "burst": 0,
+    "seed": "2645A50F",
+    "sha256": "5e98bb9a06b4645540c50d9230c9890f3cff6a6a0d0b1cfde1b7a399199db118",
+    "read_exit": 1,
+    "result": "FAIL: word read mismatch, index=0"
+  },
+  {
+    "group": "uniform",
+    "latency": 4,
+    "burst": 0,
+    "seed": "F1AD0BF9",
+    "sha256": "f76fdcaf397061a05742c90e0f8ac4a374a8f00df30084a9f8b9746d11d30508",
+    "read_exit": 1,
+    "result": "FAIL: word read mismatch, index=0"
+  },
+  {
+    "group": "uniform",
+    "latency": 5,
+    "burst": 0,
+    "seed": "216CE50C",
+    "sha256": "21a7412c50502c03a6ff91b2ebc6c0ee795c1eb00acd353ea21816b8bb09bb4f",
+    "read_exit": 1,
+    "result": "FAIL: word read mismatch, index=0"
+  },
+  {
+    "group": "uniform",
+    "latency": 6,
+    "burst": 0,
+    "seed": "CA9ECE8D",
+    "sha256": "82790c83f643fc0a1912352a08a72b6328ff00c71b8a6df89214471d5a6b9b41",
+    "read_exit": 1,
+    "result": "FAIL: word read mismatch, index=0"
+  },
+  {
+    "group": "cross",
+    "read_latency": 7,
+    "write_latency": 7,
+    "burst": 0,
+    "seed": "84A23FD4",
+    "sha256": "ec5fd7f8833927d2339757b2f3d950bc6d2d9866dc4814d9665ce73644218831",
+    "read_exit": 0,
+    "result": "PASS: word and byte write/read verified"
+  },
+  {
+    "group": "cross",
+    "read_latency": 7,
+    "write_latency": 3,
+    "burst": 0,
+    "seed": "5BE48C51",
+    "sha256": "724671995e09f42bf187183822ee893f41fd1de630dccc41eebd7778204c0291",
+    "read_exit": 1,
+    "result": "FAIL: word read mismatch, index=0"
+  },
+  {
+    "group": "cross",
+    "read_latency": 3,
+    "write_latency": 7,
+    "burst": 0,
+    "seed": "BE17997F",
+    "sha256": "e502cebd32c946d6c2d1e540e293144064d4a4f5e2608c5f8b9c9a715b83e4dd",
+    "read_exit": 0,
+    "result": "PASS: word and byte write/read verified"
+  }
+]
