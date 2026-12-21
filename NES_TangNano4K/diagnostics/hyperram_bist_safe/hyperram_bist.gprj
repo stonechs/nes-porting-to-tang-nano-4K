@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+ <Template>FPGA</Template><Version>5</Version>
+ <Device name="GW1NSR-4C" pn="GW1NSR-LV4CQN48PC6/I5">gw1nsr4c-000</Device>
+ <FileList>
+  <File path="hyperram_bist_top.v" type="file.verilog" enable="1"/>
+  <File path="hyperram_bist_engine.v" type="file.verilog" enable="1"/>
+  <File path="hyperram_safe_bridge.v" type="file.verilog" enable="1"/>
+  <File path="litex_hyperram_safe_core.v" type="file.verilog" enable="1"/>
+  <File path="hyperram_pll75.v" type="file.verilog" enable="1"/>
+  <File path="../../NES/fpganes/src/jtag_loader/gw_jtag.v" type="file.verilog" enable="1"/>
+  <File path="bist.cst" type="file.cst" enable="1"/>
+  <File path="bist.sdc" type="file.sdc" enable="1"/>
+ </FileList>
+</Project>
