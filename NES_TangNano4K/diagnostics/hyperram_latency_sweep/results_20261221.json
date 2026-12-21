@@ -1,0 +1,95 @@
+[
+  {
+    "group": "sweep",
+    "latency": 7,
+    "burst": 1,
+    "seed": "24188E74",
+    "sha256": "5605f3c01124b109e84b263346854ed7bfbaa022baa9a6f28f8eb72b8f6c5270",
+    "read_exit": 0,
+    "result": "PASS: word and byte write/read verified"
+  },
+  {
+    "group": "sweep",
+    "latency": 3,
+    "burst": 1,
+    "seed": "A06E600A",
+    "sha256": "4f0dfac967571b1f5439e9e2b837e8319464b916975c662e4590eeb79bfa72dc",
+    "read_exit": 1,
+    "result": "FAIL: word read mismatch, index=0"
+  },
+  {
+    "group": "sweep",
+    "latency": 5,
+    "burst": 1,
+    "seed": "8E52842E",
+    "sha256": "83db37d47861e73b53359f237e5630016f1f8eafdf4d481521c6775e1eac74ff",
+    "read_exit": 1,
+    "result": "FAIL: word read mismatch, index=0"
+  },
+  {
+    "group": "sweep",
+    "latency": 4,
+    "burst": 1,
+    "seed": "3C9874B3",
+    "sha256": "5254d8c424e3c2d5e52a22275f4661f3c44ec805267021fe8d6e7eb15e4fee2d",
+    "read_exit": 1,
+    "result": "FAIL: word read mismatch, index=0"
+  },
+  {
+    "group": "sweep",
+    "latency": 6,
+    "burst": 1,
+    "seed": "25D8565B",
+    "sha256": "e7b88b9db8d416ed6c4a3444c0185491e7dc907555b3c498c472b0fb96f88961",
+    "read_exit": 1,
+    "result": "FAIL: word read mismatch, index=0"
+  },
+  {
+    "group": "sweep",
+    "latency": 3,
+    "burst": 0,
+    "seed": "AC5BA0E3",
+    "sha256": "1b85cf0b1b0fd496b284e6f2f6378483f5bbcf1792946a943e04cb46b3cf5299",
+    "read_exit": 1,
+    "result": "FAIL: word read mismatch, index=0"
+  },
+  {
+    "group": "sweep",
+    "latency": 7,
+    "burst": 0,
+    "seed": "FD635967",
+    "sha256": "1100d4df4089eafeec4520aa43e1c963fbe4fcca80610d9a0933b8593f403886",
+    "read_exit": 0,
+    "result": "PASS: word and byte write/read verified"
+  },
+  {
+    "group": "cross",
+    "read_latency": 7,
+    "write_latency": 7,
+    "burst": 1,
+    "seed": "5CE13268",
+    "sha256": "76a1aeb9bf20b9d8e58c1a86b895739cdb1f0aa083266e35249de564c1d87353",
+    "read_exit": 0,
+    "result": "PASS: word and byte write/read verified"
+  },
+  {
+    "group": "cross",
+    "read_latency": 7,
+    "write_latency": 3,
+    "burst": 1,
+    "seed": "5ED5BDEB",
+    "sha256": "9565dc6cc3e9aedb55b158151e542c9cb9687129209f4221eee4b2abe6d5978c",
+    "read_exit": 1,
+    "result": "FAIL: word read mismatch, index=0"
+  },
+  {
+    "group": "cross",
+    "read_latency": 3,
+    "write_latency": 7,
+    "burst": 1,
+    "seed": "6B10C202",
+    "sha256": "f03cf1a410c1c69323303535a2cc78c589b79c0a271c7c30a12b5c44152cc39c",
+    "read_exit": 0,
+    "result": "PASS: word and byte write/read verified"
+  }
+]
