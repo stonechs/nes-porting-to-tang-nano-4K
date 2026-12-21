@@ -27,3 +27,7 @@ py -3 .\NES_TangNano4K\diagnostics\hyperram_bist_safe\read_bist.py
 ```
 
 返回码 0 为通过，1 为比对失败或超时，2 为状态不明。测试范围是 64 KiB 区域内的抽样地址，尚未验证全容量、连续高速访问或 NES 集成。
+
+## 重建说明
+
+为减少对实验分支其他修改的依赖，测试状态机和 PLL 已复制到本目录，内容与实测构建一致。路径调整后重新综合布线成功。重建位流 SHA256 为 `DE55BE39E4F14AD9446D9FD12DEF4B05E50908F6441EDF526AC3173D5401CB6B`，尚未单独上板。实际下载的位流保存在本目录被忽略的 `impl/programmed_safe.fs`。
