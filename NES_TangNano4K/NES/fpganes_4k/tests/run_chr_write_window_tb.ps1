@@ -18,17 +18,24 @@ $buildDir = Join-Path $projectRoot ("impl\sim\chr_write_window_" + $runId)
 New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
 $env:VERILATOR_ROOT = $verilatorRoot
 $rtl = Join-Path $repoRoot 'NES\fpganes\src\NES4KMemoryController.v'
-$tb = Join-Path $PSScriptRoot 'chr_write_window_tb.sv'
+$tb = Join-Path $PSScriptRoot 'chr_ppu_domain_tb.sv'
 $args = @(
-    '--cc', '--exe', '--main', '--timing', '-Wno-WIDTHEXPAND', '-Wno-PINMISSING',
-    '--top-module', 'chr_write_window_tb', '--Mdir', $buildDir, $tb, $rtl
+    '--cc', '--exe', '--main', '--timing', '-Wno-fatal', '-Wno-WIDTHEXPAND', '-Wno-PINMISSING',
+    '--top-module', 'chr_ppu_domain_tb', '--Mdir', $buildDir, $tb, $rtl,
+    (Join-Path $repoRoot 'NES\fpganes\src\NES4KJtagRomBridge.v'),
+    (Join-Path $repoRoot 'NES\fpganes\src\NES4KJoypadPort.v'),
+    (Join-Path $repoRoot 'NES\fpganes\src\NES4KPhysicalButtons.v'),
+    (Join-Path $repoRoot 'NES\fpganes\src\jtag_loader\jtag_user1_word_loader_sync_ip.v'),
+    (Join-Path $repoRoot 'NES\fpganes\src\jtag_loader\jtag_user1_word_loader_ram.v'),
+    (Join-Path $PSScriptRoot 'gowin_sp_2k_test_model.v'),
+    (Join-Path $PSScriptRoot 'litex_hyperram_local_test_stub.v')
 )
 & $verilator @args
 if ($LASTEXITCODE -ne 0) { throw "Verilator elaboration failed ($LASTEXITCODE)" }
 
 $timeShim = Join-Path $buildDir 'sc_time_stamp.cpp'
 Set-Content -LiteralPath $timeShim -Value 'double sc_time_stamp() { return 0.0; }' -Encoding ascii
-$exe = Join-Path $buildDir 'chr_write_window_tb.exe'
+$exe = Join-Path $buildDir 'chr_ppu_domain_tb.exe'
 $cppFiles = @(Get-ChildItem -LiteralPath $buildDir -Filter '*.cpp' | ForEach-Object { '"' + $_.FullName + '"' })
 $runtime = Join-Path $verilatorRoot 'include'
 $compile = 'call "' + $vsDevCmd + '" -arch=amd64 && cl /nologo /std:c++20 /EHsc /I"' + $buildDir + '" /I"' + $runtime + '" /I"' + (Join-Path $runtime 'vltstd') + '" ' + ($cppFiles -join ' ') + ' "' + (Join-Path $runtime 'verilated.cpp') + '" "' + (Join-Path $runtime 'verilated_timing.cpp') + '" "' + (Join-Path $runtime 'verilated_threads.cpp') + '" /Fe:"' + $exe + '" /link /SUBSYSTEM:CONSOLE && "' + $exe + '"'

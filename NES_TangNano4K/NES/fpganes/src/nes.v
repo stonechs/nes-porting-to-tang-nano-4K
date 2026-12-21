@@ -324,18 +324,11 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
   end
   wire hyperram_wait = USE_HYPERRAM_HANDSHAKE && hyperram_busy &&
                        (!hyperram_req || !hyperram_ack);
-  // Read-only probes for the 4K board test. Keep the normal build free of
-  // probe logic; defining NES_4K_ENABLE_DIAGNOSTICS restores the observations.
-`ifdef NES_4K_ENABLE_DIAGNOSTICS
-  assign dbg_access_probe_cpu_req = !hyperram_busy && ce &&
+  // Unused probe outputs are optimized away in builds without counters.
+  assign dbg_access_probe_cpu_req = !hyperram_busy && !dma_bus_active && !pause_cpu && ce &&
       (cpu_cycle_counter == 0) && external_cpu_request;
   assign dbg_access_probe_cpu_advance = apu_ce && !pause_cpu;
   assign dbg_access_probe_response_ready = hyperram_busy && hyperram_req && hyperram_ack;
-`else
-  assign dbg_access_probe_cpu_req = 1'b0;
-  assign dbg_access_probe_cpu_advance = 1'b0;
-  assign dbg_access_probe_response_ready = 1'b0;
-`endif
 
   // -- CPU
   wire [15:0] cpu_addr;

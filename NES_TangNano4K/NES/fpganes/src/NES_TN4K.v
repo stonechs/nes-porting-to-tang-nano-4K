@@ -53,15 +53,11 @@ module NES_TN4K(
   wire chr_write, prg_read, prg_write;
   wire ps_calib, clk_mctr, load_ready;
 
-  wire clk       = clk_system;	// 18.75 MHz: HyperRAM user clock / 4 for BSRAM and control.
+  wire clk       = clk_system;	// 37.5 MHz LiteX user clock for BSRAM and control.
   reg [1:0] button_meta = 2'b11;
   reg [1:0] button_sync = 2'b11;
-  always @(posedge clk) begin
-    button_meta <= BTN;
-    button_sync <= button_meta;
-  end
   wire clk_pixel = clk27M;	// Sample transmitter: 720x480 DVI at 59.94 Hz.
-  wire clk_dram  = clk_hyperram_phy; // 150MHz HyperRAM PHY clock
+  wire clk_dram  = clk_hyperram_phy; // 75 MHz LiteX PHY clock
   wire clk_system, clk_25, clk_126, clk_hyperram_phy;	// TMDS serialization clock is five times the 27 MHz pixel clock.
   wire pll_lock1,pll_lock2;
   wire pll_lock = pll_lock1 && pll_lock2;
@@ -73,7 +69,8 @@ module NES_TN4K(
   wire jtag_wb_we, jtag_wb_cyc, jtag_wb_ack, jtag_wb_error;
   wire jtag_prg_req, jtag_prg_we;
   wire [21:0] jtag_prg_addr;
-  wire [7:0] jtag_prg_wdata, jtag_chr_wdata, jtag_chr_rdata;
+  wire [31:0] jtag_prg_wdata;
+  wire [7:0] jtag_chr_wdata, jtag_chr_rdata;
   wire jtag_chr_we, jtag_chr_re;
   wire [12:0] jtag_chr_addr;
   wire dbg_access_probe_cpu_req;
@@ -81,6 +78,11 @@ module NES_TN4K(
   wire dbg_access_probe_response_ready;
 
 `ifdef NES_4K_ENABLE_DIAGNOSTICS
+`define NES_4K_ACCESS_COUNTERS_ACTIVE
+`elsif NES_4K_ENABLE_ACCESS_PROBE
+`define NES_4K_ACCESS_COUNTERS_ACTIVE
+`endif
+`ifdef NES_4K_ACCESS_COUNTERS_ACTIVE
   // Board-only diagnostic counters. Sample one in every eight CPU-owned
   // HyperRAM requests and count CPU advance opportunities missed before ACK.
   reg [2:0] access_probe_req_divider = 0;
@@ -156,22 +158,39 @@ module NES_TN4K(
   wire [7:0] access_probe_ack_max_ticks = 8'b0;
   wire [15:0] access_probe_ack_sum_ticks = 16'b0;
 `endif
+`ifdef NES_4K_ACCESS_COUNTERS_ACTIVE
+`undef NES_4K_ACCESS_COUNTERS_ACTIVE
+`endif
 
   GW_PLLVR cpuclk( .clkin(clk27M), .clkout(clk_hyperram_phy), .lock(pll_lock1) );
-  reg [1:0] core_divider = 0;
-  always @(posedge clk_mctr) begin if (breset) core_divider <= 0; else core_divider <= core_divider + 1'b1; end
+  (* syn_keep = 1 *) reg [1:0] core_divider = 0;
+  always @(posedge clk_dram) begin
+    if (breset) core_divider <= 0;
+    else core_divider <= {~core_divider[1], core_divider[1]};
+  end
   assign clk_system = core_divider[1];
   wire clk_nes, reset_nes, run_nes;
+  always @(posedge clk_nes) begin
+    button_meta <= BTN;
+    button_sync <= button_meta;
+  end
+  // Assert immediately on loss of PLL lock. Release after two running
+  // PPU edges so the synchronous USER1 and ROM bridge resets are observed.
+  reg [1:0] jtag_reset_pipe = 2'b11;
+  always @(posedge clk_nes or posedge breset) begin
+    if (breset) jtag_reset_pipe <= 2'b11;
+    else jtag_reset_pipe <= {jtag_reset_pipe[0], 1'b0};
+  end
+  wire jtag_reset_ppu = jtag_reset_pipe[1];
   // Declare frame state before it is used by NESClockGen.reset_request.
   reg [7:0] boot_frame = 0;
 reg boot_ready = 0;
 reg show_nes = 0;
   NESClockGen nes_clock_gen(
-    .user_clk(clk_mctr),
-    // Keep the PPU clock running once the board and memory are ready. The NES
-    // core itself remains reset until show_nes is released at the HDMI frame
-    // start; per-frame alignment never gates or restarts this divider.
-    .divider_reset(breset || !load_ready || !ps_calib || !jtag_rom_valid || jtag_hold),
+    .user_clk(clk_dram),
+    // USER1 oversamples TCK on clk_nes, so this divider must run during
+    // ROM loading and hold. Reset the NES core separately below.
+    .divider_reset(breset),
     .reset_request(reset || !load_ready || !ps_calib || !show_nes || !jtag_rom_valid || jtag_hold),
     .ppu_clk(clk_nes),
     .reset_nes(reset_nes),
@@ -698,84 +717,11 @@ hdmi_tx sample_tx(.pixelClock(clk_pixel), .serialClock(clk_126),
   wire [7:0] chr_dout;
   wire [7:0] joypad_bits, joypad_bits2;
   wire [1:0] last_joypad_clock;
-  localparam [17:0] BUTTON_TICK_LAST = 18'd187499; // 10 ms at clk_system = 18.75 MHz; used only for long-press timing.
-  reg [17:0] button_tick_divider = 0;
-  wire button_tick = (button_tick_divider == BUTTON_TICK_LAST);
-  wire [1:0] button_pressed_sync = ~button_sync; // BTN pins have pull-ups; pressed is low.
-  reg [1:0] button_pressed = 2'b00;
-  reg [1:0] button_long_sent = 2'b00;
-  reg [6:0] button_hold_ticks0 = 7'd0;
-  reg [6:0] button_hold_ticks1 = 7'd0;
-  reg [7:0] button_event_bits = 8'h00;
-  reg joypad_strobe_previous = 1'b0;
-
-  // Follow the synchronized button level immediately; do not filter contact
-  // bounce. Short actions are emitted on release, while long actions are
-  // emitted after about 1 second and suppress the short action. Events remain
-  // latched until the NES strobes the controller and begins shifting its snapshot.
-  always @(posedge clk) begin
-    if (reset) begin
-      button_tick_divider <= 0;
-      button_pressed <= 2'b00;
-      button_long_sent <= 2'b00;
-      button_hold_ticks0 <= 0;
-      button_hold_ticks1 <= 0;
-      button_event_bits <= 0;
-      joypad_strobe_previous <= 0;
-    end else begin
-      joypad_strobe_previous <= joypad_strobe;
-      if (button_tick) button_tick_divider <= 0;
-      else button_tick_divider <= button_tick_divider + 1'b1;
-
-      if (joypad_strobe_previous && !joypad_strobe)
-        button_event_bits <= 8'h00;
-
-      if (button_pressed_sync[0] != button_pressed[0]) begin
-        button_pressed[0] <= button_pressed_sync[0];
-        if (button_pressed_sync[0]) begin
-          button_hold_ticks0 <= 0;
-          button_long_sent[0] <= 0;
-        end else begin
-          button_hold_ticks0 <= 0;
-          if (!button_long_sent[0]) button_event_bits[0] <= 1'b1; // BTN[0] short = A.
-          button_long_sent[0] <= 0;
-        end
-      end
-
-      if (button_pressed_sync[1] != button_pressed[1]) begin
-        button_pressed[1] <= button_pressed_sync[1];
-        if (button_pressed_sync[1]) begin
-          button_hold_ticks1 <= 0;
-          button_long_sent[1] <= 0;
-        end else begin
-          button_hold_ticks1 <= 0;
-          if (!button_long_sent[1]) button_event_bits[1] <= 1'b1; // BTN[1] short = B.
-          button_long_sent[1] <= 0;
-        end
-      end
-
-      if (button_tick) begin
-        if (button_pressed[0] && button_pressed_sync[0] && !button_long_sent[0]) begin
-          if (button_hold_ticks0 == 7'd99) begin
-            button_hold_ticks0 <= 7'd100;
-            button_long_sent[0] <= 1'b1;
-            button_event_bits[2] <= 1'b1; // BTN[0] long = Select.
-          end else begin
-            button_hold_ticks0 <= button_hold_ticks0 + 1'b1;
-          end
-        end
-        if (button_pressed[1] && button_pressed_sync[1] && !button_long_sent[1]) begin
-          if (button_hold_ticks1 == 7'd99) begin
-            button_hold_ticks1 <= 7'd100;
-            button_long_sent[1] <= 1'b1;
-            button_event_bits[3] <= 1'b1; // BTN[1] long = Start.
-          end else begin
-            button_hold_ticks1 <= button_hold_ticks1 + 1'b1;
-          end
-        end
-      end
-    end
-  end
+  wire [7:0] button_event_bits;
+  NES4KPhysicalButtons physical_buttons(
+    .clk(clk_nes), .reset(reset), .button_sync(button_sync),
+    .joypad_strobe(joypad_strobe), .button_event_bits(button_event_bits)
+  );
 
   // Diagnostic-only delayed SELECT then START presses: let the menu process
   // its player-count selection before starting the game.
@@ -925,11 +871,11 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
   wire ppu_write = chr_write;
   wire cart_cpu_req = jtag_prg_req || nes_hyper_req;
   wire [21:0] cart_cpu_req_addr = jtag_prg_req ? jtag_prg_addr : nes_hyper_addr;
-  wire [7:0] cart_cpu_req_data = jtag_prg_req ? jtag_prg_wdata : nes_hyper_data;
+  wire [7:0] cart_cpu_req_data = nes_hyper_data;
   wire cart_cpu_req_we = jtag_prg_req ? jtag_prg_we : nes_hyper_we;
 
   gw_jtag_user1_word_loader #(.MEM_BYTES(32'h00012020), .WORD_ADDR_WIDTH(16), .USE_SYSCLK_TCK(1), .USER1_LOOPBACK(0), .DEBUG_ADDR(0)) jtag_rom_loader(
-    .i_sys_clk(clk), .i_rst(breset), .tck_pad_i(1'b0), .tms_pad_i(1'b0), .tdi_pad_i(1'b0), .tdo_pad_o(),
+    .i_sys_clk(clk_nes), .i_rst(jtag_reset_ppu), .tck_pad_i(1'b0), .tms_pad_i(1'b0), .tdi_pad_i(1'b0), .tdo_pad_o(),
     .o_wb_adr(jtag_wb_addr), .o_wb_dat(jtag_wb_wdata), .o_wb_sel(jtag_wb_sel), .o_wb_we(jtag_wb_we), .o_wb_cyc(jtag_wb_cyc),
     .i_wb_rdt(jtag_wb_rdata), .i_wb_ack(jtag_wb_ack), .i_wb_error(jtag_wb_error),
     .o_serv_hold(jtag_hold), .o_pad_state(virtual_pad_state), .o_status());
@@ -940,11 +886,17 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
 `else
   localparam ENABLE_USER1_DIAGNOSTICS = 0;
 `endif
-  NES4KJtagRomBridge #(.ENABLE_DIAGNOSTICS(ENABLE_USER1_DIAGNOSTICS)) jtag_rom_bridge(
-    .clk(clk), .reset(breset), .wb_cyc(jtag_wb_cyc), .wb_we(jtag_wb_we), .wb_addr(jtag_wb_addr), .wb_wdata(jtag_wb_wdata),
+`ifdef NES_4K_ENABLE_ACCESS_PROBE
+  localparam ENABLE_USER1_ACCESS_PROBE = 1;
+`else
+  localparam ENABLE_USER1_ACCESS_PROBE = 0;
+`endif
+  NES4KJtagRomBridge #(.ENABLE_DIAGNOSTICS(ENABLE_USER1_DIAGNOSTICS),
+                      .ENABLE_ACCESS_PROBE(ENABLE_USER1_ACCESS_PROBE)) jtag_rom_bridge(
+    .clk(clk_nes), .reset(jtag_reset_ppu), .wb_cyc(jtag_wb_cyc), .wb_we(jtag_wb_we), .wb_addr(jtag_wb_addr), .wb_wdata(jtag_wb_wdata),
     .wb_rdata(jtag_wb_rdata), .wb_ack(jtag_wb_ack), .wb_error(jtag_wb_error),
     .prg_req(jtag_prg_req), .prg_addr(jtag_prg_addr), .prg_wdata(jtag_prg_wdata), .prg_we(jtag_prg_we),
-    .prg_ack_async(cart_cpu_ack), .prg_rdata_async(cart_cpu_req_rdata),
+    .prg_ack_async(cart_cpu_ack), .prg_rdata_async(cart_cpu_req_word),
     .chr_we(jtag_chr_we), .chr_re(jtag_chr_re), .chr_addr(jtag_chr_addr), .chr_wdata(jtag_chr_wdata), .chr_rdata(jtag_chr_rdata),
     .mapper_flags(jtag_mapper_flags), .rom_valid(jtag_rom_valid),
     .probe_sample_count(access_probe_sample_count),
@@ -970,7 +922,7 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
          O_hpram_ck, O_hpram_ck_n, IO_hpram_rwds, IO_hpram_dq,
          O_hpram_reset_n, O_hpram_cs_n,
          1'b0, , , , , 1'b0, 1'b0, 8'b0, , ,
-         cart_cpu_req_word, cart_cpu_req_word_mask, clk_nes);
+         cart_cpu_req_word, cart_cpu_req_word_mask, clk_nes, jtag_prg_req, jtag_prg_wdata);
   /*
   reg ramfail;
   always @(posedge clk) begin
@@ -1160,7 +1112,7 @@ sd_controller	sd1 (
 `endif
 
   NES4KJoypadPort joypad_port(
-      .clk(clk), .reset(reset), .joypad_strobe(joypad_strobe),
+      .clk(clk_nes), .reset(reset), .joypad_strobe(joypad_strobe),
       .joypad_clock(joypad_clock), .controller1_buttons(controller1_live_buttons),
       .joypad_bits(joypad_bits), .joypad_bits2(joypad_bits2),
       .last_joypad_clock(last_joypad_clock));

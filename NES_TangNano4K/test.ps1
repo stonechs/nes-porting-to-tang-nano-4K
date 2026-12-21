@@ -5,7 +5,10 @@ $tests = @(
     'run_ppu_nametable_falling_edge_tb.ps1',
     'run_ppu_ppudata_stress_tb.ps1',
     'run_chr_write_window_tb.ps1',
-    'run_hyperram_tb.ps1'
+    'run_cpu_local_ppu_tb.ps1',
+    'run_litex_hyperram_bridge_tb.ps1',
+    'run_litex_hyperram_word_tb.ps1',
+    'run_nes4k_jtag_prg_word_tb.ps1'
 )
 Write-Host 'Running virtual controller Python unit tests'
 & py -3 -m unittest discover -s (Join-Path $PSScriptRoot 'NES/fpganes_4k/tests') -p 'test_virtual_controller.py'

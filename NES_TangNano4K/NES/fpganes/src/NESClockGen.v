@@ -1,4 +1,4 @@
-// Divide the 75 MHz HyperRAM user clock by 14. This produces a 5.357143 MHz
+// Divide the 75 MHz LiteX PHY clock by 14 to produce a 5.357143 MHz
 // PPU clock; the NES CPU advances once per three PPU rising edges.
 module NESClockGen(
   input  wire user_clk,

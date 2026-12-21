@@ -1,0 +1,99 @@
+# 4K NES 项目状态
+
+2026-12-20，实验分支 `exp/litex-hyperram-integration`，基线 `509f8e8`。
+
+- 已选定 PHY 75 MHz、系统 37.5 MHz、器件 CK 18.75 MHz、PPU 5.357143 MHz、CPU 1.785714 MHz。
+- LiteX RTL 已重新生成，配置为 latency=3、固定双倍延迟。数字模型同步调整。
+- 专项数字仿真读请求到 ACK 约 1000 ns，写约 520～627 ns。器件配置寄存器及板级时序仍待核实。
+- latency=7 的上次 Gowin 布线 PHY Fmax 为 93.556 MHz，系统 Fmax 26.226 MHz，时序未签核。latency=3 尚未重新综合。
+- 实验改动保留在工作树，未推送。详见 [时钟方案](hyperram_simplification_clock_plan.md) 末节。
+
+2026-12-21：完成 Gowin 网表训练旁路实验，重综合减少 15 LUT、12 REG。读写校验失败，复位释放仍需排查。见 [训练裁剪实验](gowin_training_cut_experiment.md)。未合入或提交。
+
+## 2026-12-21 · 75 MHz / latency=3 重新布线
+
+当前 LiteX 2:1、PHY 75 MHz、系统 37.5 MHz、PPU 5.357143 MHz，固定 latency=3，关闭突发。使用独立目录 `NES_TangNano4K/NES/fpganes_4k/impl/timing75_latency3_verify_20261221_014125` 重新完成综合、布局布线和 STA，原有输出保留。
+
+- PHY Fmax 79.829 MHz，同域最差 setup slack +0.807 ns。
+- 系统 Fmax 25.609 MHz，37.5 MHz 目标未达；系统组 37 个 setup 端点，TNS −340.626 ns。系统同域最差路径为 JTAG mapper_flags 到 CHR DI，slack −12.381 ns。
+- 全局 715 个 setup、9 个 hold 违例端点。系统到 PHY 最差 −2.706 ns；反向 +7.294 ns。仍有时钟关系及 TCK 约束警告。
+- 逻辑 3510/4608，寄存器 2256，BSRAM 9/10。位流仅供实验，未上板，未合入正式工程。
+
+2026-12-21：USER1、CHR 和手柄改用 PPU 时钟。联合仿真通过，布线仍有 170 个 setup、1 个 hold 违例；详见 [时钟实验](litex_ppu_jtag_clock.md)。
+
+2026-12-21：CPU 工作 RAM 和实体按键改用 PPU 时钟。系统 Fmax 54.224 MHz，PHY 78.198 MHz；全局仍有 466 个 setup 违例。见 [时钟实验](litex_ppu_jtag_clock.md)。
+
+最终完整回归通过，CPU RAM 指令读写及实体按键专项通过。
+
+## 2026-12-21 · V3.0.0
+
+- LiteX 75 MHz 版本归档到 dist/V3.0.0，当前分支 acpu。
+- SRAM 下载校验成功，Mario 全量回读通过并放行；使用 33 位扫描回读修正。HDMI 和手柄表现待观察。
+- 全局时序尚未签核。详见 dist/V3.0.0/README.md。
+
+## 2026-12-21 · USER1 时钟扫描
+
+- 独立加载器和 RAM 数字仿真完成，系统时钟 2～20 MHz，另测 5.357143 MHz，TCK 1 MHz。
+- 捕获相位和 TDO 模型显著影响回读；未确定实板可靠频率界限。详见 [扫描报告](jtag_clock_sweep.md)。
+
+- USER1 外部 TCK 250 kHz 扫描完成。默认数字模型全部通过，捕获相位敏感性仍存在。结果见 [扫描报告](jtag_clock_sweep.md)。
+
+## 2026-12-21 · CPU HyperRAM 实板统计
+
+- 专用访问诊断位流 SRAM 校验成功，Mario 回读通过。128 笔抽样首次就绪为 0，错过计数饱和至 255。见 [统计记录](cpu_hyperram_access_probe.md)。
+
+## 2026-12-21 · JTAG PRG 整字访问试验
+
+- JTAG PRG 每个 32 bit 字使用一次 LiteX 请求，写入启用四个字节通道。CPU 保留字节取数和现有 32 bit PRG 缓存。CHR 路径保持原样。
+- JTAG 桥握手、LiteX 数字器件模型整字与字节混合访问、USER1/CHR 联合测试、诊断裁剪及元数据测试通过。
+- Gowin V1.9.11.03 完成综合、布线和位流生成，输出在 `NES/fpganes_4k/impl/jtag_word_verify_20261221_121854/`。逻辑 3650/4608，BSRAM 9/10。全局时序未签核，未上板验证。
+- 原有 `nes4k_jtag_rom_reset_tb` 在修正缺失测试端口后仍于复位保持 ROM_VALID 检查失败。桥的原始版本在 reset 时清零 ROM_VALID，且未在 PRG 写入时主动清除；需另行核对复位契约。未自动提交。
+- 完整 test.ps1 回归通过（退出码 0）。额外复位专项失败仍保留记录。
+
+- 整字试验位流 SHA256 `FBDF51DC01B04C69DF0039CFF22D725427ED21449117D5C3B115859169EB21AA` 已写入 SRAM 并通过 Gowin 校验。未写 Flash。
+- Balloon 加载在标称 TCK 100 kHz 下失败。PRG 前 16 字 0/16 匹配，CHR 前 16 字 16/16 匹配，USER2 为 `0x10`，无溢出或总线错误。CPU 保持暂停。物理 TCK 未测量，PRG 写入失败原因待查。
+
+## 2026-12-21 · USER1 至 HyperRAM 联合仿真
+
+- 使用 Balloon PRG 的 8 个字，1 MHz 和 100 kHz 下均通过 USER1、LiteX、HyperBus 数字模型及 TDO 回读检查。写 ACK 后约 174 ns 才出现首字节 DQ。
+- 实板写入失败尚未解释，板级时序与硬核行为未验证。详见 [联合仿真](jtag_hyperram_e2e.md)。
+
+## 2026-12-21 · HyperRAM 独立实板测试
+
+- 独立 BIST 数字仿真通过，覆盖整字及字节写读。
+- LED 版 SRAM 写入及校验成功。JTAG 边界扫描采样得到约 0.8 Hz 慢闪，表示测试失败。
+- 尚无法区分数据不匹配和超时。未写 Flash，未自动提交。详见 [测试记录](../diagnostics/hyperram_bist_led/README.md)。
+
+## 2026-12-21 · LiteX 安全配置独立实测
+
+- 2:1、固定延迟 7、FIFO 4、片选间隔 9 的独立 BIST 数字仿真通过。
+- 修订 JTAG 保留约束后，SRAM 校验成功，USER2 三次读到通过码 `0xA5`。
+- 该测试覆盖分散整字及字节写读，尚未验证 NES 集成及全容量。见 [安全配置记录](../diagnostics/hyperram_bist_safe/README.md)。
+
+## 2026-12-21 · HyperRAM 延迟对照
+
+- 10 组配置完成数字仿真和 SRAM 实测。读写延迟 7 通过，3～6 整体延迟失败。
+- 交叉测试中读 7 写 3 失败，读 3 写 7 通过。最后板上保留读 3 写 7 的诊断位流。
+- 详见 [延迟对照记录](../diagnostics/hyperram_latency_sweep/README.md)。
+
+## 2026-12-21 · HyperRAM 关闭 burst 实测
+
+- 8 组构建、数字仿真和 SRAM 校验完成。统一读写延迟 7 通过，3～6 回读不匹配。
+- 读 3 写 7 通过，读 7 写 3 失败。未改器件配置寄存器，尚未确认物理最低延迟。
+- 详见 [实测记录](../diagnostics/hyperram_latency_sweep/README.md)。最后板上为读 3 写 7 的诊断位流。
+
+## 2026-12-21 · 全系统读 3 写 7
+
+- LiteX 保持 2:1、固定延迟、关闭 burst。生成器按已锁存的总线方向选择读 3、写 7，器件配置寄存器未改写。
+- 更新字节、整字及 JTAG 联合仿真的方向相关数字模型。全量 test.ps1 和 balloon.NES JTAG 联合仿真通过。
+- Gowin 综合、布线及位流生成完成。逻辑 3588/4608，寄存器 2329，BSRAM 9/10。PHY 目标 75 MHz、Fmax 81.063 MHz，system 目标 37.5 MHz、Fmax 57.186 MHz。全局仍有 474 个 setup、0 个 hold 违例，时序未签核。
+- 全系统位流已写入易失 SRAM 并校验成功，未写 Flash。位流见 NES/fpganes_4k/impl/full_read3_write7_20261221_161302/NES/fpganes_4k/impl/pnr/fpganes_4k.fs，SHA256 A57187393606D671BB717F9206E6E655ACE97D501AFF20DAD272E06CDDA53576。
+- 尚未加载游戏或验证实际游戏运行。数字模型不覆盖模拟 IO 和刷新。
+
+- 随后通过 USER1 加载 balloon.NES，18,434 个字全量回读匹配，解除运行保持。耗时 24.669 秒，标称 TCK 1 MHz。尚未确认 HDMI 画面。日志见该构建目录的 balloon_load.log。
+
+## 2026-12-21 · V3.0.1 合入 acpu
+
+- 全系统 LiteX 读 3、写 7，关闭 burst，归档位流和 PC 工具至 dist/V3.0.1。
+- 51 个工程文件与构建快照一致；全量仿真和 Balloon JTAG 联合仿真通过。SRAM 校验成功，Balloon 和 Pig 全量回读匹配。
+- 474 个 setup、0 个 hold 违例，时序尚未签核。HDMI 画面和手柄表现尚未确认。

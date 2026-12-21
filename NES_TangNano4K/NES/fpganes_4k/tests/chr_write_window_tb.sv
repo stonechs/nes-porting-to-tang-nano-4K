@@ -4,10 +4,10 @@ module chr_write_window_tb;
   reg clk = 0;
   reg ref_clk = 0;
   reg memory_clk = 0;
-  // V1.0.110 clock plan: clk_system = 75 MHz / 4 = 18.75 MHz.
-  always #26.666667 clk = ~clk;
+  // Experimental clock plan: clk_system = 75 MHz / 2.
+  always #13.333333 clk = ~clk;
   always #18.5 ref_clk = ~ref_clk;
-  always #3.333333 memory_clk = ~memory_clk; // 150 MHz
+  always #6.666667 memory_clk = ~memory_clk; // 75 MHz
 
   reg reset = 1;
   reg raw_reset = 1;
@@ -91,9 +91,9 @@ module chr_write_window_tb;
       @(posedge clk); #0.01;
       case (phase_ns)
         1: #1;
-        12: #12;
+        8: #8;
+        16: #16;
         25: #25;
-        38: #38;
         default: $fatal(1, "unsupported phase %0d", phase_ns);
       endcase
       start_time = $realtime;
@@ -109,9 +109,11 @@ module chr_write_window_tb;
       @(posedge clk); #1;
       if (ppu_commit_count != 0)
         $fatal(1, "PPU CHR write committed before the late clk_system edge");
+      repeat (2) @(posedge clk); #1;
+      if (ppu_commit_count != 0) $fatal(1, "Early PPU CHR commit");
       @(posedge clk); #1;
       if (ppu_commit_count != 1)
-        $fatal(1, "PPU CHR write did not commit exactly on the third sampled edge");
+        $fatal(1, "PPU CHR write did not commit exactly on the fifth sampled edge");
       if (($realtime - start_time) >= 186.667)
         $fatal(1, "PPU CHR write commit was too late for its PPU interval");
 
@@ -130,11 +132,11 @@ module chr_write_window_tb;
     raw_reset = 0;
     #1 reset = 0;
     // Sweep the write assertion across most of clk_system's period. The
-    // fixed PPU interval is 14 HyperRAM user clocks = 186.667 ns.
+    // fixed PPU interval is 14 PHY clocks per period = 186.667 ns.
     test_ppu_write_phase(1,  13'h001, 8'h31);
-    test_ppu_write_phase(12, 13'h123, 8'h52);
-    test_ppu_write_phase(25, 13'h456, 8'h73);
-    test_ppu_write_phase(38, 13'h7fe, 8'h94);
+    test_ppu_write_phase(8, 13'h123, 8'h52);
+    test_ppu_write_phase(16, 13'h456, 8'h73);
+    test_ppu_write_phase(25, 13'h7fe, 8'h94);
 
     // USER1/JTAG must keep its original one-edge write behavior.
     loader_write(13'h321, 8'hc6);
@@ -148,7 +150,8 @@ module chr_write_window_tb;
     din_ppu = 8'h5a;
     write_ppu = 1;
     wait (dut.chr_ppu_write_pending === 1'b1);
-    @(posedge clk); #1;
+    wait(dut.chr_ppu_write_commit);
+    @(negedge clk);
     if (!dut.chr_ppu_write_commit)
       $fatal(1, "test did not reach the pending PPU commit edge");
     loader_chr_addr = 13'h222;

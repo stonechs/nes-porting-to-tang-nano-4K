@@ -10,10 +10,10 @@ module nes4k_jtag_rom_reset_tb;
   wire wb_ack, wb_error;
   wire prg_req;
   wire [21:0] prg_addr;
-  wire [7:0] prg_wdata;
+  wire [31:0] prg_wdata;
   wire prg_we;
   reg prg_ack_async = 0;
-  reg [7:0] prg_rdata_async = 0;
+  reg [31:0] prg_rdata_async = 0;
   wire chr_we, chr_re;
   wire [12:0] chr_addr;
   wire [7:0] chr_wdata;
@@ -34,7 +34,10 @@ module nes4k_jtag_rom_reset_tb;
     .mapper_flags(mapper_flags), .rom_valid(rom_valid),
     .probe_sample_count(8'd0), .probe_first_ready_count(8'd0),
     .probe_missed_opportunities(8'd0), .probe_ack_min_ticks(8'd0),
-    .probe_ack_max_ticks(8'd0), .probe_ack_sum_ticks(16'd0)
+    .probe_ack_max_ticks(8'd0), .probe_ack_sum_ticks(16'd0),
+    .diag_cpu_pc(16'd0), .diag_cpu_addr(16'd0), .diag_scanline(9'd0),
+    .diag_cycle(9'd0), .diag_ppumask(8'd0), .diag_render_enable(2'd0),
+    .diag_cpu_commit(15'd0), .diag_sprite_pixel_count(16'd0), .diag_runtime_flags(6'd0)
   );
 
   task automatic write_word(input [31:0] address, input [31:0] value);

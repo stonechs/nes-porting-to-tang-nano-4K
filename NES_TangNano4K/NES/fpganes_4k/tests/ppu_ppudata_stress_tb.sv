@@ -2,16 +2,16 @@
 
 module ppu_ppudata_stress_tb;
   logic user_clk = 0;
-  always #6.667 user_clk = ~user_clk; // 75 MHz HyperRAM user clock
+  always #6.666667 user_clk = ~user_clk; // 75 MHz LiteX PHY clock
   logic reset = 1;
   logic ppu_divider_reset = 1;
   integer ppu_start_offset = 0;
-  logic [1:0] sys_divider = 0;
+  logic sys_divider = 0;
   always @(posedge user_clk) begin
     if (reset) sys_divider <= 0;
-    else sys_divider <= sys_divider + 1'b1;
+    else sys_divider <= ~sys_divider;
   end
-  wire sys_clk = sys_divider[1]; // 75 MHz / 4 = 18.75 MHz local BSRAM clock
+  wire sys_clk = sys_divider; // PHY / 2 = 37.5 MHz local BSRAM clock
   wire ppu_clk, reset_nes, run_nes;
   NESClockGen ppu_clock_gen(
     .user_clk(user_clk), .divider_reset(ppu_divider_reset),

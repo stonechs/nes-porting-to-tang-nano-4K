@@ -23,7 +23,8 @@ $rtl = @(
     (Join-Path $repoRoot 'NES\fpganes\src\NESClockGen.v'),
     (Join-Path $repoRoot 'NES\fpganes\src\NES4KMemoryController.v'),
     (Join-Path $repoRoot 'NES\fpganes\src\mmu.v'),
-    (Join-Path $PSScriptRoot 'hyperram_burst16_user_model.v')
+    (Join-Path $PSScriptRoot 'hyperram_burst16_user_model.v'),
+    (Join-Path $PSScriptRoot 'litex_hyperram_local_test_stub.v')
 )
 & $verilator --cc --exe --main --timing -DNES_4K_ENABLE_DIAGNOSTICS -Wno-WIDTHEXPAND -Wno-PINMISSING -Wno-ASCRANGE -Wno-CASEINCOMPLETE --top-module ppu_nametable_falling_edge_tb --Mdir $buildDir @rtl
 if ($LASTEXITCODE -ne 0) { throw "Verilator elaboration failed ($LASTEXITCODE)" }

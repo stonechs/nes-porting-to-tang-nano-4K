@@ -1,13 +1,14 @@
 `timescale 1ns/1ps
 `default_nettype none
 module NES4KJtagRomBridge #(
- parameter ENABLE_DIAGNOSTICS = 1
+ parameter ENABLE_DIAGNOSTICS = 1,
+ parameter ENABLE_ACCESS_PROBE = 0
 )(
  input wire clk, input wire reset,
  input wire wb_cyc, input wire wb_we, input wire [31:0] wb_addr, input wire [31:0] wb_wdata,
  output reg [31:0] wb_rdata, output reg wb_ack, output reg wb_error,
- output reg prg_req, output reg [21:0] prg_addr, output reg [7:0] prg_wdata, output reg prg_we,
- input wire prg_ack_async, input wire [7:0] prg_rdata_async,
+ output reg prg_req, output reg [21:0] prg_addr, output reg [31:0] prg_wdata, output reg prg_we,
+ input wire prg_ack_async, input wire [31:0] prg_rdata_async,
  output reg chr_we, output reg chr_re, output reg [12:0] chr_addr, output reg [7:0] chr_wdata,
  input wire [7:0] chr_rdata,
  output reg [31:0] mapper_flags, output reg rom_valid,
@@ -69,9 +70,9 @@ module NES4KJtagRomBridge #(
              state <= CHR_START;
            end else if (wb_addr == META_FLAGS || wb_addr == META_VALID) begin
              state <= META;
-           end else if (ENABLE_DIAGNOSTICS && wb_addr == META_ACCESS_PROBE) begin
+           end else if ((ENABLE_DIAGNOSTICS || ENABLE_ACCESS_PROBE) && wb_addr == META_ACCESS_PROBE) begin
              state <= ACCESS_PROBE;
-           end else if (ENABLE_DIAGNOSTICS && wb_addr == META_ACCESS_PROBE_TICKS) begin
+           end else if ((ENABLE_DIAGNOSTICS || ENABLE_ACCESS_PROBE) && wb_addr == META_ACCESS_PROBE_TICKS) begin
              state <= ACCESS_PROBE;
            end else if (ENABLE_DIAGNOSTICS && (wb_addr == META_RUNTIME_CPU ||
                         wb_addr == META_RUNTIME_PPU ||
@@ -84,23 +85,22 @@ module NES4KJtagRomBridge #(
          end
        end
        PRG_START: begin
-         prg_addr <= address_q[21:0] + byte_index;
-         prg_wdata <= write_data_q[byte_index*8 +: 8];
+         prg_addr <= address_q[21:0];
+         prg_wdata <= write_data_q;
          prg_we <= write_q;
          prg_req <= 1;
          state <= PRG_WAIT_ACK;
        end
        PRG_WAIT_ACK: begin
          if (prg_ack_sync) begin
-           if (!write_q) wb_rdata[byte_index*8 +: 8] <= prg_rdata_async;
+           if (!write_q) wb_rdata <= prg_rdata_async;
            prg_req <= 0;
            state <= PRG_WAIT_LOW;
          end
        end
        PRG_WAIT_LOW: begin
          if (!prg_ack_sync) begin
-           if (byte_index == 3) begin wb_ack <= 1; state <= WB_DONE; end
-           else begin byte_index <= byte_index + 1'b1; state <= PRG_START; end
+           wb_ack <= 1; state <= WB_DONE;
          end
        end
        CHR_START: begin

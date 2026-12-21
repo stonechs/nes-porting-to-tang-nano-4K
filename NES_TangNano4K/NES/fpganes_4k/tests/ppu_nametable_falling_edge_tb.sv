@@ -5,9 +5,9 @@
 module ppu_nametable_falling_edge_tb;
   logic user_clk=0, reset_request=1, divider_reset=1;
   always #6.666667 user_clk=~user_clk;
-  logic [1:0] sys_div=0;
-  always @(posedge user_clk) sys_div <= sys_div + 1'b1;
-  wire sys_clk=sys_div[1];
+  logic sys_div=0;
+  always @(posedge user_clk) sys_div <= ~sys_div;
+  wire sys_clk=sys_div;
   wire ppu_clk, reset, ce;
   NESClockGen clocks(.user_clk(user_clk), .divider_reset(divider_reset),
     .reset_request(reset_request), .ppu_clk(ppu_clk), .reset_nes(reset), .run_nes(ce));

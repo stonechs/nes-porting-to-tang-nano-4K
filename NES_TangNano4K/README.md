@@ -1,4 +1,16 @@
-# Tang Nano 4K NES V2
+# Tang Nano 4K NES V3.0.1
+
+当前 `acpu` 版本采用 LiteX HyperRAM，PHY 75 MHz，系统 37.5 MHz，读 latency=3、写 latency=7，burst 关闭。
+
+[位流、加载器和虚拟手柄](dist/V3.0.1/README.md) · [验证状态](docs/project_status.md)
+
+时序尚未签核。使用 SRAM Program and Verify 加载位流，随后运行
+
+```powershell
+py -3 .\NES_TangNano4K\dist\V3.0.1\load_rom_user1.py .\NES_TangNano4K\roms\pig.NES --channel 0
+```
+
+## V2 历史说明
 
 本目录是独立的 Tang Nano 4K V2 工程，版本对应 V1.0.120。仓库根目录原有的 Tang Nano 9K 工程继续保留。
 
