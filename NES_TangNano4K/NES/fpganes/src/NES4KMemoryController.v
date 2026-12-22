@@ -9,7 +9,7 @@ module NES4KMemoryController(
  input cart_cpu_req, input reset, input raw_reset, input clk_dram, input pll_lock,
  input [21:0] cart_cpu_req_addr, input [7:0] cart_cpu_req_data,
  input cart_cpu_req_we, output wire cart_cpu_ack, output wire [7:0] cart_cpu_req_rdata,
- input loader_chr_we, input loader_chr_re, input [12:0] loader_chr_addr, input [7:0] loader_chr_wdata, output wire [7:0] loader_chr_rdata,
+ input loader_chr_we, input loader_chr_re, input [12:0] loader_chr_addr, input [31:0] loader_chr_wdata, output wire [31:0] loader_chr_rdata,
  output ps_calib, output clk_mctr,
  output [0:0] O_hpram_ck, output [0:0] O_hpram_ck_n,
  inout [0:0] IO_hpram_rwds, inout [7:0] IO_hpram_dq,
@@ -57,29 +57,35 @@ module NES4KMemoryController(
  // CPU output may be muxed to the CPU-local BSRAM window and is not a safe
  // readback source while the NES core is held in reset during ROM loading.
  assign cart_cpu_req_rdata = dout_cpu_hyper;
- (* ram_style = "block" *) reg [7:0] chr_mem[0:8191];
- reg [7:0] chr_mem_q;
+ // CHR is word-addressed for USER1 and byte-addressed for the PPU.
+ // Four independent byte enables allow a single aligned loader operation.
+ (* ram_style = "block" *) reg [31:0] chr_mem[0:2047];
+ reg [31:0] chr_word_q;
+ reg [1:0] chr_lane_q;
  reg chr_dout_selected;
- assign dout_ppu = chr_dout_selected ? chr_mem_q : ppu_ram_q;
- assign loader_chr_rdata = chr_mem_q;
- wire chr_loader_write = loader_chr_we;
- wire chr_ppu_write = !loader_chr_we && chr_local && write_ppu;
- wire [12:0] chr_read_addr = loader_chr_re ? loader_chr_addr : addr_ppu[12:0];
- wire chr_read_enable = loader_chr_re || (read_ppu && chr_local);
- // Both USER1 and PPU use ppu_clk. The RAM samples on the falling edge,
- // after their rising-edge outputs have settled. Loader owns the port while
- // the NES is held in reset.
+ wire [10:0] chr_port_addr = (loader_chr_we || loader_chr_re) ?
+                             loader_chr_addr[12:2] : addr_ppu[12:2];
+ assign dout_ppu = chr_dout_selected ? chr_word_q[chr_lane_q*8 +: 8] : ppu_ram_q;
+ assign loader_chr_rdata = chr_word_q;
+ // The loader owns the CHR port while the NES is held in reset.
  assign dout_cpu = cpu_local ? cpu_ram_q : dout_cpu_hyper;
  Gowin_SP_2KBx8 cpuram(.clk(~ppu_clk),.reset(1'b0),.oce(1'b1),.ce(cpu_local),.wre(cart_cpu_we),.ad(cart_cpu_addr[10:0]),.din(cart_cpu_din),.dout(cpu_ram_q));
  Gowin_SP_2KBx8 ppuram(.clk(~ppu_clk),.reset(1'b0),.oce(1'b1),.ce(ppu_local),.wre(write_ppu),.ad(addr_ppu[10:0]),.din(din_ppu),.dout(ppu_ram_q));
 
+ genvar lane;
+ generate for (lane=0; lane<4; lane=lane+1) begin : gen_chr_lane
+   always @(negedge ppu_clk) begin
+     if (loader_chr_we)
+       chr_mem[chr_port_addr][lane*8 +: 8] <= loader_chr_wdata[lane*8 +: 8];
+     else if (!loader_chr_re && chr_local && write_ppu && addr_ppu[1:0] == lane)
+       chr_mem[chr_port_addr][lane*8 +: 8] <= din_ppu;
+     if (loader_chr_re || (read_ppu && chr_local))
+       chr_word_q[lane*8 +: 8] <= chr_mem[chr_port_addr][lane*8 +: 8];
+   end
+ end endgenerate
  always @(negedge ppu_clk) begin
-   if (loader_chr_we)
-     chr_mem[loader_chr_addr] <= loader_chr_wdata;
-   else if (chr_local && write_ppu)
-     chr_mem[addr_ppu[12:0]] <= din_ppu;
-   if (loader_chr_re || (read_ppu && chr_local))
-     chr_mem_q <= chr_mem[loader_chr_re ? loader_chr_addr : addr_ppu[12:0]];
+   if (read_ppu && chr_local && !loader_chr_we && !loader_chr_re)
+     chr_lane_q <= addr_ppu[1:0];
    if (reset)
      chr_dout_selected <= 1'b0;
    else if (read_ppu)

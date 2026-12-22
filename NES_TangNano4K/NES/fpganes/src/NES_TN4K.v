@@ -77,7 +77,7 @@ module NES_TN4K(
   wire jtag_prg_req, jtag_prg_we;
   wire [21:0] jtag_prg_addr;
   wire [31:0] jtag_prg_wdata;
-  wire [7:0] jtag_chr_wdata, jtag_chr_rdata;
+  wire [31:0] jtag_chr_wdata, jtag_chr_rdata;
   wire jtag_chr_we, jtag_chr_re;
   wire [12:0] jtag_chr_addr;
   wire dbg_access_probe_cpu_req;

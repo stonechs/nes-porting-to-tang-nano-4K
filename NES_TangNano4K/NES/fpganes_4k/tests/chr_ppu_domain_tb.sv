@@ -11,7 +11,7 @@ module chr_ppu_domain_tb;
   wire valid, preq, pwe, cwe, cre;
   wire [21:0] pa;
   wire [31:0] pd;
-  wire [7:0] cd, cr;
+  wire [31:0] cd, cr;
   wire [12:0] ca;
   reg pack=0;
   reg [31:0] prdata=0;
@@ -150,7 +150,7 @@ module chr_ppu_domain_tb;
     write_at(24'h012000,32'h00001234);
     if(flags!==32'h00001234) $fatal(1,"flags %h",flags);
     write_at(24'h010120,32'h78563412);
-    if(mem.chr_mem[13'h120]!==8'h12 || mem.chr_mem[13'h123]!==8'h78)
+    if(mem.chr_mem[11'h048]!==32'h78563412)
       $fatal(1,"USER1 CHR write failed");
     token({1'b1,8'h01,24'h010120});
     token({1'b1,8'h03,24'd0});

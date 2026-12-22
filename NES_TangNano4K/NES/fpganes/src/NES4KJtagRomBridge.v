@@ -7,10 +7,10 @@ module NES4KJtagRomBridge #(
  input wire clk, input wire reset,
  input wire wb_cyc, input wire wb_we, input wire [31:0] wb_addr, input wire [31:0] wb_wdata,
  output reg [31:0] wb_rdata, output reg wb_ack, output reg wb_error,
- output reg prg_req, output reg [21:0] prg_addr, output reg [31:0] prg_wdata, output reg prg_we,
+ output reg prg_req, output wire [21:0] prg_addr, output reg [31:0] prg_wdata, output wire prg_we,
  input wire prg_ack_async, input wire [31:0] prg_rdata_async,
- output reg chr_we, output reg chr_re, output reg [12:0] chr_addr, output reg [7:0] chr_wdata,
- input wire [7:0] chr_rdata,
+ output wire chr_we, output wire chr_re, output wire [12:0] chr_addr, output wire [31:0] chr_wdata,
+ input wire [31:0] chr_rdata,
  output reg [31:0] mapper_flags, output reg rom_valid,
  input wire [7:0] probe_sample_count,
  input wire [7:0] probe_first_ready_count,
@@ -37,31 +37,35 @@ module NES4KJtagRomBridge #(
  // USER1 writes 32-bit words little-endian; "NESL" is 0x4C53454E.
  localparam [31:0] ROM_MAGIC = 32'h4c53_454e;
  localparam [3:0] IDLE=0, PRG_START=1, PRG_WAIT_ACK=2, PRG_WAIT_LOW=3,
-                  CHR_START=4, CHR_WAIT=5, CHR_CAPTURE=6, META=7, WB_DONE=8,
+                  CHR_START=4, CHR_WAIT=5, META=7, WB_DONE=8,
                   ACCESS_PROBE=9, RUNTIME_META=10;
  reg [3:0] state;
- reg [31:0] address_q, write_data_q;
+ // All accepted addresses fit in 17 byte-address bits and are word aligned.
+ reg [14:0] address_q;
  reg write_q;
- reg [1:0] byte_index;
+ assign prg_addr = {6'd0, address_q[13:0], 2'b00};
+ assign prg_we = write_q;
+ assign chr_addr = {address_q[10:0], 2'b00};
+ assign chr_wdata = prg_wdata;
+ assign chr_we = state == CHR_START && write_q;
+ assign chr_re = state == CHR_START && !write_q;
  reg prg_ack_meta, prg_ack_sync;
 
  always @(posedge clk) begin
    prg_ack_meta <= prg_ack_async;
    prg_ack_sync <= prg_ack_meta;
    if (reset) begin
-     state <= IDLE; address_q <= 0; write_data_q <= 0; write_q <= 0;
-     byte_index <= 0; prg_req <= 0; prg_addr <= 0; prg_wdata <= 0; prg_we <= 0;
-     chr_we <= 0; chr_re <= 0; chr_addr <= 0; chr_wdata <= 0;
+     state <= IDLE; address_q <= 0; write_q <= 0;
+     prg_req <= 0; prg_wdata <= 0;
      wb_rdata <= 0; wb_ack <= 0; wb_error <= 0;
      mapper_flags <= 0; rom_valid <= 0; prg_ack_meta <= 0; prg_ack_sync <= 0;
    end else begin
-     chr_we <= 0; chr_re <= 0;
      case (state)
        IDLE: begin
          wb_ack <= 0; wb_error <= 0; prg_req <= 0;
          if (wb_cyc) begin
-           address_q <= wb_addr; write_data_q <= wb_wdata; write_q <= wb_we;
-           byte_index <= 0;
+           // Reuse the PRG output register for CHR and metadata payloads.
+           address_q <= wb_addr[16:2]; prg_wdata <= wb_wdata; write_q <= wb_we;
            if (wb_addr[1:0] != 0 || wb_addr[31:18] != 0) begin
              wb_error <= 1; state <= WB_DONE;
            end else if (wb_addr < 32'h0001_0000) begin
@@ -85,9 +89,6 @@ module NES4KJtagRomBridge #(
          end
        end
        PRG_START: begin
-         prg_addr <= address_q[21:0];
-         prg_wdata <= write_data_q;
-         prg_we <= write_q;
          prg_req <= 1;
          state <= PRG_WAIT_ACK;
        end
@@ -103,33 +104,18 @@ module NES4KJtagRomBridge #(
            wb_ack <= 1; state <= WB_DONE;
          end
        end
-       CHR_START: begin
-         // chr_addr is byte-addressed. WB addresses are word-aligned, so
-         // convert each 32-bit transaction into four consecutive CHR bytes.
-         chr_addr <= (address_q - CHR_BASE) + byte_index;
-         chr_wdata <= write_data_q[byte_index*8 +: 8];
-         chr_we <= write_q;
-         chr_re <= !write_q;
-         state <= CHR_WAIT;
-       end
+       // CHR RAM samples the word on the falling PPU edge.
+       CHR_START: state <= CHR_WAIT;
        CHR_WAIT: begin
-         state <= write_q ? (byte_index == 3 ? WB_DONE : CHR_START) : CHR_CAPTURE;
-         if (write_q) begin
-           if (byte_index == 3) wb_ack <= 1;
-           else byte_index <= byte_index + 1'b1;
-         end
-       end
-       CHR_CAPTURE: begin
-         wb_rdata[byte_index*8 +: 8] <= chr_rdata;
-         if (byte_index == 3) begin wb_ack <= 1; state <= WB_DONE; end
-         else begin byte_index <= byte_index + 1'b1; state <= CHR_START; end
+         if (!write_q) wb_rdata <= chr_rdata;
+         wb_ack <= 1; state <= WB_DONE;
        end
        META: begin
-         if (address_q == META_FLAGS) begin
-           if (write_q) mapper_flags <= write_data_q;
+         if (address_q == META_FLAGS[16:2]) begin
+           if (write_q) mapper_flags <= prg_wdata;
            else wb_rdata <= mapper_flags;
          end else begin
-           if (write_q) rom_valid <= (write_data_q == ROM_MAGIC);
+           if (write_q) rom_valid <= (prg_wdata == ROM_MAGIC);
            else wb_rdata <= rom_valid ? ROM_MAGIC : 32'd0;
          end
          wb_ack <= 1; state <= WB_DONE;
@@ -138,7 +124,7 @@ module NES4KJtagRomBridge #(
          if (write_q) begin
            wb_error <= 1;
          end else begin
-           if (address_q == META_ACCESS_PROBE)
+           if (address_q == META_ACCESS_PROBE[16:2])
              wb_rdata <= {8'h00, probe_missed_opportunities,
                           probe_first_ready_count, probe_sample_count};
            else
@@ -150,12 +136,12 @@ module NES4KJtagRomBridge #(
        RUNTIME_META: begin
          if (write_q) begin
            wb_error <= 1;
-         end else if (address_q == META_RUNTIME_CPU) begin
+         end else if (address_q == META_RUNTIME_CPU[16:2]) begin
            wb_rdata <= {diag_cpu_pc, diag_cpu_addr};
-         end else if (address_q == META_RUNTIME_PPU) begin
+         end else if (address_q == META_RUNTIME_PPU[16:2]) begin
            wb_rdata <= {diag_scanline, diag_cycle, diag_ppumask,
                         diag_render_enable, diag_runtime_flags[3:0]};
-         end else if (address_q == META_RUNTIME_STATS) begin
+         end else if (address_q == META_RUNTIME_STATS[16:2]) begin
            wb_rdata <= {1'b0, diag_cpu_commit, diag_sprite_pixel_count};
          end else begin
            wb_rdata <= {26'b0, diag_runtime_flags};

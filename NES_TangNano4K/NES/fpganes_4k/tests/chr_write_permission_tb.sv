@@ -42,9 +42,9 @@ module chr_write_permission_tb;
     repeat(250) begin
       @(negedge ppu_clk);
       if(nes.ppu_chr_write) begin
-        $display("addr=%h flags15=%b chr_allow=%b raw_we=%b before=%h data=%h",chr_addr,flags[15],nes.chr_allow,chr_write,memory.chr_mem[0],chr_data);
-        #1; $display("after=%h",memory.chr_mem[0]);
-        if(memory.chr_mem[0] !== (flags[15] ? 8'h5a : 8'h35)) $fatal(1,"CHR permission mismatch");
+        $display("addr=%h flags15=%b chr_allow=%b raw_we=%b before=%h data=%h",chr_addr,flags[15],nes.chr_allow,chr_write,memory.chr_mem[0][7:0],chr_data);
+        #1; $display("after=%h",memory.chr_mem[0][7:0]);
+        if(memory.chr_mem[0][7:0] !== (flags[15] ? 8'h5a : 8'h35)) $fatal(1,"CHR permission mismatch");
         passed=1;break;
       end
     end

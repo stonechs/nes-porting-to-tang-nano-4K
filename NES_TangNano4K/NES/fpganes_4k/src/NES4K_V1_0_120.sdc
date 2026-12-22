@@ -32,8 +32,8 @@ report_timing -hold -from_clock [get_clocks {clk_nes_nametable}] -to_clock [get_
 
 # CHR RAM now samples on the falling PPU edge. The USER1 bridge and
 # PPU launch on rising edges; retain the half-cycle checks.
-report_timing -setup -from_clock [get_clocks {clk_nes_ppu}] -to [get_pins {memory/chr_mem_chr_mem_0_*/DI[*]}] -max_paths 20 -max_common_paths 1
-report_timing -hold -from_clock [get_clocks {clk_nes_ppu}] -to [get_pins {memory/chr_mem_chr_mem_0_*/DI[*]}] -max_paths 20 -max_common_paths 1
+report_timing -setup -from_clock [get_clocks {clk_nes_ppu}] -to [get_pins {memory/chr_mem_*_s/DI[*]}] -max_paths 20 -max_common_paths 1
+report_timing -hold -from_clock [get_clocks {clk_nes_ppu}] -to [get_pins {memory/chr_mem_*_s/DI[*]}] -max_paths 20 -max_common_paths 1
 
 # CPU work RAM samples on the falling PPU edge, like the nametable.
 create_generated_clock -name clk_nes_cpuram -source [get_nets {nes_clock_gen/clk_nes}] -divide_by 1 [get_pins {memory/cpuram/sp_inst_0/CLK}]
