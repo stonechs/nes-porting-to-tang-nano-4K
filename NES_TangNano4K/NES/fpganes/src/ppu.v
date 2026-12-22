@@ -665,7 +665,8 @@ endmodule  // PaletteRam
   assign sprite0_bg_overlap = 1'b0;
 `endif
   always @(posedge clk) if (ce) begin
-    if (exiting_vblank)
+    // HDMI frame re-anchoring can precede the native end of vblank.
+    if (exiting_vblank || frame_start)
       sprite0_hit_bg <= 0;
     else if (is_rendering &&         // Object rendering is enabled
              !cycle[8] &&            // X Pixel 0..255

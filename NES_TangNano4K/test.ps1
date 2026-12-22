@@ -5,6 +5,7 @@ $tests = @(
     'run_apu_dmc_trim_tb.ps1',
     'run_simple2x_scaler_tb.ps1',
     'run_frame_reanchor_end_to_end_tb.ps1',
+    'run_ppu_sprite0_reanchor_tb.ps1',
     'run_nes4k_virtual_controller_tb.ps1',
     'run_nes4k_jtag_debug_trim_tb.ps1',
     'run_ppu_nametable_falling_edge_tb.ps1',

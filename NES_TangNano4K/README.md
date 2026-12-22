@@ -1,10 +1,10 @@
-# Tang Nano 4K NES V3.0.5
+# Tang Nano 4K NES V3.0.6
 
 当前版本使用 LiteX HyperRAM，PHY 75 MHz，系统 37.5 MHz，读 latency=3、写 latency=7，burst 关闭。HDMI-a 输出保留双 Pulse、Triangle 和 Noise，默认裁剪 DMC。
 
-[位流、ROM 加载器和虚拟手柄](dist/V3.0.5/README.md) · [验证状态](docs/project_status.md)
+[位流、ROM 加载器和虚拟手柄](dist/V3.0.6/README.md) · [验证状态](docs/project_status.md)
 
-V3.0.5 沿用 V3.0.4 位流，归档实板结果。Balloon 已确认有画面和声音，Mario 有画面但无法启动游戏，原因待查。时序尚未签核。
+V3.0.6 修复 HDMI 帧重锚时 Sprite 0 命中标志未清除的问题。Mario 启动对照仿真通过，实板结果见项目状态。时序尚未签核。
 
 从仓库根目录加载 ROM
 
