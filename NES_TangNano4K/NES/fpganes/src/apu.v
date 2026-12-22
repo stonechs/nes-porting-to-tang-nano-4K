@@ -71,7 +71,7 @@ reg [2:0] SeqPos;
 wire [10:0] ShiftedPeriod = (Period >> SweepShift);
 wire [10:0] PeriodRhs = (SweepNegate ? (~ShiftedPeriod + {10'b0, sq2}) : ShiftedPeriod);
 wire [11:0] NewSweepPeriod = Period + PeriodRhs;
-wire ValidFreq = Period[10:3] >= 8 && (SweepNegate || !NewSweepPeriod[11]);
+wire ValidFreq = Period[10:3] != 0 && (SweepNegate || !NewSweepPeriod[11]);
 
 always @(posedge clk) if (reset) begin
     LenCtr <= 0;
@@ -130,7 +130,7 @@ always @(posedge clk) if (reset) begin
   // Count down the square timer...
   if (TimerCtr == 0) begin
     // Timer was clocked
-    TimerCtr <= {Period, 1'b0};
+    TimerCtr <= {Period, 1'b1};
     SeqPos <= SeqPos - 1;
   end else begin
     TimerCtr <= TimerCtr - 1;
@@ -364,7 +364,7 @@ module NoiseChan(input clk, input ce, input reset,
     end
     // Count down the period timer...
     if (TimerCtr == 0) begin
-      TimerCtr <= NoisePeriod;
+      TimerCtr <= NoisePeriod - 12'd1;
       // Clock the shift register. Use either 
       // bit 1 or 6 as the tap.
       Shift <= { 
