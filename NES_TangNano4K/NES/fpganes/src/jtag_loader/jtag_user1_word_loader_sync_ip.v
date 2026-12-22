@@ -154,7 +154,8 @@ module jtag_user1_word_loader_sync_ip
          // Capture the current free-running RAM output before the deferred
          // address increment takes effect. The scan register then holds the
          // sampled word; no RAM-output hold logic is added.
-         if (scan_phase == SCAN_IDLE && user1_sync_sys &&
+         // A rejected scan must not overwrite an in-flight write payload.
+         if (scan_phase == SCAN_IDLE && user1_sync_sys && !token_busy &&
              capture_shift_sync_sys && !update_sync_sys && !USER1_LOOPBACK)
             scan_shift_user1 <= {1'b0, read_data};
 

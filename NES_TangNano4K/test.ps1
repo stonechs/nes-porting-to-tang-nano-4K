@@ -19,6 +19,8 @@ $tests = @(
     'run_cpu_local_ppu_tb.ps1',
     'run_litex_hyperram_bridge_tb.ps1',
     'run_litex_hyperram_word_tb.ps1',
+    'run_jtag_passthrough_tb.ps1',
+    'run_jtag_busy_guard_tb.ps1',
     'run_nes4k_jtag_prg_word_tb.ps1'
 )
 Write-Host 'Running virtual controller Python unit tests'
