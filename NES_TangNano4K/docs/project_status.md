@@ -1,5 +1,9 @@
 # 4K NES 项目状态
 
+## 2026-12-22 · V3.1.1 数据访问时序审查
+
+基线 `6083083`。详见 [CPU、PPU、APU 数据访问时序审查](data_access_timing_v3.1.1.md)。三项原有专项回归通过。五组定向仿真复现 PRG 等待、帧重同步后精灵溢出残留、CHR-ROM 写保护旁路、行重复和 APU 同拍边界。未改 RTL，未重新布线或上板。下一步核对 system 与 PPU 分频相位并单独检查 ACK、缓存和 DMA 端点。
+
 2026-12-20，实验分支 `exp/litex-hyperram-integration`，基线 `509f8e8`。
 
 - 已选定 PHY 75 MHz、系统 37.5 MHz、器件 CK 18.75 MHz、PPU 5.357143 MHz、CPU 1.785714 MHz。
