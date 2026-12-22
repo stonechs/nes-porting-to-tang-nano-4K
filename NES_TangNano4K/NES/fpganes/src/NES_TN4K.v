@@ -5,14 +5,14 @@
 `define NES_4K_TRIM
 // 4K video path: use nearest-neighbor pixel doubling instead of HQ2x.
 `define NES_4K_SIMPLE_DOUBLER
-// Remove HDMI audio packets and the audio sample clock/data path to free logic.
-`define NES_4K_NO_AUDIO
+// HDMI audio is enabled through the ECP5-derived HDMI-a transmitter.
+`define NES_4K_HDMI_OUTPUT
 `define NES_4K_JTAG_ROM
 // Use the two board buttons as short/long NES controller presses.
 `define NES_4K_MANUAL_BUTTONS
 // Leave NES_4K_ENABLE_DIAGNOSTICS undefined in release builds. Define it in
 // the compiler options to restore USER1 timing/stat snapshots and overlays.
-// Leave NES_4K_HDMI_OUTPUT undefined: send DVI-compatible TMDS without HDMI packets.
+// HDMI-a includes audio packets and InfoFrames.
 `ifndef NES_4K_TRIM
 `define UseSDCard
 `define UseGamepad
@@ -597,17 +597,46 @@ wire hdmi_hsync0 = vga_hsync0;
 wire hdmi_vsync0 = vga_vsync0;
 `endif
 `endif
-wire signed [10:0] sample_x;
-wire signed [9:0] sample_y;
-wire sample_de;
+// Convert the HDMI core's active-first raster into the signed,
+ // blanking-first coordinates used by the existing line-buffer synchronizer.
+ wire [11:0] hdmi_cx, hdmi_cy;
+ wire [11:0] next_hdmi_y = (hdmi_cy == 12'd524) ? 12'd0 : hdmi_cy + 1'b1;
+ wire [11:0] mapped_y = (hdmi_cx >= 12'd640) ? next_hdmi_y : hdmi_cy;
+ wire signed [10:0] sample_x = (hdmi_cx < 12'd640) ?
+     $signed({1'b0, hdmi_cx[9:0]}) : $signed({1'b0, hdmi_cx[9:0]}) - 11'sd800;
+ wire signed [9:0] sample_y = (mapped_y < 12'd480) ?
+     mapped_y[9:0] : mapped_y[9:0] - 10'd525;
+ wire sample_de = (hdmi_cx < 12'd640) && (hdmi_cy < 12'd480);
 wire doubler_sync;
 wire raster_sync = (sample_x == -11'sd65) && (sample_y == 10'sd0);
 assign cx = sample_x[9:0];
 assign cy = sample_y[9:0];
-hdmi_tx sample_tx(.pixelClock(clk_pixel), .serialClock(clk_126),
-.redByte(hdmi_rgb[23:16]), .greenByte(hdmi_rgb[15:8]), .blueByte(hdmi_rgb[7:0]),
-.inActiveDisplay(sample_de), .hSync(), .vSync(), .hPosCounter(sample_x), .vPosCounter(sample_y),
-.tmds_clk_p(tmds_clk_p), .tmds_clk_n(tmds_clk_n), .tmds_data_p(tmds_d_p), .tmds_data_n(tmds_d_n));
+wire [15:0] sample;
+wire [15:0] sound_signal = {~sample[15], sample[14:0]};
+wire audio_strobe;
+ wire [15:0] hdmi_pcm;
+ NES4KHdmiAudio audio_bridge(
+   .nes_clk(clk_nes), .pixel_clk(clk_pixel), .reset(reset),
+   .nes_sample(sound_signal),
+   .sample_strobe(audio_strobe), .pcm(hdmi_pcm));
+ wire [2:0] hdmi_tmds;
+ wire hdmi_clock;
+ wire [3:0] hdmi_unused_p, hdmi_unused_n;
+ hdmi #(.VIDEO_ID_CODE(1), .DVI_OUTPUT(0), .AUDIO_RATE(48000),
+        .AUDIO_BIT_WIDTH(16), .FRAME_WIDTH(800), .FRAME_HEIGHT(525),
+        .SCREEN_WIDTH(640), .SCREEN_HEIGHT(480)) sample_tx(
+   .clk_pixel(clk_pixel), .clk_pixel_x5(clk_126), .reset(reset),
+   .sample_strobe(audio_strobe), .rgb(hdmi_rgb),
+   .audio_sample_word_0(hdmi_pcm), .audio_sample_word_1(hdmi_pcm),
+   .frame_height_i(12'd0), .cx(hdmi_cx), .cy(hdmi_cy),
+   .frame_width(), .frame_height(), .screen_width(), .screen_height(),
+   .tmds(hdmi_tmds), .tmds_clock(hdmi_clock),
+   .tmds_p(hdmi_unused_p), .tmds_n(hdmi_unused_n));
+ TLVDS_OBUF hdmi_clock_out(.I(hdmi_clock), .O(tmds_clk_p), .OB(tmds_clk_n));
+ genvar hdmi_lane;
+ generate for (hdmi_lane=0; hdmi_lane<3; hdmi_lane=hdmi_lane+1) begin : hdmi_output
+   TLVDS_OBUF lane_out(.I(hdmi_tmds[hdmi_lane]), .O(tmds_d_p[hdmi_lane]), .OB(tmds_d_n[hdmi_lane]));
+ end endgenerate
   wire [14:0] doubler_pixel;
   wire doubler_sync_nes, hvlnk, vblnk;
   FramePulseSync frame_sync_cdc(
@@ -675,7 +704,7 @@ hdmi_tx sample_tx(.pixelClock(clk_pixel), .serialClock(clk_126),
 
   wire [8:0] cycle;
   wire [8:0] scanline;
-  wire [15:0] sample;
+  // APU sample is declared above the HDMI transmitter.
   wire [5:0] color;
   wire joypad_strobe;
   wire [1:0] joypad_clock;
@@ -830,7 +859,7 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
           sample, color,
           joypad_strobe, joypad_clock, {joypad_bits2[0], joypad_bits[0]},
 `ifdef NES_4K_TRIM
-          5'b00000, // Mute APU output; keep its bus/status behavior for now.
+          5'b11111, // Enable all NES APU channels for HDMI audio
 `else
           SW[4:0],
 `endif
@@ -950,22 +979,11 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
             doubler_pixel);     // pixel is outputted
 `endif
 
-`ifndef NES_4K_NO_AUDIO
-  wire [15:0] sound_signal = {sample[15] ^ 1'b1, sample[14:0]};
-//  wire [15:0] sound_signal_fir;
-//  wire sample_now_fir;
-//  FirFilter fir(clk, sound_signal, sound_signal_fir, sample_now_fir);
-  // Display mapper info on screen
-  always @(posedge clk) begin
-    led_enable <= 255;
-    led_value <= sound_signal;
-  end
-`else
+  // Keep the release display/LED behavior independent of PCM samples.
   always @(posedge clk) begin
     led_enable <= 255;
     led_value <= 0;
   end
-`endif
 
 //  reg [7:0] sound_ctr;
 //  always @(posedge clk)

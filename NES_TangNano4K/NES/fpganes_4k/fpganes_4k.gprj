@@ -21,16 +21,17 @@
         <File path="../fpganes/src/gowin_rpll/gowin_rpll.v" type="file.verilog" enable="1"/>
         <File path="../fpganes/src/gowin_rpll/gowin_rpll2.v" type="file.verilog" enable="1"/>
         <File path="../fpganes/src/gowin_sp/gowin_sp_2KBx8.v" type="file.verilog" enable="1"/>
-        <File path="../fpganes/src/hdmi+a/audio_clock_regeneration_packet.sv" type="file.verilog" enable="1"/>
-        <File path="../fpganes/src/hdmi+a/audio_info_frame.sv" type="file.verilog" enable="1"/>
-        <File path="../fpganes/src/hdmi+a/audio_sample_packet.sv" type="file.verilog" enable="1"/>
-        <File path="../fpganes/src/hdmi+a/auxiliary_video_information_info_frame.sv" type="file.verilog" enable="1"/>
-        <File path="../fpganes/src/hdmi+a/hdmi.sv" type="file.verilog" enable="1"/>
-        <File path="../fpganes/src/hdmi+a/packet_assembler.sv" type="file.verilog" enable="1"/>
-        <File path="../fpganes/src/hdmi+a/packet_picker.sv" type="file.verilog" enable="1"/>
-        <File path="../fpganes/src/hdmi+a/serializer.sv" type="file.verilog" enable="1"/>
-        <File path="../fpganes/src/hdmi+a/source_product_description_info_frame.sv" type="file.verilog" enable="1"/>
-        <File path="../fpganes/src/hdmi+a/tmds_channel.sv" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/hdmi_ecp5/ecp5_hdmi_fixed.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/hdmi_ecp5/ecp5_picker_fixed.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/hdmi_ecp5/ecp5_acr_fixed.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/hdmi_ecp5/ecp5_gowin_serializer.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/hdmi_ecp5/hdmi_audio_info_frame.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/hdmi_ecp5/hdmi_audio_sample_packet.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/hdmi_ecp5/hdmi_auxiliary_video_information_info_frame.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/hdmi_ecp5/hdmi_packet_assembler.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/hdmi_ecp5/hdmi_source_product_description_info_frame.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/hdmi_ecp5/hdmi_tmds_channel.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/NES4KHdmiAudio.v" type="file.verilog" enable="1"/>
         <File path="../fpganes/src/hq2x.v" type="file.verilog" enable="1"/>
         <File path="../fpganes/src/hw_led.v" type="file.verilog" enable="1"/>
         <File path="../fpganes/src/mmu.v" type="file.verilog" enable="1"/>

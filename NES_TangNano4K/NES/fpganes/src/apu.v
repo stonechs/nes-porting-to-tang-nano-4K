@@ -550,6 +550,74 @@ module DmcChan(input clk, input ce, input reset,
 endmodule
 
 module ApuLookupTable(input clk, input [7:0] in_a, input [7:0] in_b, output [15:0] out);
+  // TND table in one single-port BSRAM; the 31-entry pulse table is logic.
+`ifdef VERILATOR
+  ApuLookupTableReference reference_lut(clk, in_a, in_b, out);
+`elsif NES_APU_BEHAVIORAL
+  ApuLookupTableReference reference_lut(clk, in_a, in_b, out);
+`else
+  reg [15:0] pulse_q;
+  reg [15:0] pulse_d;
+  always @* begin
+    case (in_a)
+      8'd0: pulse_d = 16'd0;
+      8'd1: pulse_d = 16'd760;
+      8'd2: pulse_d = 16'd1503;
+      8'd3: pulse_d = 16'd2228;
+      8'd4: pulse_d = 16'd2936;
+      8'd5: pulse_d = 16'd3627;
+      8'd6: pulse_d = 16'd4303;
+      8'd7: pulse_d = 16'd4963;
+      8'd8: pulse_d = 16'd5609;
+      8'd9: pulse_d = 16'd6240;
+      8'd10: pulse_d = 16'd6858;
+      8'd11: pulse_d = 16'd7462;
+      8'd12: pulse_d = 16'd8053;
+      8'd13: pulse_d = 16'd8631;
+      8'd14: pulse_d = 16'd9198;
+      8'd15: pulse_d = 16'd9752;
+      8'd16: pulse_d = 16'd10296;
+      8'd17: pulse_d = 16'd10828;
+      8'd18: pulse_d = 16'd11349;
+      8'd19: pulse_d = 16'd11860;
+      8'd20: pulse_d = 16'd12361;
+      8'd21: pulse_d = 16'd12852;
+      8'd22: pulse_d = 16'd13334;
+      8'd23: pulse_d = 16'd13807;
+      8'd24: pulse_d = 16'd14270;
+      8'd25: pulse_d = 16'd14725;
+      8'd26: pulse_d = 16'd15171;
+      8'd27: pulse_d = 16'd15609;
+      8'd28: pulse_d = 16'd16039;
+      8'd29: pulse_d = 16'd16461;
+      8'd30: pulse_d = 16'd16876;
+      default: pulse_d = 16'd0;
+    endcase
+  end
+  always @(posedge clk) pulse_q <= pulse_d;
+  wire [31:0] rom_data;
+  SP #(.READ_MODE(1'b0), .BIT_WIDTH(16), .BLK_SEL(3'b000), .RESET_MODE("SYNC"),
+    .INIT_RAM_00(256'h185516CC154013B1121F108A0EF20D560BB70A15087006C7051A036A01B70000),
+    .INIT_RAM_01(256'h2F5A2DFE2C9F2B3E29DA2874270B259F243022BF214A1FD31E591CDD1B5D19DA),
+    .INIT_RAM_02(256'h43D6429F4166402B3EEE3DAF3C6D3B2939E2389A374F360134B23360320B30B4),
+    .INIT_RAM_03(256'h562E551753FE52E351C750A84F884E654D414C1B4AF349C8489C476E463D450B),
+    .INIT_RAM_04(256'h66B465B864BA63BB62BA61B860B45FAE5EA75D9E5C935B875A78596958575743),
+    .INIT_RAM_05(256'h75A974C573DF72F7720E712470396F4C6E5D6D6D6C7C6B896A94699F68A767AE),
+    .INIT_RAM_06(256'h8345827581A380D07FFC7F277E507D797CA07BC57AEA7A0D792F7850776F768D),
+    .INIT_RAM_07(256'h8FB48EF58E358D748CB28BEF8B2B8A6689A088D888108746867C85B084E38415),
+    .INIT_RAM_08(256'h9B1B9A6C99BB990A985897A596F1963C958694CF9418935F92A591EA912E9072),
+    .INIT_RAM_09(256'hA59AA4F8A456A3B2A30EA269A1C4A11DA0769FCD9F249E7A9DCF9D249C779BC9),
+    .INIT_RAM_0A(256'hAF4BAEB6AE1FAD88ACF1AC58ABBFAB25AA8BA9EFA953A8B6A818A77AA6DBA63B),
+    .INIT_RAM_0B(256'hB845B7BBB72FB6A4B617B58AB4FCB46DB3DEB34EB2BDB22CB19AB107B074AFE0),
+    .INIT_RAM_0C(256'h00000000000000000000BE12BD8EBD09BC84BBFFBB78BAF1BA6AB9E2B959B8D0)
+  ) tnd_rom (
+    .DO(rom_data), .CLK(clk), .OCE(1'b1), .CE(1'b1), .RESET(1'b0), .WRE(1'b0),
+    .BLKSEL(3'b000), .AD({2'b00, in_b, 4'b0000}), .DI(32'd0));
+  assign out = pulse_q + rom_data[15:0];
+`endif
+endmodule
+
+module ApuLookupTableReference(input clk, input [7:0] in_a, input [7:0] in_b, output [15:0] out);
   reg [15:0] lookup[0:511];
   reg [15:0] tmp_a, tmp_b;
   initial begin
