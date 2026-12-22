@@ -272,7 +272,7 @@ assign frame_available = (i == 0) && first_pixel && (yshort == 2) && !reset_line
 endmodule  // Hq2x
 
 // Resource-light line-buffer scaler for small devices. It keeps two source
-// scanlines, scales 256 source pixels across the 720-pixel active raster, and
+// scanlines, scales 256 source pixels across the 640-pixel active raster, and
 // repeats each line vertically. The HQ2x implementation above remains
 // available for builds that do not define NES_4K_SIMPLE_DOUBLER.
 module Simple2x(input clk, input clk_pixel,
@@ -292,8 +292,8 @@ wire curbuf = y[0];
 reg completed_bank, completed_meta, completed_sync, read_bank;
 reg [7:0] read_source_x;
 reg [5:0] read_phase;
-wire [6:0] phase_sum = {1'b0, read_phase} + 7'd16;
-wire [6:0] phase_reduced = phase_sum - 7'd45;
+wire [6:0] phase_sum = {1'b0, read_phase} + 7'd2;
+wire [6:0] phase_reduced = phase_sum - 7'd5;
 wire selected_bank = completed_sync;
 wire write_active = (offs < 9'd256);
 initial last_reset_line = 0;
@@ -341,13 +341,12 @@ always @(posedge clk_pixel) begin
   if (line_start) begin
     read_bank <= completed_sync;
     read_source_x <= 0;
-    // Match the inclusive 720-column raster to source x=0..255; a half-step
-    // start wraps the final active pixel back to source column zero.
+    // Map 640 output columns to 256 source columns using a 2/5 phase step.
     read_phase <= 0;
     outpixel <= linebuf[{selected_bank, 8'd0}];
-  end else if (read_x[9:0] < 10'd720) begin
+  end else if (read_x[9:0] < 10'd640) begin
     outpixel <= linebuf[{read_bank, read_source_x}];
-    if (phase_sum >= 7'd45) begin
+    if (phase_sum >= 7'd5) begin
       read_source_x <= read_source_x + 8'd1;
       read_phase <= phase_reduced[5:0];
     end else begin

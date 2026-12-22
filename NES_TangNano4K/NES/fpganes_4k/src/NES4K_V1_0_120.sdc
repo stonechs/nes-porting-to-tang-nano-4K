@@ -5,8 +5,9 @@ create_clock -name clk27M -period 37.037 -waveform {0 18.518} [get_ports {clk27M
 # CPU/HyperRAM PLL: 27 MHz * 25 / 9 = 75 MHz (Gowin PLLVR settings).
 create_generated_clock -name clk_hyperram_ref -source [get_ports {clk27M}] -multiply_by 25 -divide_by 9 [get_pins {cpuclk/pllvr_inst/CLKOUT}]
 
-# Display PLL supplies the 135 MHz TMDS serialization clock (5 x 27 MHz).
-create_generated_clock -name clk_display_x5 -source [get_ports {clk27M}] -multiply_by 5 [get_pins {memclk/pllvr_inst/CLKOUT}]
+# Display PLL supplies 126 MHz TMDS; CLKDIV /5 produces 25.2 MHz pixels.
+create_generated_clock -name clk_display_x5 -source [get_ports {clk27M}] -multiply_by 14 -divide_by 3 [get_pins {memclk/pllvr_inst/CLKOUT}]
+create_generated_clock -name clk_display_pixel -source [get_pins {memclk/pllvr_inst/CLKOUT}] -divide_by 5 [get_pins {u_div_5/clkdiv_inst/CLKOUT}]
 
 # LiteX user clock and NES control clock are the same 37.5 MHz clock.
 create_generated_clock -name clk_system -source [get_pins {cpuclk/pllvr_inst/CLKOUT}] -divide_by 2 [get_nets {core_divider[1]}]

@@ -21,11 +21,11 @@ localparam [9:0] HOFFSET_10 = hoffset;
 assign hsync0 = vga_ch==0;
 assign vsync0 = vga_cv==0;
 reg [9:0] vga_cv;
-wire hpicture = (vga_ch>=hoffset) && (vga_ch < 720+hoffset);  // 720 active pixels
+wire hpicture = (vga_ch>=hoffset) && (vga_ch < 640+hoffset);
 wire hblnk = ~hpicture;
-wire hsync_on  = (vga_ch == 512 + 128 + 24);       // HSync ON, 128+24 pixels front porch
-wire hsync_off = (vga_ch == 512 + 128 + 24 + 96);  // Hsync off, 96 pixels sync
-wire hend = (vga_ch == 857);                       // End of line, 800 pixels.
+wire hsync_on  = (vga_ch == 720); // Active area starts at 64, then 16 front-porch pixels.
+wire hsync_off = (vga_ch == 16); // Sync wraps around the line counter.
+wire hend = (vga_ch == 799);
 
 wire vpicture = (vga_cv < 480);                    // 480 lines of picture
 wire vsync_on  = hsync_on && (vga_cv == 480 + 10); // Vsync ON, 10 lines front porch.

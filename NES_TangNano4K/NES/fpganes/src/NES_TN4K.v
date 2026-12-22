@@ -56,9 +56,9 @@ module NES_TN4K(
   wire clk       = clk_system;	// 37.5 MHz LiteX user clock for BSRAM and control.
   reg [1:0] button_meta = 2'b11;
   reg [1:0] button_sync = 2'b11;
-  wire clk_pixel = clk27M;	// Sample transmitter: 720x480 DVI at 59.94 Hz.
+  wire clk_pixel = clk_25; // 640x480 DVI, 25.2 MHz.
   wire clk_dram  = clk_hyperram_phy; // 75 MHz LiteX PHY clock
-  wire clk_system, clk_25, clk_126, clk_hyperram_phy;	// TMDS serialization clock is five times the 27 MHz pixel clock.
+  wire clk_system, clk_25, clk_126, clk_hyperram_phy; // TMDS: 126 MHz / 5.
   wire pll_lock1,pll_lock2;
   wire pll_lock = pll_lock1 && pll_lock2;
   wire display_pll_ready = pll_lock2;
@@ -196,7 +196,7 @@ reg show_nes = 0;
     .reset_nes(reset_nes),
     .run_nes(run_nes)
   );
-  NES4K_DisplayPLL_V106 memclk( .clkin(clk27M), .clkout(clk_126), .clkoutd(), .lock(pll_lock2) );
+  NES4K_DisplayPLL memclk( .clkin(clk27M), .clkout(clk_126), .clkoutd(), .lock(pll_lock2) );
   Gowin_CLKDIV  u_div_5( .clkout(clk_25),   .hclkin(clk_126), .resetn(display_div_resetn) );
 
     wire [3:0] vga_r, vga_g, vga_b;
@@ -274,7 +274,7 @@ wire hdmi_hsync0 = 1'b0;
 wire hdmi_vsync0 = 1'b0;
 `else
 always @(posedge clk_pixel) begin
-  if (!boot_ready && sample_x == 719 && sample_y == 479) begin
+  if (!boot_ready && sample_x == 639 && sample_y == 479) begin
     if (boot_frame == 239) boot_ready <= 1;
     else boot_frame <= boot_frame + 1'b1;
   end
@@ -286,7 +286,7 @@ always @(posedge clk_pixel) begin
   else if (boot_ready && sample_x == -11'sd65 && sample_y == -10'sd4)
     show_nes <= 1;
 end
-wire [23:0] boot_bars = sample_de ? (sample_x < 103 ? 24'hffffff : sample_x < 206 ? 24'hffff00 : sample_x < 309 ? 24'h00ffff : sample_x < 412 ? 24'h00ff00 : sample_x < 515 ? 24'hff00ff : sample_x < 618 ? 24'hff0000 : 24'h0000ff) : 24'h000000;
+wire [23:0] boot_bars = sample_de ? (sample_x < 92 ? 24'hffffff : sample_x < 183 ? 24'hffff00 : sample_x < 275 ? 24'h00ffff : sample_x < 366 ? 24'h00ff00 : sample_x < 458 ? 24'hff00ff : sample_x < 549 ? 24'hff0000 : 24'h0000ff) : 24'h000000;
 // Runtime diagnostics are intentionally excluded from the compact 4K build.
 `ifndef NES_4K_ENABLE_DIAGNOSTICS
 wire [23:0] hdmi_rgb = show_nes ? rgb_dd : boot_bars;
@@ -1123,21 +1123,21 @@ endmodule
 //`include "encoder_serializer.v"
 
 //RGB888
-//720x480@59.94Hz, 858x525 incl blanking, TODO make generalized parameters later?
+// 640x480 at 60 Hz, 800x525 including blanking.
 //Timings defined by CEA-861, handy calculator: https://tomverbeure.github.io/video_timings_calculator
 
 module hdmi_tx #(
 //tweak parameters to get custom resolutions, get parameters from the calculator linked above
-				horizontalResolution = 720,
+				horizontalResolution = 640,
 				verticalResolution = 480,
 
 				horizontalFrontPorch = 16,
-				horizontalSyncPulse = 62,
-				horizontalBackPorch = 60,
+				horizontalSyncPulse = 96,
+				horizontalBackPorch = 48,
 
-				verticalFrontPorch = 9,
-				verticalSyncPulse = 6,
-				verticalBackPorch = 30
+				verticalFrontPorch = 10,
+				verticalSyncPulse = 2,
+				verticalBackPorch = 33
 				)(
                    input pixelClock,
                    input serialClock, //5x pixel clock
@@ -1178,8 +1178,9 @@ module hdmi_tx #(
 						&& (vPosCounter >= VACTIVE_START && vPosCounter <= VACTIVE_END);
 
 
-    assign hSync = (hPosCounter > HSYNC_START) && (hPosCounter <= HSYNC_END);
-    assign vSync = (vPosCounter > VSYNC_START) && (vPosCounter <= VSYNC_END);
+    // VGA/DVI 640x480 uses negative horizontal and vertical sync.
+    assign hSync = !((hPosCounter >= HSYNC_START) && (hPosCounter < HSYNC_END));
+    assign vSync = !((vPosCounter >= VSYNC_START) && (vPosCounter < VSYNC_END));
     //assign hSync = (hPosCounter >= (720 + 16)) && (hPosCounter <= (858 - 60));
     //assign vSync = (vPosCounter >= (480 + 9)) && (vPosCounter <= (525 - 30));
 

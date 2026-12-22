@@ -31,8 +31,8 @@ module frame_reanchor_end_to_end_tb;
   logic clk_user = 0;
   logic reset = 1;
   logic show_nes = 0;
-  always #18.518518 clk_pixel = ~clk_pixel; // 27 MHz
-  always #3.703704 clk_serial = ~clk_serial; // 135 MHz; serializer outputs are stubbed
+  always #19.841270 clk_pixel = ~clk_pixel; // 25.2 MHz
+  always #3.968254 clk_serial = ~clk_serial; // 126 MHz; serializer outputs are stubbed
   always #6.666667 clk_user = ~clk_user; // 75 MHz
 
   wire signed [10:0] sample_x;
@@ -68,17 +68,17 @@ module frame_reanchor_end_to_end_tb;
   // duplicate ANSI net declarations that Verilator rejects.
   logic [9:0] vga_hcounter = 0;
   logic [9:0] vga_vcounter = 0;
-  wire [9:0] next_h = ((vga_hcounter == 10'd857) || raster_sync) ? 10'd0 : vga_hcounter + 10'd1;
+  wire [9:0] next_h = ((vga_hcounter == 10'd799) || raster_sync) ? 10'd0 : vga_hcounter + 10'd1;
   wire [9:0] next_active_x = next_h - 10'd64;
   wire next_line_parity = raster_sync ? 1'b0 :
-                          (vga_hcounter == 10'd857) ? !vga_vcounter[0] : vga_vcounter[0];
+                          (vga_hcounter == 10'd799) ? !vga_vcounter[0] : vga_vcounter[0];
   wire [10:0] next_pixel_x = {next_line_parity, next_active_x};
   wire [14:0] scaler_pixel;
   always @(posedge clk_pixel) begin
     if (raster_sync) begin
       vga_hcounter <= 0;
       vga_vcounter <= 0;
-    end else if (vga_hcounter == 10'd857) begin
+    end else if (vga_hcounter == 10'd799) begin
       vga_hcounter <= 0;
       vga_vcounter <= (vga_vcounter == 10'd524) ? 0 : vga_vcounter + 10'd1;
     end else begin
@@ -138,6 +138,19 @@ module frame_reanchor_end_to_end_tb;
   always @(posedge clk_user)
     if (!reset) user_tick <= user_tick + 1;
 
+  // Check signed raster coordinates and negative sync.
+  always @(posedge clk_pixel) begin
+    if (sample_x < -11'sd160 || sample_x > 11'sd639 ||
+        sample_y < -10'sd45 || sample_y > 10'sd479)
+      $fatal(1, "640x480 raster counter out of range");
+    if (sample_de !== ((sample_x >= 0) && (sample_y >= 0)))
+      $fatal(1, "640x480 active display mismatch");
+    if (sample_hsync !== !((sample_x >= -11'sd144) && (sample_x < -11'sd48)))
+      $fatal(1, "640x480 horizontal sync mismatch");
+    if (sample_vsync !== !((sample_y >= -10'sd35) && (sample_y < -10'sd33)))
+      $fatal(1, "640x480 vertical sync mismatch");
+  end
+
   always @(posedge clk_pixel) begin
     if (!reset && raster_sync && source_event_count != 0)
       raster_origin_seen <= 1;
@@ -180,9 +193,9 @@ module frame_reanchor_end_to_end_tb;
         #1;
         if (scanline !== 9'd0 || cycle !== 9'd0)
           $fatal(1, "visible-row frame pulse did not coincide with row 0 start");
-        if (scaler.offs !== 9'd510 || scaler.y !== 8'd0 ||
+        if (scaler.offs !== 9'd0 || scaler.y !== 8'd0 ||
             scaler.completed_bank !== 1'b1)
-          $fatal(1, "line-buffer writer did not reset with PPU frame event");
+          $fatal(1, "line-buffer writer did not reset with PPU frame event: offs=%0d y=%0d bank=%0d", scaler.offs, scaler.y, scaler.completed_bank);
       end
 
       if (!saw_row0_complete && scanline == 9'd1 && cycle == 9'd0) begin

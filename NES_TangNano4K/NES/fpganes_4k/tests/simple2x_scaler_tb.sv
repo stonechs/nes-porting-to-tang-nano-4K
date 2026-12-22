@@ -73,18 +73,18 @@ module simple2x_scaler_tb;
     #1;
     if (outpixel !== 15'd0) $fatal(1, "active x=0 expected source 0, got %0d", outpixel);
     @(negedge clk_pixel);
-    for (x = 1; x < 720; x = x + 1) begin
+    for (x = 1; x < 640; x = x + 1) begin
       read_x = x[10:0];
       @(posedge clk_pixel);
       #1;
-      expected_source_x = (x * 16) / 45;
+      expected_source_x = (x * 2) / 5;
       if (outpixel !== expected_source_x[14:0])
         $fatal(1, "output x=%0d expected source x=%0d, got %0d",
                x, expected_source_x, outpixel);
       @(negedge clk_pixel);
     end
 
-    $display("PASS: source columns 0..255 write/read in order and all 720 output columns map monotonically");
+    $display("PASS: source columns 0..255 write/read in order and all 640 output columns map monotonically");
     $finish;
   end
 endmodule
