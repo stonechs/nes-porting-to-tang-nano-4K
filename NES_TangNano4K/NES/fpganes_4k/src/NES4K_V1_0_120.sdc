@@ -13,7 +13,7 @@ create_generated_clock -name clk_display_pixel -source [get_pins {memclk/pllvr_i
 create_generated_clock -name clk_system -source [get_pins {cpuclk/pllvr_inst/CLKOUT}] -divide_by 2 [get_nets {core_divider[1]}]
 
 # PPU toggles every 7 PHY cycles, giving a divide-by-14 clock.
-create_generated_clock -name clk_nes_ppu -source [get_pins {cpuclk/pllvr_inst/CLKOUT}] -edges {15 29 43} [get_nets {nes_clock_gen/clk_nes}]
+create_generated_clock -name clk_nes_ppu -source [get_pins {cpuclk/pllvr_inst/CLKOUT}] -edges {13 27 41} [get_nets {nes_clock_gen/clk_nes}]
 
 # Do not use an asynchronous clock group here. Gowin also cuts the derived
 # PPU/nametable paths when the parent user clock is placed in such a group.

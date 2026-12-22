@@ -611,7 +611,7 @@ endmodule  // PaletteRam
   SpriteRAM sprite_ram(clk, ce,
                        before_line,         // Condition for resetting the sprite line state.
                        is_rendering,        // Condition for enabling sprite ram logic. Check so we're not on 
-                       exiting_vblank,
+                       (exiting_vblank || frame_start),
                        obj_size,
                        scanline, cycle,
                        oam_bus,

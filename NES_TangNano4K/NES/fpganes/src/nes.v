@@ -441,6 +441,9 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
   wire mw_ppu     = mw_int && (cpu_cycle_counter == 0);
   wire ppu_cs = addr >= 'h2000 && addr < 'h4000;
   wire [7:0] ppu_dout;           // Data from PPU to CPU
+  wire ppu_chr_write;
+  // Apply mapper write permission at the external PPU memory port.
+  assign chr_write = ppu_chr_write && (chr_allow || vram_ce);
   wire chr_read;                 // If PPU reads/writes from VRAM
   wire [13:0] chr_addr;          // Address PPU accesses in VRAM
   wire [7:0] chr_to_ppu;
@@ -603,7 +606,7 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
         .SPRITE_FRAME_COUNT_PROBE(SPRITE_FRAME_COUNT_PROBE)) ppu(clk, ce, reset, color, dbus, ppu_dout, addr[2:0],
           ppu_cs && mr_ppu, ppu_cs && mw_ppu,
           nmi,
-          chr_read, chr_write, chr_addr, chr_to_ppu, chr_from_ppu,
+          chr_read, ppu_chr_write, chr_addr, chr_to_ppu, chr_from_ppu,
           scanline, cycle, mapper_ppu_flags, ppu_sprite_pixel_count,
           ppu_render_enable_internal, ppu_oam_write_count_internal,
           ppu_selected_sprite_seen_internal, ppu_sprite0_hit_internal,
