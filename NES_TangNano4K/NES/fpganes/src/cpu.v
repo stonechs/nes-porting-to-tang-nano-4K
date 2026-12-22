@@ -155,12 +155,13 @@ module ProgramCounter(input clk, input ce,
   reg [15:0] NewPC;
   assign JumpNoOverflow = ((PC[8] ^ NewPC[8]) == 0) & LoadPC[0] & LoadPC[1];
 
+  // Share the PC increment and relative-branch adder.
+  wire [15:0] pc_step = (LoadPC == 2'b11) ? {{8{T[7]}},T} :
+                            {15'b0, (LoadPC[0] & ~GotInterrupt)};
   always @(*) begin
-    // Load PC Control
-    case (LoadPC) 
-    0,1: NewPC = PC + {15'b0, (LoadPC[0] & ~GotInterrupt)};
-    2:   NewPC = {DIN,T};
-    3:   NewPC = PC + {{8{T[7]}},T};
+    case (LoadPC)
+    0,1,3: NewPC = PC + pc_step;
+    2:     NewPC = {DIN,T};
     endcase
   end
   
