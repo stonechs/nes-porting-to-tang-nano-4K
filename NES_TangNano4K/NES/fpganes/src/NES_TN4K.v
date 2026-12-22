@@ -7,6 +7,8 @@
 `define NES_4K_SIMPLE_DOUBLER
 // HDMI audio is enabled through the ECP5-derived HDMI-a transmitter.
 `define NES_4K_HDMI_OUTPUT
+// Trim DMC sampling, DMA and IRQ from the 4K release.
+`define NES_4K_NO_DMC
 `define NES_4K_JTAG_ROM
 // Use the two board buttons as short/long NES controller presses.
 `define NES_4K_MANUAL_BUTTONS
@@ -39,6 +41,14 @@ module NES_TN4K(
         input  [1:0]	BTN,
         output [5:0]	LED
         );
+
+`ifdef NES_4K_NO_DMC
+  localparam ENABLE_NES_DMC = 0;
+  localparam [4:0] NES_AUDIO_CHANNELS = 5'b01111;
+`else
+  localparam ENABLE_NES_DMC = 1;
+  localparam [4:0] NES_AUDIO_CHANNELS = 5'b11111;
+`endif
 
   // LED[0] is a board-visible heartbeat from the DVI pixel-clock domain; other LEDs stay inactive.
   // The two physical buttons are gameplay controls. Keep only PLL loss as a
@@ -854,12 +864,12 @@ wire audio_strobe;
 NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
        .USE_CPU_PRG_WORD_CACHE(1), .BG_TILE_PROBE(0),
        .SPRITE_MAP_PROBE(0), .BG_TILE_ROW_PROBE(0), .SPRITE_WINDOW_PROBE(0),
-       .SPRITE_FRAME_COUNT_PROBE(0)) nes(clk_nes, reset_nes, run_nes,
+       .SPRITE_FRAME_COUNT_PROBE(0), .ENABLE_DMC(ENABLE_NES_DMC)) nes(clk_nes, reset_nes, run_nes,
           core_mapper_flags,
           sample, color,
           joypad_strobe, joypad_clock, {joypad_bits2[0], joypad_bits[0]},
 `ifdef NES_4K_TRIM
-          5'b11111, // Enable all NES APU channels for HDMI audio
+          NES_AUDIO_CHANNELS, // Release channel selection
 `else
           SW[4:0],
 `endif

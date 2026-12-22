@@ -689,7 +689,7 @@ module ApuLookupTableReference(input clk, input [7:0] in_a, input [7:0] in_b, ou
 endmodule
 
 
-module APU(input clk, input ce, input reset,
+module APU #(parameter ENABLE_DMC = 1)(input clk, input ce, input reset,
            input [4:0] ADDR,  // APU Address Line
            input [7:0] DIN,   // Data to APU
            output [7:0] DOUT, // Data from APU
@@ -747,7 +747,18 @@ SquareChan   Sq1(clk, ce, reset, 0, ADDR[1:0], DIN, ApuMW0, ClkL, ClkE, Enabled[
 SquareChan   Sq2(clk, ce, reset, 1, ADDR[1:0], DIN, ApuMW1, ClkL, ClkE, Enabled[1], LenCtr_In, Sq2Sample, Sq2NonZero);
 TriangleChan Tri(clk, ce, reset, ADDR[1:0], DIN, ApuMW2, ClkL, ClkE, Enabled[2], LenCtr_In, TriSample, TriNonZero);
 NoiseChan    Noi(clk, ce, reset, ADDR[1:0], DIN, ApuMW3, ClkL, ClkE, Enabled[3], LenCtr_In, NoiSample, NoiNonZero);
-DmcChan      Dmc(clk, ce, reset, odd_or_even, ADDR[2:0], DIN, ApuMW4, DmcSample, DmaReq, DmaAck, DmaAddr, DmaData, DmcIrq, IsDmcActive);
+generate
+  if (ENABLE_DMC) begin : dmc_enabled
+    DmcChan Dmc(clk, ce, reset, odd_or_even, ADDR[2:0], DIN, ApuMW4,
+                DmcSample, DmaReq, DmaAck, DmaAddr, DmaData, DmcIrq, IsDmcActive);
+  end else begin : dmc_trimmed
+    assign DmcSample = 7'd0;
+    assign DmaReq = 1'b0;
+    assign DmaAddr = 16'd0;
+    assign DmcIrq = 1'b0;
+    assign IsDmcActive = 1'b0;
+  end
+endgenerate
 
 // Reading this register clears the frame interrupt flag (but not the DMC interrupt flag).
 // If an interrupt flag was set at the same moment of the read, it will read back as 1 but it will not be cleared.

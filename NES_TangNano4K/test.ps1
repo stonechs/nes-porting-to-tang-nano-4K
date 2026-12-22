@@ -2,6 +2,7 @@ $ErrorActionPreference = 'Stop'
 $tests = @(
     'run_hdmi_ecp5_tb.ps1',
     'run_apu_rom_tb.ps1',
+    'run_apu_dmc_trim_tb.ps1',
     'run_simple2x_scaler_tb.ps1',
     'run_frame_reanchor_end_to_end_tb.ps1',
     'run_nes4k_virtual_controller_tb.ps1',

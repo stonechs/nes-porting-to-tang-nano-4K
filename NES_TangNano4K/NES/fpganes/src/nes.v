@@ -128,7 +128,7 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
             parameter [8:0] SPRITE_WINDOW_START_X = 9'd60,
             parameter SPRITE_WINDOW_ROW_ROTATE = 1,
             parameter [3:0] SPRITE_WINDOW_FIXED_ROW = 4'd8,
-            parameter SPRITE_FRAME_COUNT_PROBE = 0)(input clk, input reset, input ce,
+            parameter SPRITE_FRAME_COUNT_PROBE = 0, parameter ENABLE_DMC = 1)(input clk, input reset, input ce,
            input [31:0] mapper_flags,
            output [15:0] sample, // sample generated from APU
            output [5:0] color,  // pixel generated from PPU
@@ -415,7 +415,7 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
   wire apu_cs = addr >= 'h4000 && addr < 'h4018;
   wire [7:0] apu_dout;
   wire apu_irq;
-  APU apu(clk, apu_ce, reset,
+  APU #(.ENABLE_DMC(ENABLE_DMC)) apu(clk, apu_ce, reset,
           addr[4:0], dbus, apu_dout, 
           mw_int && apu_cs, mr_int && apu_cs,
           audio_channels,
