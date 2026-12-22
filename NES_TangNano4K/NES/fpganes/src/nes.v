@@ -128,7 +128,8 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
             parameter [8:0] SPRITE_WINDOW_START_X = 9'd60,
             parameter SPRITE_WINDOW_ROW_ROTATE = 1,
             parameter [3:0] SPRITE_WINDOW_FIXED_ROW = 4'd8,
-            parameter SPRITE_FRAME_COUNT_PROBE = 0, parameter ENABLE_DMC = 1)(input clk, input reset, input ce,
+            parameter SPRITE_FRAME_COUNT_PROBE = 0, parameter ENABLE_DMC = 1,
+            parameter ENABLE_UART = 1)(input clk, input reset, input ce,
            input [31:0] mapper_flags,
            output [15:0] sample, // sample generated from APU
            output [5:0] color,  // pixel generated from PPU
@@ -394,23 +395,27 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
   wire [7:0]  iodt, rxdt, sardt;
   wire sarcs;
   wire CPU_RESET = reset;
-  assign sarcs = addr[15: 4]==12'h402; // 4B xxx0(in.sts+in),xxx1(in.clr),xxx2(out.sts+out) 
+  assign sarcs = ENABLE_UART && addr[15: 4]==12'h402; // UART register window
   assign sardt = addr[1:0]==2'b00 ? {rxdten,rxdt[6:0]} : 
 				 addr[1:0]==2'b10 ? {txbusy,7'h00}     :
 				 8'h00;
   wire [7:0] txdt = cpu_dout;
   wire txbusy,rxen,rxbusy; 
   wire txen = sarcs && (addr[1:0]==2'b10) && mw_int;
-  always @(posedge clk) begin 
-	if(rxen) rxdten <= 1;
-    else if(sarcs && addr[1:0]==2'b01) rxdten <= 0;
-  end
-  rs232c_tx_rx uart(
+  reg rxdten;
+  generate if (ENABLE_UART) begin : gen_uart
+    always @(posedge clk) begin
+      if(rxen) rxdten <= 1;
+      else if(sarcs && addr[1:0]==2'b01) rxdten <= 0;
+    end
+    rs232c_tx_rx uart(
 	.RESETB(~CPU_RESET), .CLK(clk),
 	.TXD(txs),	.RXD(rxs),
 	.TX_DATA(txdt),	.TX_DATA_EN(txen),	.TX_BUSY(txbusy),
 	.RX_DATA(rxdt),	.RX_DATA_EN(rxen),	.RX_BUSY(rxbusy));
-  reg rxdten;
+  end else begin : gen_no_uart
+    assign txs = 1'b1;
+  end endgenerate
   // -- Audio Processing Unit  
   wire apu_cs = addr >= 'h4000 && addr < 'h4018;
   wire [7:0] apu_dout;

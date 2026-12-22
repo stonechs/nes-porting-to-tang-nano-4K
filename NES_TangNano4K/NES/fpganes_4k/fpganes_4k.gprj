@@ -37,7 +37,6 @@
         <File path="../fpganes/src/mmu.v" type="file.verilog" enable="1"/>
         <File path="../fpganes/src/nes.v" type="file.verilog" enable="1"/>
         <File path="../fpganes/src/ppu.v" type="file.verilog" enable="1"/>
-        <File path="../fpganes/src/rs232c_tx_rx.v" type="file.verilog" enable="1"/>
         <File path="../fpganes/src/ukp2nes.v" type="file.verilog" enable="1"/>
         <File path="../fpganes/src/ukprom.v" type="file.verilog" enable="1"/>
         <File path="../fpganes/src/vga.v" type="file.verilog" enable="1"/>

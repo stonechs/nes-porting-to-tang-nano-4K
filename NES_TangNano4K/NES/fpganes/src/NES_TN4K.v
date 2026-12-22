@@ -35,9 +35,6 @@ module NES_TN4K(
         inout wire [7:0] IO_hpram_dq,
         output wire [0:0] O_hpram_reset_n,
         output wire [0:0] O_hpram_cs_n,
-        // Debug.I/O
-        input 			UART_RXD,
-        output 			UART_TXD,
         input  [1:0]	BTN,
         output [5:0]	LED
         );
@@ -864,7 +861,7 @@ wire audio_strobe;
 NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
        .USE_CPU_PRG_WORD_CACHE(1), .BG_TILE_PROBE(0),
        .SPRITE_MAP_PROBE(0), .BG_TILE_ROW_PROBE(0), .SPRITE_WINDOW_PROBE(0),
-       .SPRITE_FRAME_COUNT_PROBE(0), .ENABLE_DMC(ENABLE_NES_DMC)) nes(clk_nes, reset_nes, run_nes,
+       .SPRITE_FRAME_COUNT_PROBE(0), .ENABLE_DMC(ENABLE_NES_DMC), .ENABLE_UART(0)) nes(clk_nes, reset_nes, run_nes,
           core_mapper_flags,
           sample, color,
           joypad_strobe, joypad_clock, {joypad_bits2[0], joypad_bits[0]},
@@ -882,7 +879,7 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
           prg_linaddr, prg_din, prg_read, prg_write,
           cpu_cycle_counter,
           dbgadr, dbgctr, dbg_source, dbg_rom_data, dbg_ram_write, dbg_readback,
-          UART_TXD, UART_RXD,
+          , 1'b1, // UART unused in the 4K build
           cart_cpu_ack, nes_hyper_req, nes_hyper_addr, nes_hyper_data, nes_hyper_we,
           sprite_pixel_count, ppu_render_enable, ppu_oam_write_count,
           ppu_selected_sprite_seen, dbg_core_read, ppu_sprite0_hit,

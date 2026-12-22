@@ -11,6 +11,7 @@ $tests = @(
     'run_chr_write_permission_tb.ps1',
     'run_nes4k_virtual_controller_tb.ps1',
     'run_nes4k_jtag_debug_trim_tb.ps1',
+    'run_uart_trim_tb.ps1',
     'run_ppu_nametable_falling_edge_tb.ps1',
     'run_ppu_ppudata_stress_tb.ps1',
     'run_chr_write_window_tb.ps1',
