@@ -6,8 +6,8 @@ module NES4KJtagRomBridge #(
 )(
  input wire clk, input wire reset,
  input wire wb_cyc, input wire wb_we, input wire [31:0] wb_addr, input wire [31:0] wb_wdata,
- output reg [31:0] wb_rdata, output reg wb_ack, output reg wb_error,
- output reg prg_req, output wire [21:0] prg_addr, output wire [31:0] prg_wdata, output wire prg_we,
+ output reg [31:0] wb_rdata, output wire wb_ack, output reg wb_error,
+ output wire prg_req, output wire [21:0] prg_addr, output wire [31:0] prg_wdata, output wire prg_we,
  input wire prg_ack_async, input wire [31:0] prg_rdata_async,
  output wire chr_we, output wire chr_re, output wire [12:0] chr_addr, output wire [31:0] chr_wdata,
  input wire [31:0] chr_rdata,
@@ -38,8 +38,11 @@ module NES4KJtagRomBridge #(
  localparam [31:0] ROM_MAGIC = 32'h4c53_454e;
  localparam [3:0] IDLE=0, PRG_START=1, PRG_WAIT_ACK=2, PRG_WAIT_LOW=3,
                   CHR_START=4, CHR_WAIT=5, META=7, WB_DONE=8,
-                  ACCESS_PROBE=9, RUNTIME_META=10;
+                  ACCESS_PROBE=9, RUNTIME_META=10, WB_REJECT=11;
  reg [3:0] state;
+ reg prg_ack_meta, prg_ack_sync;
+ assign prg_req = state == PRG_WAIT_ACK;
+ assign wb_ack = (state == PRG_WAIT_ACK && prg_ack_sync) || state == WB_DONE;
  // The USER1 master holds the address, direction and data until ACK.
  // Route the stable payload directly to PRG, CHR and metadata.
  assign prg_addr = {6'd0, wb_addr[15:2], 2'b00};
@@ -48,24 +51,51 @@ module NES4KJtagRomBridge #(
  assign chr_addr = {wb_addr[12:2], 2'b00};
  assign chr_wdata = prg_wdata;
  assign chr_we = state == CHR_START && wb_we;
- assign chr_re = state == CHR_START && !wb_we;
- reg prg_ack_meta, prg_ack_sync;
+ // Keep the loader's CHR read port selected through the master's ACK edge.
+ assign chr_re = !wb_we && (state == CHR_START || state == CHR_WAIT ||
+                 (state == WB_DONE && wb_cyc && wb_addr >= CHR_BASE && wb_addr < CHR_END));
+
+ // The master samples this one-hot mux with ACK. The USER1 loader retains
+ // the word until Capture-DR; the bridge needs no second 32-bit register.
+ wire sel_prg = wb_addr[31:16] == 16'd0;
+ wire sel_chr = wb_addr >= CHR_BASE && wb_addr < CHR_END;
+ wire sel_flags = wb_addr == META_FLAGS;
+ wire sel_valid = wb_addr == META_VALID && rom_valid;
+ wire sel_probe = (ENABLE_DIAGNOSTICS || ENABLE_ACCESS_PROBE) && wb_addr == META_ACCESS_PROBE;
+ wire sel_ticks = (ENABLE_DIAGNOSTICS || ENABLE_ACCESS_PROBE) && wb_addr == META_ACCESS_PROBE_TICKS;
+ wire [31:0] runtime_data;
+ generate if (ENABLE_DIAGNOSTICS) begin : gen_runtime_read
+   assign runtime_data =
+     ({32{wb_addr == META_RUNTIME_CPU}} & {diag_cpu_pc, diag_cpu_addr}) |
+     ({32{wb_addr == META_RUNTIME_PPU}} & {diag_scanline, diag_cycle, diag_ppumask,
+                                          diag_render_enable, diag_runtime_flags[3:0]}) |
+     ({32{wb_addr == META_RUNTIME_STATS}} & {1'b0, diag_cpu_commit, diag_sprite_pixel_count}) |
+     ({32{wb_addr == META_RUNTIME_FLAGS}} & {26'b0, diag_runtime_flags});
+ end else begin : gen_no_runtime_read
+   assign runtime_data = 32'd0;
+ end endgenerate
+ always @* wb_rdata = ({32{sel_prg}} & prg_rdata_async) |
+                     ({32{sel_chr}} & chr_rdata) |
+                     ({32{sel_flags}} & mapper_flags) |
+                     ({32{sel_valid}} & ROM_MAGIC) |
+                     ({32{sel_probe}} & {8'h00, probe_missed_opportunities, probe_first_ready_count, probe_sample_count}) |
+                     ({32{sel_ticks}} & {probe_ack_max_ticks, probe_ack_min_ticks, probe_ack_sum_ticks}) |
+                     runtime_data;
 
  always @(posedge clk) begin
    prg_ack_meta <= prg_ack_async;
    prg_ack_sync <= prg_ack_meta;
    if (reset) begin
      state <= IDLE;
-     prg_req <= 0;
-     wb_rdata <= 0; wb_ack <= 0; wb_error <= 0;
+     wb_error <= 0;
      mapper_flags <= 0; rom_valid <= 0; prg_ack_meta <= 0; prg_ack_sync <= 0;
    end else begin
      case (state)
        IDLE: begin
-         wb_ack <= 0; wb_error <= 0; prg_req <= 0;
+         wb_error <= 0;
          if (wb_cyc) begin
            if (wb_addr[1:0] != 0 || wb_addr[31:18] != 0) begin
-             wb_error <= 1; state <= WB_DONE;
+             wb_error <= 1; state <= WB_REJECT;
            end else if (wb_addr < 32'h0001_0000) begin
              state <= PRG_START;
            end else if (wb_addr >= CHR_BASE && wb_addr < CHR_END) begin
@@ -82,74 +112,54 @@ module NES4KJtagRomBridge #(
                         wb_addr == META_RUNTIME_FLAGS)) begin
              state <= RUNTIME_META;
            end else begin
-             wb_error <= 1; state <= WB_DONE;
+             wb_error <= 1; state <= WB_REJECT;
            end
          end
        end
        PRG_START: begin
-         prg_req <= 1;
          state <= PRG_WAIT_ACK;
        end
        PRG_WAIT_ACK: begin
-         if (prg_ack_sync) begin
-           if (!wb_we) wb_rdata <= prg_rdata_async;
-           prg_req <= 0;
+         // Keep the HyperRAM response owned until the master samples ACK.
+         if (wb_ack && !wb_cyc) begin
            state <= PRG_WAIT_LOW;
          end
        end
        PRG_WAIT_LOW: begin
-         if (!prg_ack_sync) begin
-           wb_ack <= 1; state <= WB_DONE;
-         end
+         if (!prg_ack_sync) state <= IDLE;
        end
        // CHR RAM samples the word on the falling PPU edge.
        CHR_START: state <= CHR_WAIT;
        CHR_WAIT: begin
-         if (!wb_we) wb_rdata <= chr_rdata;
-         wb_ack <= 1; state <= WB_DONE;
+         state <= WB_DONE;
        end
        META: begin
          if (wb_addr[2] == 1'b0) begin
            if (wb_we) mapper_flags <= prg_wdata;
-           else wb_rdata <= mapper_flags;
          end else begin
            if (wb_we) rom_valid <= (prg_wdata == ROM_MAGIC);
-           else wb_rdata <= rom_valid ? ROM_MAGIC : 32'd0;
          end
-         wb_ack <= 1; state <= WB_DONE;
+         state <= WB_DONE;
        end
        ACCESS_PROBE: begin
          if (wb_we) begin
            wb_error <= 1;
-         end else begin
-           if (wb_addr[2] == 1'b0)
-             wb_rdata <= {8'h00, probe_missed_opportunities,
-                          probe_first_ready_count, probe_sample_count};
-           else
-             wb_rdata <= {probe_ack_max_ticks, probe_ack_min_ticks,
-                          probe_ack_sum_ticks};
          end
-         wb_ack <= 1; state <= WB_DONE;
+         state <= WB_DONE;
        end
        RUNTIME_META: begin
          if (wb_we) begin
            wb_error <= 1;
-         end else if (wb_addr[3:2] == 2'b00) begin
-           wb_rdata <= {diag_cpu_pc, diag_cpu_addr};
-         end else if (wb_addr[3:2] == 2'b01) begin
-           wb_rdata <= {diag_scanline, diag_cycle, diag_ppumask,
-                        diag_render_enable, diag_runtime_flags[3:0]};
-         end else if (wb_addr[3:2] == 2'b10) begin
-           wb_rdata <= {1'b0, diag_cpu_commit, diag_sprite_pixel_count};
-         end else begin
-           wb_rdata <= {26'b0, diag_runtime_flags};
          end
-         wb_ack <= 1; state <= WB_DONE;
+         state <= WB_DONE;
        end
        WB_DONE: begin
-         if (!wb_cyc) begin wb_ack <= 0; wb_error <= 0; state <= IDLE; end
+         if (!wb_cyc) begin wb_error <= 0; state <= IDLE; end
        end
-       default: begin wb_error <= 1; state <= WB_DONE; end
+       WB_REJECT: begin
+         if (!wb_cyc) begin wb_error <= 0; state <= IDLE; end
+       end
+       default: begin wb_error <= 1; state <= WB_REJECT; end
      endcase
    end
  end
