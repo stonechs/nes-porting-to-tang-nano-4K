@@ -9,8 +9,6 @@
 `define NES_4K_HDMI_OUTPUT
 // Trim DMC sampling, DMA and IRQ from the 4K release.
 `define NES_4K_NO_DMC
-// Black-screen diagnosis: remove the APU core.
-`define NES_4K_NO_APU
 `define NES_4K_JTAG_ROM
 // Leave NES_4K_ENABLE_DIAGNOSTICS undefined in release builds. Define it in
 // the compiler options to restore USER1 timing/stat snapshots and overlays.
@@ -758,7 +756,8 @@ wire audio_strobe;
   wire [15:0] cpu_addr, cpu_pc;
 
 `ifdef NES_4K_TRIM
-  wire [31:0] core_mapper_flags = {mapper_flags[31:8], 8'h00}; // Mapper 0 only.
+  // USER1 supports NROM with 16/32 KiB PRG and 0/8 KiB CHR.
+  wire [31:0] core_mapper_flags = {mapper_flags[31:14], 5'b0, mapper_flags[8], 8'h00};
 `else
   wire [31:0] core_mapper_flags = mapper_flags;
 `endif
