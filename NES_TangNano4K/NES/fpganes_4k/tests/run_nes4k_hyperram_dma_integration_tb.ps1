@@ -1,7 +1,8 @@
 param(
     [switch]$BoardCpuDmaRom,
     [switch]$V1095RequestTiming,
-    [switch]$EnableDiagnostics
+    [switch]$EnableDiagnostics,
+    [switch]$NoApu
 )
 
 $ErrorActionPreference = 'Stop'
@@ -24,6 +25,7 @@ $buildName = if ($EnableDiagnostics) { 'nes4k_hyperram_dma_integration_debug' } 
 $buildDir = Join-Path $projectRoot ("impl\sim\" + $buildName + "_" + (Get-Date -Format yyyyMMdd_HHmmss_fff))
 New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
 $verilatorOptions = @()
+if ($NoApu) { $verilatorOptions += "-GENABLE_APU=0" }
 if ($EnableDiagnostics) { $verilatorOptions += '-DNES_4K_ENABLE_DIAGNOSTICS' }
 $nesSource = Join-Path $repoRoot 'NES\fpganes\src\nes.v'
 if ($V1095RequestTiming) {

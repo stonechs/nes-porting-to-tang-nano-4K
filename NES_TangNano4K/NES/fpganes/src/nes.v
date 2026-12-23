@@ -435,6 +435,13 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
   end else begin : gen_no_apu
     assign apu_dout = 8'h00, sample = 16'h0000;
     assign apu_dma_request = 1'b0, apu_dma_addr = 16'h0000, apu_irq = 1'b0;
+    // OAM DMA still requires the APU's CPU-cycle parity when audio is absent.
+    reg dma_cycle_parity = 1'b0;
+    always @(posedge clk) begin
+      if (reset) dma_cycle_parity <= 1'b0;
+      else if (apu_ce) dma_cycle_parity <= ~dma_cycle_parity;
+    end
+    assign odd_or_even = dma_cycle_parity;
   end endgenerate
 
   // Joypads are mapped into the APU's range.

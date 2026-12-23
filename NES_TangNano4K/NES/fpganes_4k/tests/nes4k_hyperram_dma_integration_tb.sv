@@ -2,7 +2,8 @@
 
 module nes4k_hyperram_dma_integration_tb #(
   parameter bit USE_BOARD_CPU_DMA_ROM = 1'b0,
-  parameter bit EXPECT_EARLY_REQ = 1'b1
+  parameter bit EXPECT_EARLY_REQ = 1'b1,
+  parameter bit ENABLE_APU = 1'b1
 );
   logic ref_clk=0, memory_clk=0;
   always #18.518519 ref_clk=~ref_clk;
@@ -157,7 +158,7 @@ module nes4k_hyperram_dma_integration_tb #(
   end
 
   NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
-        .USE_CPU_PRG_WORD_CACHE(1), .USE_MAPPER0_ONLY(1)) dut(
+        .USE_CPU_PRG_WORD_CACHE(1), .ENABLE_APU(ENABLE_APU)) dut(
     .clk(ppu_clk), .reset(reset_nes), .ce(run_nes), .ppu_frame_start(1'b0),
     .mapper_flags(32'h00008100), .sample(sample), .color(color),
     .joypad_strobe(joypad_strobe), .joypad_clock(joypad_clock),
