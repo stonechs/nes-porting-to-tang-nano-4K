@@ -234,40 +234,43 @@ reg show_nes = 0;
       hdmi_audio_div <= hdmi_audio_div + 1'b1;
     end
   end
-  wire [15:0] audio_sample_word [1:0] = '{16'd0, 16'd0};
+  wire [15:0] audio_sample_word_0 = 16'd0;
+  wire [15:0] audio_sample_word_1 = 16'd0;
 `else
   wire clk_audio = clk_pixel;
-  wire [15:0] audio_sample_word [1:0] = '{16'd0, 16'd0};
+  wire [15:0] audio_sample_word_0 = 16'd0;
+  wire [15:0] audio_sample_word_1 = 16'd0;
 `endif
 `else
-  logic clk_audio;		// 48.78KHz = 24.975/512; audio timing not retuned here.
-  logic [8:0] audio_clk_div;
-  always_comb clk_audio = audio_clk_div[8];
-  always_ff @(posedge clk_pixel) begin
+  wire clk_audio;		// 48.78KHz = 24.975/512; audio timing not retuned here.
+  reg [8:0] audio_clk_div;
+  assign clk_audio = audio_clk_div[8];
+  always @(posedge clk_pixel) begin
     if (reset) audio_clk_div <= 0;
     else       audio_clk_div <= audio_clk_div + 1;
   end
 
-  logic [15:0] audio_sample_word [1:0] = '{16'd0, 16'd0};
-  logic [12:0] tinterval;
+  reg [15:0] audio_sample_word_0 = 16'd0;
+  reg [15:0] audio_sample_word_1 = 16'd0;
+  reg [12:0] tinterval;
   wire sound_on = (BTN[0] && tinterval[11]) || (~BTN[0] && tinterval[10]);
   always @(posedge clk_audio) begin
     tinterval <= tinterval + 1;
-    audio_sample_word[0] <= sound_signal;
-    audio_sample_word[1] <= sound_signal;
+    audio_sample_word_0 <= sound_signal;
+    audio_sample_word_1 <= sound_signal;
   end
 `endif
 
-logic [23:0] rgb = 24'd0;
-logic [9:0] cx, cy, screen_start_x, screen_start_y, frame_width, frame_height, screen_width, screen_height;
+reg [23:0] rgb = 24'd0;
+wire [9:0] cx, cy, screen_start_x, screen_start_y, frame_width, frame_height, screen_width, screen_height;
 `ifdef NES_4K_NO_AUDIO
 `ifdef NES_4K_HDMI_OUTPUT
-localparam bit HDMI_DVI_ONLY = 1'b0;
+localparam HDMI_DVI_ONLY = 1'b0;
 `else
-localparam bit HDMI_DVI_ONLY = 1'b1;
+localparam HDMI_DVI_ONLY = 1'b1;
 `endif
 `else
-localparam bit HDMI_DVI_ONLY = 1'b0;
+localparam HDMI_DVI_ONLY = 1'b0;
 `endif
 always @(posedge clk_pixel)
   rgb <= {cx == 0 ? ~8'd0 : 8'd0, cy == 0 ? ~8'd0 : 8'd0, cx == screen_width - 1'd1 || cy == screen_width - 1'd1 ? ~8'd0 : 8'd0};
@@ -698,11 +701,19 @@ wire audio_strobe;
   // NES Palette -> RGB332 conversion
   //reg [14:0] pallut[0:63];
   //initial $readmemh("nes_palette.txt", pallut);
-  reg [0:63][14:0] pallut = {
+  localparam [959:0] PALLUT = {
 	15'h3def,15'h7c00,15'h5c00,15'h5ca8,15'h4012,15'h1015,15'h0055,15'h0051,15'h00ca,15'h01e0,15'h01a0,15'h0160,15'h2d00,15'h0000,15'h0000,15'h0000,
 	15'h5ef7,15'h7de0,15'h7d60,15'h7d0d,15'h641b,15'h2c1c,15'h00ff,15'h097c,15'h01f5,15'h02e0,15'h02a0,15'h22a0,15'h4620,15'h0000,15'h0000,15'h0000,
 	15'h7fff,15'h7ee7,15'h7e2d,15'h7df3,15'h7dff,15'h4d7f,15'h2dff,15'h229f,15'h02ff,15'h0ff7,15'h2b6b,15'h4feb,15'h6fa0,15'h3def,15'h0000,15'h0000,
 	15'h7fff,15'h7f94,15'h7ef7,15'h7efb,15'h7eff,15'h629f,15'h5b5e,15'h579f,15'h3f7f,15'h3ffb,15'h5ff7,15'h6ff7,15'h7fe0,15'h7f7f,15'h0000,15'h0000};
+
+  wire [14:0] pallut [0:63];
+  genvar palette_index;
+  generate
+    for (palette_index = 0; palette_index < 64; palette_index = palette_index + 1) begin : palette_words
+      assign pallut[palette_index] = PALLUT[(63 - palette_index) * 15 +: 15];
+    end
+  endgenerate
 
   // LED Display
   reg [31:0] led_value;
@@ -1141,187 +1152,4 @@ sd_controller	sd1 (
       .joypad_clock(joypad_clock), .controller1_buttons(controller1_live_buttons),
       .joypad_bits(joypad_bits), .joypad_bits2(joypad_bits2),
       .last_joypad_clock(last_joypad_clock));
-endmodule
-
-
-
-//`include "encoder_serializer.v"
-
-//RGB888
-// 640x480 at 60 Hz, 800x525 including blanking.
-//Timings defined by CEA-861, handy calculator: https://tomverbeure.github.io/video_timings_calculator
-
-module hdmi_tx #(
-//tweak parameters to get custom resolutions, get parameters from the calculator linked above
-				horizontalResolution = 640,
-				verticalResolution = 480,
-
-				horizontalFrontPorch = 16,
-				horizontalSyncPulse = 96,
-				horizontalBackPorch = 48,
-
-				verticalFrontPorch = 10,
-				verticalSyncPulse = 2,
-				verticalBackPorch = 33
-				)(
-                   input pixelClock,
-                   input serialClock, //5x pixel clock
-                   output wire inActiveDisplay,
-				   output wire hSync,
-				   output wire vSync,
-
-                   input [7:0] redByte,
-                   input [7:0] greenByte,
-                   input [7:0] blueByte,
-
-
-
-				//one bit extra because of signed coordinates
-                   output reg signed[$clog2(horizontalResolution):0] hPosCounter, //default is 11-bit wide
-                   output reg signed[$clog2(verticalResolution):0] vPosCounter, //default is 10-bit wide
-
-                   output tmds_clk_p,
-                   output tmds_clk_n,
-//Three transition-minimized (8b10b) differential signaling data channels, 2x the serialClock (10x the pixelClock)
-                   output [2:0] tmds_data_p,
-                   output [2:0] tmds_data_n
-              );
-    // horizontal timings
-    localparam signed H_START  = 0 - horizontalFrontPorch - horizontalSyncPulse - horizontalBackPorch; // horizontal start
-    localparam signed HSYNC_START = H_START + horizontalFrontPorch;    // sync start
-    localparam signed HSYNC_END = HSYNC_START + horizontalSyncPulse;  // sync end
-    localparam signed HACTIVE_START = 0;                           // active start
-    localparam signed HACTIVE_END = horizontalResolution - 1;      // active end
-
-    // vertical timings
-    localparam signed V_START  = 0 - verticalFrontPorch - verticalSyncPulse - verticalBackPorch; // vertical start
-    localparam signed VSYNC_START = V_START + verticalFrontPorch;     // sync start
-    localparam signed VSYNC_END = VSYNC_START + verticalSyncPulse;  // sync end
-    localparam signed VACTIVE_START = 0;                           // active start
-    localparam signed VACTIVE_END = verticalResolution - 1;      // active end
-    assign inActiveDisplay = (hPosCounter >= HACTIVE_START && hPosCounter <= HACTIVE_END)
-						&& (vPosCounter >= VACTIVE_START && vPosCounter <= VACTIVE_END);
-
-
-    // VGA/DVI 640x480 uses negative horizontal and vertical sync.
-    assign hSync = !((hPosCounter >= HSYNC_START) && (hPosCounter < HSYNC_END));
-    assign vSync = !((vPosCounter >= VSYNC_START) && (vPosCounter < VSYNC_END));
-    //assign hSync = (hPosCounter >= (720 + 16)) && (hPosCounter <= (858 - 60));
-    //assign vSync = (vPosCounter >= (480 + 9)) && (vPosCounter <= (525 - 30));
-
-
-    //Control bus "CTL" as defined in the DVI/HDMI spec {CTL3, CTL2, CTL1, CTL0}
-    reg[3:0] CTL;
-
-    wire [2:0] tmds_buff;
-
-    synchronous_encoder_serializer blue_tmds(
-        .tmdsChannelNumber(2'd0),
-        .pixelComponent(blueByte),
-        .controlBus({vSync, hSync}),
-        .DE(inActiveDisplay),
-        .pixelClock(pixelClock),
-        .encoderSerialClock(serialClock),
-        .tmdsSerialOut(tmds_buff[0])
-    );
-
-    synchronous_encoder_serializer green_tmds(
-        .tmdsChannelNumber(2'd1),
-        .pixelComponent(greenByte),
-        .controlBus(CTL[1:0]),
-        .DE(inActiveDisplay),
-        .pixelClock(pixelClock),
-        .encoderSerialClock(serialClock),
-        .tmdsSerialOut(tmds_buff[1])
-    );
-
-    synchronous_encoder_serializer red_tmds(
-        .tmdsChannelNumber(2'd2),
-        .pixelComponent(redByte),
-        .controlBus(CTL[3:2]),
-        .DE(inActiveDisplay),
-        .pixelClock(pixelClock),
-        .encoderSerialClock(serialClock),
-        .tmdsSerialOut(tmds_buff[2])
-    );
-
-	//rederive pixel clock from serial clock by recreating the waveform
-	//this helps resynchronize the tmds data stream and tmds clock channel
-	wire pClock;
-	OSER10 pclock_serializer(
-        .Q(pClock),
-        .D0(1'b1),
-        .D1(1'b1),
-        .D2(1'b1),
-        .D3(1'b1),
-        .D4(1'b1),
-        .D5(1'b0),
-        .D6(1'b0),
-        .D7(1'b0),
-        .D8(1'b0),
-        .D9(1'b0),
-        .PCLK(pixelClock),
-        .FCLK(serialClock)
-    );
-    defparam pclock_serializer.GSREN = "false";
-    defparam pclock_serializer.LSREN = "false";
-
-
-    TLVDS_OBUF clockLVDS(
-        .I(pClock),
-        .O(tmds_clk_p),
-        .OB(tmds_clk_n)
-    );
-
-    genvar channelNum;
-    generate
-        for(channelNum = 0; channelNum <= 2; channelNum = channelNum + 1)
-        begin: tlvds_buffer_gen
-            TLVDS_OBUF tlvds_inst (
-                .I(tmds_buff[channelNum]),
-                .O(tmds_data_p[channelNum]),
-                .OB(tmds_data_n[channelNum])
-            );
-        end
-    endgenerate
-
-    initial begin
-        CTL <= 4'b0;
-        hPosCounter <= H_START;
-        vPosCounter <= V_START;
-    end
-
-    always@(posedge pixelClock) begin
-        if (hPosCounter == HACTIVE_END) begin
-            hPosCounter <= H_START;
-            vPosCounter <= (vPosCounter == VACTIVE_END) ? V_START : vPosCounter + 1;
-        end else begin
-            hPosCounter <= hPosCounter + 1;
-        end
-    end
-endmodule
-module synchronous_encoder_serializer(input [1:0] tmdsChannelNumber,
- input [7:0] pixelComponent, input [1:0] controlBus, input DE,
- input pixelClock, input encoderSerialClock, output tmdsSerialOut);
-wire [9:0] encoded;
-tmds_channel encoder(.clk_pixel(pixelClock), .video_data(pixelComponent),
- .data_island_data(4'd0), .control_data(controlBus), .mode(DE ? 3'd1 : 3'd0), .tmds(encoded));
-OSER10 serializer(.Q(tmdsSerialOut), .D0(encoded[0]), .D1(encoded[1]),
- .D2(encoded[2]), .D3(encoded[3]), .D4(encoded[4]), .D5(encoded[5]),
- .D6(encoded[6]), .D7(encoded[7]), .D8(encoded[8]), .D9(encoded[9]),
- .PCLK(pixelClock), .FCLK(encoderSerialClock));
-defparam serializer.GSREN = "false";
-defparam serializer.LSREN = "false";
-endmodule
-module num_of_ones(input wire[7:0] onesFrom,
-                   output wire[3:0] result);
-    wire [3:0] nibbleSum1;
-    wire [3:0] nibbleSum2;
-
-    assign nibbleSum1 = onesFrom[3] + onesFrom[2] +
-                         onesFrom[1] + onesFrom[0];
-    assign nibbleSum2 = onesFrom[7] + onesFrom[6] +
-                         onesFrom[5] + onesFrom[4];
-
-    assign result = nibbleSum1 + nibbleSum2;
 endmodule

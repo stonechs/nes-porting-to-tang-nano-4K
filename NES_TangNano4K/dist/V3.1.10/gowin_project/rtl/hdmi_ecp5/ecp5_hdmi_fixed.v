@@ -122,7 +122,7 @@ module hdmi #(
     wire packet_enable;
     reg data_island_guard;
     reg data_island_preamble;
-    reg data_island_period;
+    wire data_island_period;
 
     wire [8:0] pkt_bits;
     wire video_field_end;
@@ -139,6 +139,8 @@ module hdmi #(
 
     generate
         if (!DVI_OUTPUT) begin : hdmi_aux
+            reg data_island_period_reg;
+            assign data_island_period = data_island_period_reg;
             always @(posedge clk_pixel) begin
                 if (reset) begin
                     video_guard <= 1'b1;
@@ -164,7 +166,7 @@ module hdmi #(
                 if (reset) begin
                     data_island_guard <= 1'b0;
                     data_island_preamble <= 1'b0;
-                    data_island_period <= 1'b0;
+                    data_island_period_reg <= 1'b0;
                 end else begin
                     data_island_guard <= (num_packets_alongside > 0) && (
                         ((cx >= SCREEN_W + 12'd12) && (cx < SCREEN_W + 12'd14)) ||
@@ -173,7 +175,7 @@ module hdmi #(
                     );
                     data_island_preamble <= (num_packets_alongside > 0) &&
                         (cx >= SCREEN_W + 12'd4) && (cx < SCREEN_W + 12'd12);
-                    data_island_period <= data_island_period_instantaneous;
+                    data_island_period_reg <= data_island_period_instantaneous;
                 end
             end
 
