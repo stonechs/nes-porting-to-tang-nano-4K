@@ -15,10 +15,9 @@ module nes4k_virtual_controller_tb;
   wire [7:0] status;
   reg joypad_strobe = 0;
   reg [1:0] joypad_clock = 0;
-  reg [7:0] board_buttons = 0;
   wire [7:0] joypad_bits, joypad_bits2;
   wire [1:0] last_joypad_clock;
-  wire [7:0] live_buttons = board_buttons | pad_state;
+  wire [7:0] live_buttons = pad_state;
 
   always #5 clk = ~clk;
 
@@ -90,9 +89,8 @@ module nes4k_virtual_controller_tb;
     end
   endtask
 
-  task automatic latch_buttons(input [7:0] board, input [7:0] expected);
+  task automatic latch_buttons(input [7:0] expected);
     begin
-      board_buttons = board;
       @(negedge clk);
       joypad_strobe = 1'b1;
       @(negedge clk);
@@ -133,16 +131,16 @@ module nes4k_virtual_controller_tb;
       $fatal(1, "pad register did not reset to all released");
 
     send_pad_command(8'h90); // Up + Right
-    latch_buttons(8'h01, 8'h91); // Add board BTN A.
+    latch_buttons(8'h90);
     send_pad_command(8'h6C); // Change the live keys during a latched read.
-    if (joypad_bits !== 8'h91)
+    if (joypad_bits !== 8'h90)
       $fatal(1, "live JTAG update changed the active joypad snapshot");
     for (index = 0; index < 8; index = index + 1)
-      read_and_shift_bit(index, 8'h91);
+      read_and_shift_bit(index, 8'h90);
     if (joypad_bits !== 8'h00)
       $fatal(1, "serial port did not shift zero after the eighth button");
 
-    latch_buttons(8'h00, 8'h6C);
+    latch_buttons(8'h6C);
     for (index = 0; index < 8; index = index + 1)
       read_and_shift_bit(index, 8'h6C);
 

@@ -24,7 +24,6 @@ $args = @(
     '--top-module', 'chr_ppu_domain_tb', '--Mdir', $buildDir, $tb, $rtl,
     (Join-Path $repoRoot 'NES\fpganes\src\NES4KJtagRomBridge.v'),
     (Join-Path $repoRoot 'NES\fpganes\src\NES4KJoypadPort.v'),
-    (Join-Path $repoRoot 'NES\fpganes\src\NES4KPhysicalButtons.v'),
     (Join-Path $repoRoot 'NES\fpganes\src\jtag_loader\jtag_user1_word_loader_sync_ip.v'),
     (Join-Path $repoRoot 'NES\fpganes\src\jtag_loader\jtag_user1_word_loader_ram.v'),
     (Join-Path $PSScriptRoot 'gowin_sp_2k_test_model.v'),

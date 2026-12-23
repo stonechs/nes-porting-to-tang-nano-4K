@@ -14,7 +14,8 @@ if (-not $vsPath) { throw 'Visual Studio C++ Build Tools installation not found.
 $vsDevCmd = Join-Path $vsPath 'Common7\Tools\VsDevCmd.bat'
 if (-not (Test-Path $vsDevCmd)) { throw "VsDevCmd.bat not found: $vsDevCmd" }
 
-$buildDir = Join-Path $projectRoot 'impl\sim\ppu_sprite0_reanchor'
+$runId = Get-Date -Format 'yyyyMMdd_HHmmss_fff'
+$buildDir = Join-Path $projectRoot ("impl\sim\ppu_sprite0_reanchor_" + $runId)
 New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
 $env:VERILATOR_ROOT = $verilatorRoot
 $rtl = @(

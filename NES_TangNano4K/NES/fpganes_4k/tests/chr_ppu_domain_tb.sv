@@ -78,34 +78,10 @@ module chr_ppu_domain_tb;
     .dbg_ppu_frame_start(1'b0), .dbg_oam_dma_start(1'b0),
     .dbg_oam_dma_page(8'd0));
 
-  reg [1:0] physical=2'b11;
-  reg physical_strobe=0;
-  wire [7:0] physical_events;
-  NES4KPhysicalButtons #(.TICK_CYCLES(4)) physical_buttons(
-    .clk(ppu_clk), .reset(rst), .button_sync(physical),
-    .joypad_strobe(physical_strobe), .button_event_bits(physical_events));
-  task check_physical;
-    begin
-      @(negedge ppu_clk); physical=2'b10;
-      repeat(3) @(negedge ppu_clk);
-      physical=2'b11;
-      repeat(2) @(negedge ppu_clk);
-      if(physical_events!==8'h01) $fatal(1,"short button %h",physical_events);
-      physical_strobe=1; @(negedge ppu_clk);
-      physical_strobe=0; repeat(2) @(negedge ppu_clk);
-      if(physical_events!==0) $fatal(1,"button clear %h",physical_events);
-      physical=2'b01;
-      repeat(405) @(negedge ppu_clk);
-      if(physical_events!==8'h08) $fatal(1,"long button %h",physical_events);
-      physical=2'b11; repeat(3) @(negedge ppu_clk);
-      if(physical_events!==8'h08) $fatal(1,"long release %h",physical_events);
-    end
-  endtask
-
   reg joy_strobe=0;
   reg [1:0] joy_clock=0;
   wire [7:0] joy_bits;
-  wire [7:0] buttons=8'h95 | pad;
+  wire [7:0] buttons=pad;
   NES4KJoypadPort joy(.clk(ppu_clk), .reset(rst), .joypad_strobe(joy_strobe),
     .joypad_clock(joy_clock), .controller1_buttons(buttons),
     .joypad_bits(joy_bits), .joypad_bits2(), .last_joypad_clock());
@@ -177,7 +153,6 @@ module chr_ppu_domain_tb;
     @(negedge ppu_clk); #1;
     if(cpu_q!==8'h6d) $fatal(1,"CPU RAM read %h",cpu_q);
     check_joy();
-    check_physical();
     $display("PASS: USER1 1 MHz, flags, CHR, PRG handshake, ROM valid and PPU CHR");
     $finish;
   end

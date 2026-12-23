@@ -10,8 +10,6 @@
 // Trim DMC sampling, DMA and IRQ from the 4K release.
 `define NES_4K_NO_DMC
 `define NES_4K_JTAG_ROM
-// Use the two board buttons as short/long NES controller presses.
-`define NES_4K_MANUAL_BUTTONS
 // Leave NES_4K_ENABLE_DIAGNOSTICS undefined in release builds. Define it in
 // the compiler options to restore USER1 timing/stat snapshots and overlays.
 // HDMI-a includes audio packets and InfoFrames.
@@ -35,7 +33,6 @@ module NES_TN4K(
         inout wire [7:0] IO_hpram_dq,
         output wire [0:0] O_hpram_reset_n,
         output wire [0:0] O_hpram_cs_n,
-        input  [1:0]	BTN,
         output [5:0]	LED
         );
 
@@ -48,8 +45,7 @@ module NES_TN4K(
 `endif
 
   // LED[0] is a board-visible heartbeat from the DVI pixel-clock domain; other LEDs stay inactive.
-  // The two physical buttons are gameplay controls. Keep only PLL loss as a
-  // system reset source; BTN[1] is no longer wired to reset the board.
+  // PLL lock is the system reset source.
   wire breset = ~pll_lock;
   wire reset  =  breset || ~ps_calib;
   wire [15:0] SW = 16'b1111111111111111;
@@ -61,8 +57,6 @@ module NES_TN4K(
   wire ps_calib, clk_mctr, load_ready;
 
   wire clk       = clk_system;	// 37.5 MHz LiteX user clock for BSRAM and control.
-  reg [1:0] button_meta = 2'b11;
-  reg [1:0] button_sync = 2'b11;
   wire clk_pixel = clk_25; // 640x480 DVI, 25.2 MHz.
   wire clk_dram  = clk_hyperram_phy; // 75 MHz LiteX PHY clock
   wire clk_system, clk_25, clk_126, clk_hyperram_phy; // TMDS: 126 MHz / 5.
@@ -177,10 +171,6 @@ module NES_TN4K(
   end
   assign clk_system = core_divider[1];
   wire clk_nes, reset_nes, run_nes;
-  always @(posedge clk_nes) begin
-    button_meta <= BTN;
-    button_sync <= button_meta;
-  end
   // Assert immediately on loss of PLL lock. Release after two running
   // PPU edges so the synchronous USER1 and ROM bridge resets are observed.
   reg [1:0] jtag_reset_pipe = 2'b11;
@@ -250,7 +240,6 @@ reg show_nes = 0;
 
   logic [15:0] audio_sample_word [1:0] = '{16'd0, 16'd0};
   logic [12:0] tinterval;
-  wire sound_on = (BTN[0] && tinterval[11]) || (~BTN[0] && tinterval[10]);
   always @(posedge clk_audio) begin
     tinterval <= tinterval + 1;
     audio_sample_word[0] <= sound_signal;
@@ -323,17 +312,6 @@ wire [14:0] runtime_cpu_commit_snapshot = 15'h0000;
 wire [15:0] runtime_sprite_pixel_count_snapshot = 16'h0000;
 `endif
 reg [15:0] ram0f_trace_snapshot = 16'h0000;
-reg diag_start_sent = 0;
-reg diag_select_sent = 0;
-reg [5:0] diag_start_delay = 0;
-reg diag_button_probe_active = 0;
-reg [1:0] diag_button_probe_kind = 0;
-reg [2:0] diag_button_read_index = 0;
-reg [7:0] diag_button_read_capture = 0;
-reg diag_select_press_pending = 0;
-reg diag_start_press_pending = 0;
-reg diag_select_read_seen = 0, diag_start_read_seen = 0;
-reg diag_select_read_shifted = 0, diag_start_read_shifted = 0;
 `ifdef NES_4K_ENABLE_DIAGNOSTICS
 reg [31:0] debug_bus_snapshot = 32'h0000_0000;
 reg [31:0] debug_source_snapshot = 32'h0000_0000;
@@ -576,7 +554,7 @@ wire marker_window = 1'b0;
 wire [3:0] diag_row = sample_y[5:1];
 wire [15:0] diag_row_data = diag_row == 0 ? {sprite0_hit_snapshot, target_sprite_snapshot,
                             render_enable_snapshot, show_nes, reset_nes, load_ready,
-                            ps_calib, jtag_rom_valid, run_nes, diag_start_sent, 5'b0} :
+                            ps_calib, jtag_rom_valid, run_nes, 1'b0, 5'b0} :
                             diag_row == 1 ? {1'b0, debug_readback_snapshot[22],
                                              debug_readback_snapshot[13:8],
                                              debug_readback_snapshot[7:0]} :
@@ -753,101 +731,6 @@ wire audio_strobe;
   wire [7:0] chr_dout;
   wire [7:0] joypad_bits, joypad_bits2;
   wire [1:0] last_joypad_clock;
-  wire [7:0] button_event_bits;
-  NES4KPhysicalButtons physical_buttons(
-    .clk(clk_nes), .reset(reset), .button_sync(button_sync),
-    .joypad_strobe(joypad_strobe), .button_event_bits(button_event_bits)
-  );
-
-  // Diagnostic-only delayed SELECT then START presses: let the menu process
-  // its player-count selection before starting the game.
-  wire [31:0] dbgadr;
-  wire [1:0] dbgctr;
-  wire [31:0] dbg_source;
-  wire [31:0] dbg_rom_data;
-  wire [31:0] dbg_ram_write;
-  wire [31:0] dbg_readback;
-  wire [41:0] dbg_cpu_oam_y_trace;
-  wire [41:0] dbg_cpu_oam_dma_y_trace;
-  assign dbg_cpu_oam_y_trace = 42'b0;
-  assign dbg_cpu_oam_dma_y_trace = 42'b0;
-  wire dbg_oam_dma_start;
-  wire [7:0] dbg_oam_dma_page;
-  wire [14:0] dbg_cpu_commit_count;
-  wire dbg_ppu_frame_start = run_nes && (scanline == 9'd0) && (cycle == 9'd0);
-  wire [31:0] dbg_core_read;
-  wire [1:0] cpu_cycle_counter; ////
-  wire [21:0] chr_linaddr;
-  wire [7:0]  prg_din;
-  wire [15:0] cpu_addr;
-  wire [15:0] cpu_pc;
-
-  always @(posedge clk) begin
-    if (reset) begin
-      diag_start_sent <= 0;
-      diag_select_sent <= 0;
-      diag_start_delay <= 0;
-      diag_button_probe_active <= 0;
-      diag_button_probe_kind <= 0;
-      diag_button_read_index <= 0;
-      diag_button_read_capture <= 0;
-      diag_select_press_pending <= 0;
-      diag_start_press_pending <= 0;
-      diag_select_read_seen <= 0;
-      diag_start_read_seen <= 0;
-      diag_select_read_shifted <= 0;
-      diag_start_read_shifted <= 0;
-    end else begin
-      if (joypad_strobe) begin
-`ifndef NES_4K_MANUAL_BUTTONS
-        if (!diag_select_sent && show_nes && diag_start_delay == 6'd59) begin
-          diag_select_press_pending <= 1;
-          diag_button_probe_active <= 1;
-          diag_button_probe_kind <= 1;
-          diag_button_read_index <= 0;
-          diag_button_read_capture <= 0;
-        end else if (diag_select_sent && !diag_start_sent && show_nes &&
-                     diag_start_delay == 6'd59) begin
-          diag_start_press_pending <= 1;
-          diag_button_probe_active <= 1;
-          diag_button_probe_kind <= 2;
-          diag_button_read_index <= 0;
-          diag_button_read_capture <= 0;
-        end
-        if (show_nes && !diag_start_sent) begin
-          if (!diag_select_sent && diag_start_delay == 6'd59) begin
-            diag_select_sent <= 1;
-            // Give the game time to process Select and settle the player
-            // count before issuing the one-shot Start press.
-            diag_start_delay <= 0;
-          end else if (diag_select_sent && diag_start_delay == 6'd59)
-            diag_start_sent <= 1;
-          else
-            diag_start_delay <= diag_start_delay + 1'b1;
-        end
-`endif
-      end
-      if (diag_button_probe_active && !joypad_clock[0] && last_joypad_clock[0]) begin
-        diag_button_read_capture[diag_button_read_index] <= joypad_bits[0];
-        if (diag_button_probe_kind == 1 && diag_button_read_index == 1)
-          diag_select_read_shifted <= joypad_bits[0];
-        if (diag_button_probe_kind == 1 && diag_button_read_index == 2)
-          diag_select_read_seen <= joypad_bits[0];
-        if (diag_button_probe_kind == 2 && diag_button_read_index == 2)
-          diag_start_read_shifted <= joypad_bits[0];
-        if (diag_button_probe_kind == 2 && diag_button_read_index == 3)
-          diag_start_read_seen <= joypad_bits[0];
-        if (diag_button_read_index == 7) begin
-          diag_button_probe_active <= 0;
-          if (diag_button_probe_kind == 1)
-            diag_select_press_pending <= 0;
-          else if (diag_button_probe_kind == 2)
-            diag_start_press_pending <= 0;
-        end else
-          diag_button_read_index <= diag_button_read_index + 1'b1;
-      end
-    end
-  end
 
 `ifdef NES_4K_TRIM
   wire [31:0] core_mapper_flags = {mapper_flags[31:8], 8'h00}; // Mapper 0 only.
@@ -1119,22 +1002,12 @@ sd_controller	sd1 (
 		.btn_nes(btn_nes),
 		.conerr(conerr) );
 `else
-  assign btn_nes = button_event_bits;
+  assign btn_nes = 8'h00;
   assign conerr = 1'b0;
 `endif
 
   wire [7:0] controller1_live_buttons;
-`ifdef NES_4K_MANUAL_BUTTONS
   assign controller1_live_buttons = btn_nes | virtual_pad_state;
-`else
-  assign controller1_live_buttons = btn_nes | virtual_pad_state |
-      (diag_select_press_pending ? 8'h04 : 8'h00) |
-      (diag_start_press_pending ? 8'h08 : 8'h00) |
-      ((!diag_select_sent && show_nes &&
-        diag_start_delay == 6'd59) ? 8'h04 : 8'h00) |
-      ((diag_select_sent && !diag_start_sent && show_nes &&
-        diag_start_delay == 6'd59) ? 8'h08 : 8'h00);
-`endif
 
   NES4KJoypadPort joypad_port(
       .clk(clk_nes), .reset(reset), .joypad_strobe(joypad_strobe),
