@@ -30,8 +30,8 @@ module NES4KGowinHyperRAM (
  localparam IDLE=2'd0, READ=2'd1, WRITE=2'd2, WAIT_DROP=2'd3;
  reg [1:0] state, beat, word_lane;
  reg [3:0] write_sel;
- reg [4:0] command_gap;
- reg ack_ready;
+ // Load 15 on issue and wait for zero before the next command (16 clocks).
+ reg [3:0] command_gap;
  (* async_reg = "true" *) reg req_meta, req_sync;
 
  // REQ and its payload remain stable until ACK, then REQ must drop.
@@ -44,16 +44,11 @@ module NES4KGowinHyperRAM (
   end
  endfunction
 
- // Publish ACK one user-clock edge after the response register is written.
- // This gives the related NES clock a stable response before it can consume it.
- always @(posedge user_clk) begin
-  if (raw_reset || !pll_lock || !init_done) ack <= 1'b0;
-  else ack <= ack_ready;
- end
-
+ // Register ACK with the selected word or final write beat, then
+ // hold it until the burst is drained and the request is withdrawn.
  always @(posedge user_clk) begin
   if (raw_reset || !pll_lock || !init_done) begin
-   req_meta<=0; req_sync<=0; state<=IDLE; ack_ready<=0;
+   req_meta<=0; req_sync<=0; state<=IDLE; ack<=0;
    beat<=0; word_lane<=0; write_sel<=0; command_gap<=0;
    data_mask<=4'hf; cmd<=0; cmd_en<=0;
 
@@ -65,22 +60,22 @@ module NES4KGowinHyperRAM (
     IDLE: if (req_sync && command_gap==0) begin
      word_lane<=req_addr[3:2]; write_sel<=req_sel;
      data_mask<=req_we ? mask_for(2'd0,req_addr[3:2],req_sel) : 4'hf;
-     cmd<=req_we; cmd_en<=1; beat<=0; command_gap<=15;
+     cmd<=req_we; cmd_en<=1; beat<=0; command_gap<=4'd15;
      if (req_we) state<=WRITE; else state<=READ;
     end
     READ: if (rd_valid) begin
-     if (beat==word_lane) begin rword<=rd_data; ack_ready<=1; end
+     if (beat==word_lane) begin rword<=rd_data; ack<=1; end
      if (beat==3) begin beat<=0; state<=WAIT_DROP; end
      else beat<=beat+1'b1;
     end
     WRITE: begin
      data_mask<=mask_for(beat+2'd1,word_lane,write_sel);
      if (beat==3) begin
-      data_mask<=4'hf; ack_ready<=1; beat<=0; state<=WAIT_DROP;
+      data_mask<=4'hf; ack<=1; beat<=0; state<=WAIT_DROP;
      end else beat<=beat+1'b1;
     end
     // Keep ACK asserted until the complete burst ends and REQ is low.
-    WAIT_DROP: if (!req_sync) begin ack_ready<=0; state<=IDLE; end
+    WAIT_DROP: if (!req_sync) begin ack<=0; state<=IDLE; end
    endcase
   end
  end

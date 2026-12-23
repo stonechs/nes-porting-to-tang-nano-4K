@@ -7,7 +7,7 @@ module nes4k_hyperram_dma_integration_tb #(
 );
   logic ref_clk=0, memory_clk=0;
   always #18.518519 ref_clk=~ref_clk;
-  always #3.144654 memory_clk=~memory_clk;
+  always #3.333333 memory_clk=~memory_clk; // 150 MHz PHY, 75 MHz user clock
 
   logic divider_reset=1, reset_request=1, pll_lock=1;
   logic core_reset=1;
@@ -118,7 +118,7 @@ module nes4k_hyperram_dma_integration_tb #(
   // registered together, so NES consumes the controller byte directly.
   assign memory_din_cpu = controller_cpu_mux;
 
-  NES4KMemoryController memory(
+  NES4KMemoryController #(.NROM_PRG(1)) memory(
     .clk(clk_21), .ref_clk(ref_clk), .cycle(ppu_cycle),
     .read_cpu(memory_read_cpu), .read_ppu(memory_read_ppu), .write_ppu(chr_write),
     .addr_ppu({2'b00,chr_linaddr}), .din_ppu(chr_from_ppu),
@@ -248,6 +248,11 @@ module nes4k_hyperram_dma_integration_tb #(
     end
   end
 
+  always @(posedge controller_clk) begin : check_nrom_read_only
+    if (!reset_nes && hyperram_req && hyperram_we)
+      $fatal(1,"CPU/DMA external PRG port issued a write");
+  end
+
   // The memory controller synchronizes REQ but samples the request bundle
   // directly. Check its registered command state after the accepting edge,
   // rather than merely rechecking the combinational input pins.
@@ -258,10 +263,9 @@ module nes4k_hyperram_dma_integration_tb #(
         $fatal(1,"controller accepted a request with no NES mailbox capture");
       #1;
       if (memory.gowin_bridge.addr !== {1'b0,expected_req_addr[21:4],3'b0} ||
-          memory.gowin_bridge.wr_data[7:0] !== expected_req_data ||
+          expected_req_we !== 1'b0 ||
           memory.gowin_bridge.word_lane !== expected_req_addr[3:2] ||
           memory.gowin_bridge.cmd !== expected_req_we ||
-          memory.gowin_bridge.wr_data !== {4{expected_req_data}} ||
           memory.gowin_bridge.state !== (expected_req_we ? memory.gowin_bridge.WRITE : memory.gowin_bridge.READ))
         $fatal(1,"controller latched wrong request: addr=%06x data=%02x lane=%x we=%b state=%0d expected addr=%06x data=%02x lane=%x we=%b",
                memory.gowin_bridge.addr,memory.gowin_bridge.wr_data[7:0],memory.gowin_bridge.word_lane,memory.gowin_bridge.cmd,memory.gowin_bridge.state,

@@ -21,6 +21,7 @@ $tests = @(
     'run_nrom_prg_start_tb.ps1',
     'run_litex_hyperram_bridge_tb.ps1',
     'run_gowin_hyperram_word_tb.ps1',
+    'run_nrom_loader_word_tb.ps1',
     'run_litex_hyperram_word_tb.ps1',
     'run_jtag_passthrough_tb.ps1',
     'run_jtag_busy_guard_tb.ps1',

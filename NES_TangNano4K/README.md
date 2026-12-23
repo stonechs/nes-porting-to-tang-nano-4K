@@ -1,8 +1,16 @@
-# Tang Nano 4K NES V3.1.10
+# Tang Nano 4K NES V3.1.20
 
-当前版本使用 LiteX HyperRAM，PHY 75 MHz，系统 37.5 MHz，读 latency=3、写 latency=7，burst 关闭。HDMI-a 输出保留双 Pulse、Triangle 和 Noise，默认裁剪 DMC。
+4K 工程使用高云 HyperRAM IP，物理时钟 150 MHz，用户接口 75 MHz，突发长度 16 字节。NROM 的 PRG 由 JTAG 按 32 位字加载，CPU 和 DMA 只读。读数据和 ACK 同拍寄存，保留 CPU 字缓存。HDMI 输出双 Pulse、Triangle 和 Noise 四声道音频，DMC 关闭。
 
-[V3.1.10 交付件](dist/V3.1.10/README.md) · [V3.1.2 历史交付件](dist/V3.1.2/README.md) · [验证状态](docs/project_status.md)
+[V3.1.20 交付件](dist/V3.1.20/README.md) · [HyperRAM 改动与验证](docs/hyperram_v3.1.20.md) · [V3.1.19 交付件](dist/V3.1.19/README.md)
+
+当前构建使用 4497/4608 Logic，SRAM 校验及三轮 CPU 读取 PRG、经 PPU 写入 CHR 的板测通过。全局仍有 967 个 setup 违例端点，时序未签核。详见[验证记录](docs/hyperram_v3.1.20.md)。
+
+从仓库根目录加载 ROM
+
+    py -3 .\NES_TangNano4K\dist\V3.1.20\load_rom_user1.py D:\path\to\game.nes --channel 0
+
+## 历史版本
 
 V3.1.10 将 USER2 固定为 8 位状态扫描，复用扫描寄存器完成状态同步。详见 [版本记录](docs/release_v3.1.10.md)。
 
@@ -11,10 +19,6 @@ V3.1.9 精简 JTAG ROM 桥读回及握手寄存器。全量仿真通过，Mario 
 V3.1.8 将 V3.1.6 的 CPU PC 面积优化和 V3.1.7 的 JTAG ROM 透传合入正式版本。全量仿真和 Gowin 构建已通过，尚未上板验证。详见 [版本记录](docs/release_v3.1.8.md)。
 
 V3.1.2 修正 PPU 时钟约束相位、帧重锚精灵溢出清除和 CHR 写保护。专项仿真及 Gowin 构建通过，时序尚未签核，实板验证待完成。
-
-从仓库根目录加载 ROM
-
-    py -3 .\NES_TangNano4K\dist\V3.0.5\load_rom_user1.py D:\path\to\game.nes --channel 0
 
 ## V2 历史说明
 

@@ -298,7 +298,8 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
       if (!hyperram_busy && ce && cpu_cycle_counter==0 && external_cpu_request) begin
         hyperram_addr<=prg_linaddr;
         hyperram_data<=prg_din;
-        hyperram_we<=prg_write;
+        // external_cpu_request only selects NROM reads, including DMA.
+        hyperram_we<=1'b0;
         // Start immediately when the previous level ACK has retired. If an
         // ACK is still high, keep REQ low until it falls to avoid reusing it.
         hyperram_req<=!hyperram_ack;

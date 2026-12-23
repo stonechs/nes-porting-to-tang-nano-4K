@@ -724,9 +724,8 @@ wire audio_strobe;
   end
   wire [7:0] mem_din_cpu, mem_din_cpu_hyper;
   reg [7:0] mem_din_cpu_q;
-  // The controller registers the returned HyperRAM byte on the same
-  // user_clk edge as raw ACK. Feed that register directly to the NES so the
-  // byte consumed when raw ACK releases the CPU is the matching response.
+  // The bridge captures the whole PRG word and ACK on the same user_clk
+  // edge. Select the requested byte while the request address is held.
   // mem_din_cpu_q remains only as a delayed diagnostic sample below.
   assign mem_din_cpu = mem_din_cpu_hyper;
   always @(posedge clk) begin
@@ -815,7 +814,8 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
   wire cart_cpu_req = jtag_prg_req || nes_hyper_req;
   wire [21:0] cart_cpu_req_addr = jtag_prg_req ? jtag_prg_addr : nes_hyper_addr;
   wire [7:0] cart_cpu_req_data = nes_hyper_data;
-  wire cart_cpu_req_we = jtag_prg_req ? jtag_prg_we : nes_hyper_we;
+  // Only USER1 writes external PRG. CPU work RAM uses cart_cpu_we.
+  wire cart_cpu_req_we = jtag_prg_req && jtag_prg_we;
 
   gw_jtag_user1_word_loader #(.MEM_BYTES(32'h00012020), .WORD_ADDR_WIDTH(16), .USE_SYSCLK_TCK(1), .USER1_LOOPBACK(0)) jtag_rom_loader(
     .i_sys_clk(clk_nes), .i_rst(jtag_reset_ppu), .tck_pad_i(1'b0), .tms_pad_i(1'b0), .tdi_pad_i(1'b0), .tdo_pad_o(),
@@ -855,7 +855,7 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
     .diag_cpu_commit(runtime_cpu_commit_snapshot),
     .diag_sprite_pixel_count(runtime_sprite_pixel_count_snapshot),
     .diag_runtime_flags(runtime_flags_snapshot));
- NES4KMemoryController memory(clk, clk27M, cycle,
+ NES4KMemoryController #(.NROM_PRG(1)) memory(clk, clk27M, cycle,
          mem_read_cpu, mem_read_ppu, ppu_write, ppu_addr, ppu_din,
          mem_din_cpu_hyper, mem_din_ppu, cart_cpu_addr, cart_cpu_din, cart_cpu_we, cart_cpu_req,
          reset, breset, clk_hr150, pll_lock,

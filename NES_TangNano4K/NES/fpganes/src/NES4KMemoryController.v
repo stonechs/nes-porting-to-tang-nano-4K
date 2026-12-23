@@ -1,6 +1,8 @@
 // Experimental single-port HyperRAM bridge for the Tang Nano 4K NES port.
 // Gowin HyperRAM IP with a 32-bit host data path.
-module NES4KMemoryController(
+module NES4KMemoryController #(
+ parameter NROM_PRG = 0
+)(
  input clk, input ref_clk, input [8:0] cycle,
  input read_cpu, input read_ppu, input write_ppu,
  input [23:0] addr_ppu, input [7:0] din_ppu,
@@ -38,13 +40,14 @@ module NES4KMemoryController(
  assign ps_calib=init_calib;
  wire gowin_user_clk;
  assign clk_mctr=gowin_user_clk;
- // JTAG transfers complete words; CPU byte writes enable one byte lane.
- wire [31:0] bridge_wdata = loader_prg_wide ? loader_prg_wdata : {4{cart_cpu_req_data}};
- wire [3:0] bridge_sel = loader_prg_wide ? 4'hf : (4'b0001 << cart_cpu_req_addr[1:0]);
+ // Only the loader can write NROM PRG. Keep byte writes for generic clients.
+ wire bridge_we = cart_cpu_req_we && (!NROM_PRG || loader_prg_wide);
+ wire [31:0] bridge_wdata = (NROM_PRG || loader_prg_wide) ? loader_prg_wdata : {4{cart_cpu_req_data}};
+ wire [3:0] bridge_sel = (NROM_PRG || loader_prg_wide) ? 4'hf : (4'b0001 << cart_cpu_req_addr[1:0]);
  assign bridge_rdata=bridge_word[cart_cpu_req_addr[1:0]*8 +: 8];
  NES4KGowinHyperRAM gowin_bridge (
    .ref_clk(ref_clk), .clk_dram(clk_dram), .raw_reset(raw_reset), .pll_lock(pll_lock),
-   .req(cart_cpu_req), .req_addr(cart_cpu_req_addr), .req_we(cart_cpu_req_we),
+   .req(cart_cpu_req), .req_addr(cart_cpu_req_addr), .req_we(bridge_we),
    .req_sel(bridge_sel), .req_wdata(bridge_wdata),
    .ack(cart_cpu_ack), .rword(bridge_word), .rmask(bridge_mask),
    .init_done(init_calib), .user_clk(gowin_user_clk),

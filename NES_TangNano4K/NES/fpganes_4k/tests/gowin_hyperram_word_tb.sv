@@ -20,11 +20,23 @@ module gowin_hyperram_word_tb;
  task automatic transfer(input [21:0] a, input w, input [31:0] d,
                          input [3:0] s, input [31:0] expected);
   @(negedge user_clk); addr=a; we=w; data=d; sel=s; req=1;
-  // The response must be registered one user-clock edge before ACK.
-  wait(dut.ack_ready===1'b1); #1;
-  if (ack!==1'b0 || (!w && result!==expected))
-   $fatal(1,"response not stable before ACK: addr=%h data=%h ack=%b",a,result,ack);
-  wait(ack===1'b1); #1;
+  // Count IP beats independently. Check ACK immediately after each edge.
+  begin
+   integer index;
+   logic complete;
+   index = 0;
+   complete = 0;
+   while (!complete) begin
+    @(posedge user_clk);
+    if (ack !== 1'b0) $fatal(1,"early ACK at %h",a);
+    if (w ? (dut.cmd_en || index != 0) : dut.rd_valid) begin
+     complete = (index == (w ? 3 : int'(a[3:2])));
+     index = index + 1;
+    end
+    #1;
+    if (ack !== complete) $fatal(1,"ACK edge mismatch: addr=%h write=%b beat=%0d",a,w,index);
+   end
+  end
   if (!w && (result!==expected || mask!==4'hf))
    $fatal(1,"read %h got %h mask %h expected %h",a,result,mask,expected);
   repeat(2) begin
