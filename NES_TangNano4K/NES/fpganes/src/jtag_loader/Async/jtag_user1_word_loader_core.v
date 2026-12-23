@@ -34,7 +34,7 @@ module jtag_user1_word_loader_core
    localparam [7:0] OP_SET_PAD_STATE = 8'h07;
 
    reg [32:0] scan_shift_user1 = 33'd0;
-   reg [32:0] scan_shift_user2 = 33'd0;
+   reg [7:0] scan_shift_user2 = 8'd0;
    reg shift_capture_d = 1'b0;
    reg update_d = 1'b0;
    reg [32:0] token_mailbox_tck = 33'd0;
@@ -132,7 +132,7 @@ module jtag_user1_word_loader_core
 
       if (i_rst) begin
          scan_shift_user1 <= 33'd0;
-         scan_shift_user2 <= 33'd0;
+         scan_shift_user2 <= 8'd0;
          data_busy_meta_tck <= 1'b0;
          data_busy_sync_tck <= 1'b0;
          shift_capture_d <= 1'b0;
@@ -176,9 +176,9 @@ module jtag_user1_word_loader_core
                scan_shift_user1 <= {i_tdi, scan_shift_user1[32:1]};
          end else if (i_user2 && i_capture_shift) begin
             if (capture_start)
-               scan_shift_user2 <= {25'd0, status_tck};
+               scan_shift_user2 <= status_tck;
             else
-               scan_shift_user2 <= {i_tdi, scan_shift_user2[32:1]};
+               scan_shift_user2 <= {i_tdi, scan_shift_user2[7:1]};
          end
 
          if (i_user1 && update_start) begin

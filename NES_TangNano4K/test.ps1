@@ -10,6 +10,7 @@ $tests = @(
     'run_ppu_overflow_reanchor_tb.ps1',
     'run_chr_write_permission_tb.ps1',
     'run_nes4k_virtual_controller_tb.ps1',
+    'run_user2_scan_tb.ps1',
     'run_nes4k_jtag_debug_trim_tb.ps1',
     'run_uart_trim_tb.ps1',
     'run_ppu_nametable_falling_edge_tb.ps1',

@@ -24,8 +24,7 @@ module nes4k_virtual_controller_tb;
 
   jtag_user1_word_loader_sync_ip #(
     .MEM_BYTES(32'h00012020),
-    .WORD_ADDR_WIDTH(16),
-    .USER2_SCAN_WIDTH(8)
+    .WORD_ADDR_WIDTH(16)
   ) jtag_loader (
     .i_sys_clk(clk), .i_rst(reset),
     .i_jtag_tck(jtag_tck), .i_jtag_tdi(jtag_tdi),
