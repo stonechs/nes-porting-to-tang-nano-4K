@@ -767,7 +767,7 @@ wire audio_strobe;
   wire [7:0] nes_hyper_data;
   wire nes_hyper_we;
 NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
-       .USE_CPU_PRG_WORD_CACHE(1), .USE_MAPPER0_ONLY(1), .BG_TILE_PROBE(0),
+       .USE_CPU_PRG_WORD_CACHE(1), .BG_TILE_PROBE(0),
        .SPRITE_MAP_PROBE(0), .BG_TILE_ROW_PROBE(0), .SPRITE_WINDOW_PROBE(0),
        .SPRITE_FRAME_COUNT_PROBE(0), .ENABLE_DMC(ENABLE_NES_DMC), .ENABLE_UART(0), .ENABLE_APU(ENABLE_NES_APU)) nes(clk_nes, reset_nes, run_nes,
           core_mapper_flags,
