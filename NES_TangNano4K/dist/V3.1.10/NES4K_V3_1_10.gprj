@@ -1,0 +1,60 @@
+<?xml version="1" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+    <Template>FPGA</Template>
+    <Version>5</Version>
+    <Device name="GW1NSR-4C" pn="GW1NSR-LV4CQN48PC6/I5">gw1nsr4c-000</Device>
+    <FileList>
+        <File path="gowin_project/rtl/DeltaSigmadac.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/MicroCode.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/NES_TN4K.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/NESClockGen.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/FramePulseSync.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/NES4KMemoryController.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/NES4KBuiltinRom.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/NES4KJoypadPort.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/NES4KPhysicalButtons.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/apu.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/compat.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/cpu.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/gowin_clkdiv/gowin_clkdiv.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/gowin_rpll/gowin_rpll.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/gowin_rpll/gowin_rpll2.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/gowin_sp/gowin_sp_2KBx8.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/hdmi_ecp5/ecp5_hdmi_fixed.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/hdmi_ecp5/ecp5_picker_fixed.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/hdmi_ecp5/ecp5_acr_fixed.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/hdmi_ecp5/ecp5_gowin_serializer.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/hdmi_ecp5/hdmi_audio_info_frame.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/hdmi_ecp5/hdmi_audio_sample_packet.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/hdmi_ecp5/hdmi_auxiliary_video_information_info_frame.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/hdmi_ecp5/hdmi_packet_assembler.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/hdmi_ecp5/hdmi_source_product_description_info_frame.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/hdmi_ecp5/hdmi_tmds_channel.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/NES4KHdmiAudio.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/hq2x.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/hw_led.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/mmu.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/nes.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/ppu.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/ukp2nes.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/ukprom.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/vga.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/sd_controller.vhd" type="file.vhdl" enable="1"/>
+        <File path="gowin_project/rtl/NES4KLiteXHyperRAM.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/litex_hyperram_core.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/gowin_pllvr/NES4K_HyperRAM_PLL.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/gowin_pllvr/NES4K_TMDS_PLL.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/gowin_pllvr/NES4K_DisplayPLL_V106.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/constraints/NES_TN4K_V1_0_120.cst" type="file.cst" enable="1"/>
+        <File path="gowin_project/constraints/NES4K_V1_0_120.sdc" type="file.sdc" enable="1"/>
+        <File path="gowin_project/rtl/gao/fpganes_vga.rao" type="file.gao" enable="0"/>
+        <File path="gowin_project/rtl/NES4KJtagRomBridge.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/jtag_loader/gw_jtag_user1_word_loader.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/jtag_loader/gw_jtag.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/jtag_loader/jtag_user1_word_loader_sync_ip.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/jtag_loader/jtag_user1_word_loader_ram.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/jtag_loader/Async/jtag_user1_word_loader_ip.v" type="file.verilog" enable="1"/>
+        <File path="gowin_project/rtl/jtag_loader/Async/jtag_user1_word_loader_core.v" type="file.verilog" enable="1"/>
+    </FileList>
+</Project>

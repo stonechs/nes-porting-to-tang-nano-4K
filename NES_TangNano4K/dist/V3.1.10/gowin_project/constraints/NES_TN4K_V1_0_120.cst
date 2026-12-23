@@ -1,0 +1,29 @@
+IO_LOC "clk27M" 45;
+IO_PORT "clk27M" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_LOC "tmds_clk_p" 28;
+IO_LOC "tmds_clk_n" 27;
+IO_PORT "tmds_clk_p" PULL_MODE=NONE DRIVE=3.5;
+IO_PORT "tmds_clk_n" PULL_MODE=NONE DRIVE=3.5;
+IO_LOC "tmds_d_p[0]" 30;
+IO_LOC "tmds_d_n[0]" 29;
+IO_LOC "tmds_d_p[1]" 32;
+IO_LOC "tmds_d_n[1]" 31;
+IO_LOC "tmds_d_p[2]" 35;
+IO_LOC "tmds_d_n[2]" 34;
+IO_PORT "tmds_d_p[0]" PULL_MODE=NONE DRIVE=3.5;
+IO_PORT "tmds_d_n[0]" PULL_MODE=NONE DRIVE=3.5;
+IO_PORT "tmds_d_p[1]" PULL_MODE=NONE DRIVE=3.5;
+IO_PORT "tmds_d_n[1]" PULL_MODE=NONE DRIVE=3.5;
+IO_PORT "tmds_d_p[2]" PULL_MODE=NONE DRIVE=3.5;
+IO_PORT "tmds_d_n[2]" PULL_MODE=NONE DRIVE=3.5;
+IO_LOC "BTN[0]" 15;
+IO_PORT "BTN[0]" PULL_MODE=UP;
+IO_LOC "BTN[1]" 14;
+IO_PORT "BTN[1]" PULL_MODE=UP;
+IO_LOC "LED[0]" 10;
+IO_PORT "LED[0]" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+
+// LiteX experiment: keep the bridge and PHY near the bottom-edge HyperRAM IO.
+// Region placement allows other logic in the same area. IO pins remain fixed.
+GROUP hr_litex = { "memory/litex_bridge/*" };
+GRP_LOC hr_litex R[10:18]C[5:32];
