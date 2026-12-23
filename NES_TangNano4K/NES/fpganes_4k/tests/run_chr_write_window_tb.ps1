@@ -27,7 +27,7 @@ $args = @(
     (Join-Path $repoRoot 'NES\fpganes\src\jtag_loader\jtag_user1_word_loader_sync_ip.v'),
     (Join-Path $repoRoot 'NES\fpganes\src\jtag_loader\jtag_user1_word_loader_ram.v'),
     (Join-Path $PSScriptRoot 'gowin_sp_2k_test_model.v'),
-    (Join-Path $PSScriptRoot 'litex_hyperram_local_test_stub.v')
+    (Join-Path $PSScriptRoot 'gowin_hyperram_local_test_stub.v')
 )
 & $verilator @args
 if ($LASTEXITCODE -ne 0) { throw "Verilator elaboration failed ($LASTEXITCODE)" }

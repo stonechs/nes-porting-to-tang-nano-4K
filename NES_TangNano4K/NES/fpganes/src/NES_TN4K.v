@@ -56,10 +56,10 @@ module NES_TN4K(
   wire chr_write, prg_read, prg_write;
   wire ps_calib, clk_mctr, load_ready;
 
-  wire clk       = clk_system;	// 37.5 MHz LiteX user clock for BSRAM and control.
+  reg clk = 1'b0; // 75 MHz Gowin user clock divided by two.
   wire clk_pixel = clk_25; // 640x480 DVI, 25.2 MHz.
-  wire clk_dram  = clk_hyperram_phy; // 75 MHz LiteX PHY clock
-  wire clk_system, clk_25, clk_126, clk_hyperram_phy; // TMDS: 126 MHz / 5.
+  (* syn_keep = 1 *) wire clk_dram  = clk_mctr; // 75 MHz Gowin HyperRAM user clock
+  wire clk_25, clk_126, clk_hr150; // TMDS: 126 MHz / 5.
   wire pll_lock1,pll_lock2;
   wire pll_lock = pll_lock1 && pll_lock2;
   wire display_pll_ready = pll_lock2;
@@ -163,13 +163,11 @@ module NES_TN4K(
 `undef NES_4K_ACCESS_COUNTERS_ACTIVE
 `endif
 
-  GW_PLLVR cpuclk( .clkin(clk27M), .clkout(clk_hyperram_phy), .lock(pll_lock1) );
-  (* syn_keep = 1 *) reg [1:0] core_divider = 0;
+  GW_PLLVR cpuclk( .clkin(clk27M), .clkout(clk_hr150), .lock(pll_lock1) );
   always @(posedge clk_dram) begin
-    if (breset) core_divider <= 0;
-    else core_divider <= {~core_divider[1], core_divider[1]};
+    if (breset) clk <= 1'b0;
+    else clk <= ~clk;
   end
-  assign clk_system = core_divider[1];
   wire clk_nes, reset_nes, run_nes;
   // Assert immediately on loss of PLL lock. Release after two running
   // PPU edges so the synchronous USER1 and ROM bridge resets are observed.
@@ -757,7 +755,7 @@ wire audio_strobe;
   wire [7:0] nes_hyper_data;
   wire nes_hyper_we;
 NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
-       .USE_CPU_PRG_WORD_CACHE(1), .BG_TILE_PROBE(0),
+       .USE_CPU_PRG_WORD_CACHE(1), .USE_MAPPER0_ONLY(1), .BG_TILE_PROBE(0),
        .SPRITE_MAP_PROBE(0), .BG_TILE_ROW_PROBE(0), .SPRITE_WINDOW_PROBE(0),
        .SPRITE_FRAME_COUNT_PROBE(0), .ENABLE_DMC(ENABLE_NES_DMC), .ENABLE_UART(0)) nes(clk_nes, reset_nes, run_nes,
           core_mapper_flags,
@@ -849,7 +847,7 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
  NES4KMemoryController memory(clk, clk27M, cycle,
          mem_read_cpu, mem_read_ppu, ppu_write, ppu_addr, ppu_din,
          mem_din_cpu_hyper, mem_din_ppu, cart_cpu_addr, cart_cpu_din, cart_cpu_we, cart_cpu_req,
-         reset, breset, clk_dram, pll_lock,
+         reset, breset, clk_hr150, pll_lock,
          cart_cpu_req_addr, cart_cpu_req_data, cart_cpu_req_we, cart_cpu_ack, cart_cpu_req_rdata,
          jtag_chr_we, jtag_chr_re, jtag_chr_addr, jtag_chr_wdata, jtag_chr_rdata,
          ps_calib, clk_mctr,

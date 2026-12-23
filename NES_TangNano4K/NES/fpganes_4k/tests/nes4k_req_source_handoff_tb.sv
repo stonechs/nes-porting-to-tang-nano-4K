@@ -35,7 +35,7 @@ module nes4k_req_source_handoff_tb;
     .read_cpu(1'b0), .read_ppu(1'b0), .write_ppu(1'b0),
     .addr_ppu(24'b0), .din_ppu(8'b0), .dout_cpu(dout_cpu), .dout_ppu(dout_ppu),
     .cart_cpu_addr(24'b0), .cart_cpu_din(8'b0), .cart_cpu_we(1'b0),
-    .cart_cpu_req(cart_req), .reset(reset), .raw_reset(raw_reset),
+    .cart_cpu_req(cart_req), .ppu_clk(user_clk), .loader_prg_wide(1'b0), .loader_prg_wdata(32'b0), .reset(reset), .raw_reset(raw_reset),
     .clk_dram(memory_clk), .pll_lock(pll_lock),
     .cart_cpu_req_addr(cart_addr), .cart_cpu_req_data(cart_data),
     .cart_cpu_req_we(cart_we), .cart_cpu_ack(cart_ack),
@@ -53,16 +53,16 @@ module nes4k_req_source_handoff_tb;
   );
 
   always @(posedge user_clk) begin
-    if (!reset && memory.cmd_en_r) begin
+    if (!reset && memory.gowin_bridge.cmd_en) begin
       accepted = accepted + 1;
       if (!expected_valid)
         $fatal(1,"controller accepted an unowned or duplicate request");
-      if (memory.addr_r !== {1'b0,expected_addr[21:4],3'b0} ||
-          memory.cmd_r !== expected_we || memory.active_data !== expected_data ||
-          memory.lane !== expected_addr[3:0])
+      if (memory.gowin_bridge.addr !== {1'b0,expected_addr[21:4],3'b0} ||
+          memory.gowin_bridge.cmd !== expected_we || memory.gowin_bridge.wr_data[7:0] !== expected_data ||
+          memory.gowin_bridge.word_lane !== expected_addr[3:2])
         $fatal(1,"wrong owner bundle latched: addr=%06x cmd=%b data=%02x lane=%x expected=%06x/%b/%02x/%x",
-               memory.addr_r,memory.cmd_r,memory.active_data,memory.lane,
-               expected_addr,expected_we,expected_data,expected_addr[3:0]);
+               memory.gowin_bridge.addr,memory.gowin_bridge.cmd,memory.gowin_bridge.wr_data[7:0],memory.gowin_bridge.word_lane,
+               expected_addr,expected_we,expected_data,expected_addr[3:2]);
       expected_valid = 0;
     end
     if (({1'b0,nes_req} + {1'b0,load_req} + {1'b0,jtag_req}) > 2'd1)
@@ -108,7 +108,7 @@ module nes4k_req_source_handoff_tb;
       expected_we=write_enable;
       expected_valid=1;
       cmd_before=accepted;
-      expected_read=memory.hyperram_i.mem[address[12:0]];
+      expected_read=memory.gowin_bridge.hyperram_i.mem[address[12:0]];
       @(negedge user_clk);
       set_owner_fields(owner,address,data,write_enable);
       set_owner(owner,1);
@@ -120,9 +120,9 @@ module nes4k_req_source_handoff_tb;
       if (!cart_ack) $fatal(1,"owner %0d timed out waiting for ACK",owner);
       if (accepted != cmd_before+1)
         $fatal(1,"owner %0d expected one command, accepted delta=%0d",owner,accepted-cmd_before);
-      if (memory.addr_r !== {1'b0,address[21:4],3'b0} ||
-          memory.cmd_r !== write_enable || memory.active_data !== data ||
-          memory.lane !== address[3:0])
+      if (memory.gowin_bridge.addr !== {1'b0,address[21:4],3'b0} ||
+          memory.gowin_bridge.cmd !== write_enable || memory.gowin_bridge.wr_data[7:0] !== data ||
+          memory.gowin_bridge.word_lane !== address[3:2])
         $fatal(1,"owner %0d command fields mismatch",owner);
       if (!write_enable && req_rdata !== expected_read)
         $fatal(1,"owner %0d read %02x expected %02x at %06x",owner,req_rdata,expected_read,address);
@@ -140,7 +140,7 @@ module nes4k_req_source_handoff_tb;
 
   initial begin
     #1;
-    for (int i=0;i<8192;i++) memory.hyperram_i.mem[i]=8'(i*13+7);
+    for (int i=0;i<8192;i++) memory.gowin_bridge.hyperram_i.mem[i]=8'(i*13+7);
     repeat(8) @(posedge user_clk);
     @(negedge user_clk) begin reset=0; raw_reset=0; end
     wait(calibrated);
@@ -159,7 +159,7 @@ module nes4k_req_source_handoff_tb;
     set_owner_fields(0,22'h0013C2,8'h00,1'b0);
     expected_addr=22'h0013C2; expected_data=8'h00; expected_we=0; expected_valid=1;
     set_owner(0,1);
-    wait(memory.state==3'd1 && !cart_ack);
+    wait(memory.gowin_bridge.state==3'd1 && !cart_ack);
     @(negedge user_clk) begin
       set_owner(0,0);
       reset=1;
@@ -167,7 +167,7 @@ module nes4k_req_source_handoff_tb;
       expected_valid=0;
     end
     repeat(6) @(posedge user_clk);
-    if (cart_req || cart_ack || memory.state!=0)
+    if (cart_req || cart_ack || memory.gowin_bridge.state!=0)
       $fatal(1,"reset left stale request/ACK state");
     @(negedge user_clk) begin reset=0; raw_reset=0; end
     wait(calibrated);

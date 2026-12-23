@@ -21,7 +21,7 @@ $env:VERILATOR_ROOT = $verilatorRoot
 $rtl = @(
     (Join-Path $PSScriptRoot 'cpu_local_ppu_tb.sv'),
     (Join-Path $PSScriptRoot 'gowin_sp_2k_test_model.v'),
-    (Join-Path $PSScriptRoot 'litex_hyperram_local_test_stub.v'),
+    (Join-Path $PSScriptRoot 'gowin_hyperram_local_test_stub.v'),
     (Join-Path $repoRoot 'NES\fpganes\src\NES4KMemoryController.v'),
     (Join-Path $repoRoot 'NES\fpganes\src\NESClockGen.v'),
     (Join-Path $repoRoot 'NES\fpganes\src\nes.v'),

@@ -134,7 +134,7 @@ module nes4k_hyperram_dma_integration_tb #(
     .O_hpram_ck(hck), .O_hpram_ck_n(hck_n), .IO_hpram_rwds(hrwds),
     .IO_hpram_dq(hdq), .O_hpram_reset_n(hrst_n), .O_hpram_cs_n(hcs_n),
     .cart_cpu_req_word(controller_cpu_word),
-    .cart_cpu_req_word_mask(controller_cpu_word_mask)
+    .cart_cpu_req_word_mask(controller_cpu_word_mask), .ppu_clk(ppu_clk), .loader_prg_wide(1'b0), .loader_prg_wdata(32'b0)
   );
 
   // Count HyperRAM wait cycles and accepted controller commands. The response
@@ -149,7 +149,7 @@ module nes4k_hyperram_dma_integration_tb #(
   // cmd_en_r is a one-controller-clock pulse, so count it in its source
   // domain instead of the /4 clk_21 statistics domain.
   always @(posedge controller_clk) begin
-    if (!reset_nes && memory.cmd_en_r) begin
+    if (!reset_nes && memory.gowin_bridge.cmd_en) begin
       accepted_commands <= accepted_commands + 1;
       if (saw_dma && dut.dma_aout_enable && dut.dma_read)
         dma_commands <= dma_commands + 1;
@@ -157,7 +157,7 @@ module nes4k_hyperram_dma_integration_tb #(
   end
 
   NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
-        .USE_CPU_PRG_WORD_CACHE(1)) dut(
+        .USE_CPU_PRG_WORD_CACHE(1), .USE_MAPPER0_ONLY(1)) dut(
     .clk(ppu_clk), .reset(reset_nes), .ce(run_nes), .ppu_frame_start(1'b0),
     .mapper_flags(32'h00008100), .sample(sample), .color(color),
     .joypad_strobe(joypad_strobe), .joypad_clock(joypad_clock),
@@ -251,25 +251,25 @@ module nes4k_hyperram_dma_integration_tb #(
   // directly. Check its registered command state after the accepting edge,
   // rather than merely rechecking the combinational input pins.
   always @(posedge controller_clk) begin : check_controller_request_accept
-    if (!reset_nes && memory.state==memory.IDLE && memory.req_sync &&
-        !memory.cart_cpu_ack && memory.command_gap==0) begin
+    if (!reset_nes && memory.gowin_bridge.state==memory.gowin_bridge.IDLE && memory.gowin_bridge.req_sync &&
+        !memory.cart_cpu_ack && memory.gowin_bridge.command_gap==0) begin
       if (!expected_req_valid)
         $fatal(1,"controller accepted a request with no NES mailbox capture");
       #1;
-      if (memory.addr_r !== {1'b0,expected_req_addr[21:4],3'b0} ||
-          memory.active_data !== expected_req_data ||
-          memory.lane !== expected_req_addr[3:0] ||
-          memory.cmd_r !== expected_req_we ||
-          memory.wr_data_r !== {4{expected_req_data}} ||
-          memory.state !== (expected_req_we ? memory.WRITE : memory.READ))
+      if (memory.gowin_bridge.addr !== {1'b0,expected_req_addr[21:4],3'b0} ||
+          memory.gowin_bridge.wr_data[7:0] !== expected_req_data ||
+          memory.gowin_bridge.word_lane !== expected_req_addr[3:2] ||
+          memory.gowin_bridge.cmd !== expected_req_we ||
+          memory.gowin_bridge.wr_data !== {4{expected_req_data}} ||
+          memory.gowin_bridge.state !== (expected_req_we ? memory.gowin_bridge.WRITE : memory.gowin_bridge.READ))
         $fatal(1,"controller latched wrong request: addr=%06x data=%02x lane=%x we=%b state=%0d expected addr=%06x data=%02x lane=%x we=%b",
-               memory.addr_r,memory.active_data,memory.lane,memory.cmd_r,memory.state,
+               memory.gowin_bridge.addr,memory.gowin_bridge.wr_data[7:0],memory.gowin_bridge.word_lane,memory.gowin_bridge.cmd,memory.gowin_bridge.state,
                {1'b0,expected_req_addr[21:4],3'b0},expected_req_data,
                expected_req_addr[3:0],expected_req_we);
       controller_accept_count = controller_accept_count + 1;
       trace_event("CTRL_ACCEPT",trace_transaction_id,dut.cpu_cycle_counter,
-        dut.cpu_debug_pc,dut.cpu_addr,memory.addr_r,hyperram_addr,
-        memory.active_data,memory.cmd_r,hyperram_req,controller_ack,
+        dut.cpu_debug_pc,dut.cpu_addr,memory.gowin_bridge.addr,hyperram_addr,
+        memory.gowin_bridge.wr_data[7:0],memory.gowin_bridge.cmd,hyperram_req,controller_ack,
         dut.hyperram_busy,dut.hyperram_wait,dut.from_data_bus,
         cpu_transfer_commit,dut.dma_hyper_read_pending,dut.odd_or_even,
         trace_wait_opportunities);
@@ -283,8 +283,8 @@ module nes4k_hyperram_dma_integration_tb #(
     #1;
     if (controller_ack && !trace_controller_ack_prev)
       trace_event("ACK_RETURN",trace_transaction_id,dut.cpu_cycle_counter,
-        dut.cpu_debug_pc,dut.cpu_addr,memory.addr_r,hyperram_addr,
-        memory.dout_cpu_hyper,memory.cmd_r,hyperram_req,controller_ack,
+        dut.cpu_debug_pc,dut.cpu_addr,memory.gowin_bridge.addr,hyperram_addr,
+        memory.dout_cpu_hyper,memory.gowin_bridge.cmd,hyperram_req,controller_ack,
         dut.hyperram_busy,dut.hyperram_wait,dut.from_data_bus,
         cpu_transfer_commit,dut.dma_hyper_read_pending,dut.odd_or_even,
         trace_wait_opportunities);
@@ -406,13 +406,13 @@ module nes4k_hyperram_dma_integration_tb #(
     end
 
     #1;
-    for (int i=0;i<8192;i++) memory.hyperram_i.mem[i]=prg_rom[i];
+    for (int i=0;i<8192;i++) memory.gowin_bridge.hyperram_i.mem[i]=prg_rom[i];
     if (USE_BOARD_CPU_DMA_ROM) begin
       // The behavioral HyperRAM model used by the older integration test
       // aliases addresses above 8 KiB. Mirror the board ROM's 32 KiB reset
       // vector into that alias so the focused ROM boots at $C000.
-      memory.hyperram_i.mem[13'h1FFC]=prg_rom[14'h3FFC];
-      memory.hyperram_i.mem[13'h1FFD]=prg_rom[14'h3FFD];
+      memory.gowin_bridge.hyperram_i.mem[13'h1FFC]=prg_rom[14'h3FFC];
+      memory.gowin_bridge.hyperram_i.mem[13'h1FFD]=prg_rom[14'h3FFD];
     end
     repeat(8) @(posedge controller_clk);
     @(negedge controller_clk) core_reset=0;
@@ -431,7 +431,7 @@ module nes4k_hyperram_dma_integration_tb #(
       wait(!expected_req_valid && !dut.hyperram_busy);
       repeat(3) @(posedge ppu_clk);
     end else begin
-    wait(memory.cpuram.mem[11'h203]==8'h3C);
+    while (memory.cpuram.mem[11'h203] !== 8'h3C) @(posedge ppu_clk);
     end
     repeat(12) @(posedge ppu_clk);
     if (dma_reads!=64) $fatal(1,"expected 64 HyperRAM word reads, got %0d",dma_reads);
@@ -466,9 +466,7 @@ module nes4k_hyperram_dma_integration_tb #(
         dbg_ppumask_write_count !== 16'b0 || dbg_ram0f_trace !== 16'b0 ||
         dbg_ram0f_seen !== 1'b0 || dbg_oam_dma_start !== 1'b0 ||
         dbg_oam_dma_page !== 8'b0 || dbg_cpu_commit_count !== 15'b0 ||
-        dbg_cpu_stats_toggle !== 1'b0 || dbg_access_probe_cpu_req !== 1'b0 ||
-        dbg_access_probe_cpu_advance !== 1'b0 ||
-        dbg_access_probe_response_ready !== 1'b0 ||
+        dbg_cpu_stats_toggle !== 1'b0 ||
         sprite_pixel_count !== 16'b0 || oam_write_count !== 16'b0 ||
         selected_sprite_seen !== 1'b0)
       $fatal(1,"diagnostic outputs not zero with NES_4K_ENABLE_DIAGNOSTICS disabled");
@@ -498,7 +496,7 @@ module nes4k_hyperram_dma_integration_tb #(
   initial begin : reset_inflight_dma_request
     wait(!reset_nes);
     wait(saw_dma && dut.dma_hyper_read_pending && hyperram_req &&
-         !nes_ack && memory.state==3'd1);
+         !nes_ack && memory.gowin_bridge.state==memory.gowin_bridge.READ);
     @(negedge controller_clk) reset_request = 1;
     wait(reset_nes);
     wait(!hyperram_req && !nes_ack);

@@ -21,7 +21,7 @@ $vsDevCmd = Join-Path $vsPath 'Common7\Tools\VsDevCmd.bat'
 if (-not (Test-Path $vsDevCmd)) { throw "VsDevCmd.bat not found: $vsDevCmd" }
 
 $buildName = if ($EnableDiagnostics) { 'nes4k_hyperram_dma_integration_debug' } else { 'nes4k_hyperram_dma_integration' }
-$buildDir = Join-Path $projectRoot "impl\sim\$buildName"
+$buildDir = Join-Path $projectRoot ("impl\sim\" + $buildName + "_" + (Get-Date -Format yyyyMMdd_HHmmss_fff))
 New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
 $verilatorOptions = @()
 if ($EnableDiagnostics) { $verilatorOptions += '-DNES_4K_ENABLE_DIAGNOSTICS' }
@@ -53,6 +53,7 @@ $rtl = @(
     (Join-Path $PSScriptRoot 'hyperram_burst16_user_model.v'),
     (Join-Path $PSScriptRoot 'nes4k_hyperram_dma_integration_tb.sv'),
     (Join-Path $repoRoot 'NES\fpganes\src\NES4KMemoryController.v'),
+    (Join-Path $repoRoot 'NES\fpganes\src\NES4KGowinHyperRAM.v'),
     (Join-Path $repoRoot 'NES\fpganes\src\NESClockGen.v'),
     $nesSource,
     (Join-Path $repoRoot 'NES\fpganes\src\compat.v'),
@@ -77,7 +78,7 @@ try { & $env:ComSpec /d /c $compile } finally { Pop-Location }
 $simulationExitCode = $LASTEXITCODE
 $traceName = if ($V1095RequestTiming) { 'board_cpu_dma_v1095_trace.csv' } elseif ($BoardCpuDmaRom) { 'board_cpu_dma_trace.csv' } elseif ($EnableDiagnostics) { 'integration_synthetic_debug_trace.csv' } else { 'integration_synthetic_trace.csv' }
 $tracePath = Join-Path $buildDir 'hyperram_request_trace.csv'
-$evidenceDir = Join-Path $repoRoot 'dist\diagnostics\v1.0.96_cpu_request_trace'
+$evidenceDir = Join-Path $buildDir 'evidence'
 New-Item -ItemType Directory -Force -Path $evidenceDir | Out-Null
 if (Test-Path -LiteralPath $tracePath) {
     Copy-Item -LiteralPath $tracePath -Destination (Join-Path $evidenceDir $traceName) -Force

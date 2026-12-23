@@ -14,13 +14,14 @@ if (-not $vsPath) { throw 'Visual Studio C++ Build Tools installation not found.
 $vsDevCmd = Join-Path $vsPath 'Common7\Tools\VsDevCmd.bat'
 if (-not (Test-Path $vsDevCmd)) { throw "VsDevCmd.bat not found: $vsDevCmd" }
 
-$buildDir = Join-Path $projectRoot 'impl\sim\hyperram_prg_cache'
+$buildDir = Join-Path $projectRoot ("impl\sim\hyperram_prg_cache_" + (Get-Date -Format yyyyMMdd_HHmmss_fff))
 New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
 $env:VERILATOR_ROOT = $verilatorRoot
 $rtl = @(
-    (Join-Path $PSScriptRoot 'hyperram_user_model.v'),
+    (Join-Path $PSScriptRoot 'hyperram_burst16_user_model.v'),
     (Join-Path $PSScriptRoot 'hyperram_prg_cache_tb.sv'),
-    (Join-Path $repoRoot 'NES\fpganes\src\NES4KMemoryController.v')
+    (Join-Path $repoRoot 'NES\fpganes\src\NES4KMemoryController.v'),
+    (Join-Path $repoRoot 'NES\fpganes\src\NES4KGowinHyperRAM.v')
 )
 & $verilator --cc --exe --main --timing -Wno-fatal -Wno-WIDTHEXPAND -Wno-PINMISSING --top-module hyperram_prg_cache_tb --Mdir $buildDir @rtl
 if ($LASTEXITCODE -ne 0) { throw "Verilator elaboration failed ($LASTEXITCODE)" }

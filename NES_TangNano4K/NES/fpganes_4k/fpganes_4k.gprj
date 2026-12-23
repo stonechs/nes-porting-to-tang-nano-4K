@@ -40,8 +40,8 @@
         <File path="../fpganes/src/ukprom.v" type="file.verilog" enable="1"/>
         <File path="../fpganes/src/vga.v" type="file.verilog" enable="1"/>
         <File path="../fpganes/src/sd_controller.vhd" type="file.vhdl" enable="1"/>
-        <File path="../fpganes/src/NES4KLiteXHyperRAM.v" type="file.verilog" enable="1"/>
-        <File path="../fpganes/src/litex_hyperram_core.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/NES4KGowinHyperRAM.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/hyperram_memory_interface/hyperram_memory_interface.v" type="file.verilog" enable="1"/>
         <File path="../fpganes/src/gowin_pllvr/NES4K_HyperRAM_PLL.v" type="file.verilog" enable="1"/>
         <File path="../fpganes/src/gowin_pllvr/NES4K_TMDS_PLL.v" type="file.verilog" enable="1"/>
         <File path="../fpganes/src/gowin_pllvr/NES4K_DisplayPLL_V106.v" type="file.verilog" enable="1"/>

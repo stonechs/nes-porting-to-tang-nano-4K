@@ -20,7 +20,8 @@ $env:VERILATOR_ROOT = $verilatorRoot
 $rtl = @(
     (Join-Path $PSScriptRoot 'hyperram_burst16_user_model.v'),
     (Join-Path $PSScriptRoot 'nes4k_req_source_handoff_tb.sv'),
-    (Join-Path $repoRoot 'NES\fpganes\src\NES4KMemoryController.v')
+    (Join-Path $repoRoot 'NES\fpganes\src\NES4KMemoryController.v'),
+    (Join-Path $repoRoot 'NES\fpganes\src\NES4KGowinHyperRAM.v')
 )
 & $verilator --cc --exe --main --timing -Wno-fatal -Wno-WIDTHEXPAND -Wno-PINMISSING --top-module nes4k_req_source_handoff_tb --Mdir $buildDir @rtl
 if ($LASTEXITCODE -ne 0) { throw "Verilator elaboration failed ($LASTEXITCODE)" }

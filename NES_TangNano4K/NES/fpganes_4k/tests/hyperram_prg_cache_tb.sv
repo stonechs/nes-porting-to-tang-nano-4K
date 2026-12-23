@@ -22,7 +22,7 @@ module hyperram_prg_cache_tb;
     .read_cpu(1'b0), .read_ppu(1'b0), .write_ppu(1'b0),
     .addr_ppu(24'b0), .din_ppu(8'b0), .dout_cpu(), .dout_ppu(),
     .cart_cpu_addr(24'b0), .cart_cpu_din(8'b0), .cart_cpu_we(1'b0),
-    .cart_cpu_req(req), .reset(reset), .raw_reset(reset), .clk_dram(memory_clk),
+    .cart_cpu_req(req), .ppu_clk(user_clk), .loader_prg_wide(1'b0), .loader_prg_wdata(32'b0), .reset(reset), .raw_reset(reset), .clk_dram(memory_clk),
     .pll_lock(pll_lock), .cart_cpu_req_addr(req_addr), .cart_cpu_req_data(req_wdata),
     .cart_cpu_req_we(req_we), .cart_cpu_ack(ack), .cart_cpu_req_rdata(req_rdata),
     .loader_chr_we(1'b0), .loader_chr_re(1'b0), .loader_chr_addr(13'b0),
@@ -33,12 +33,10 @@ module hyperram_prg_cache_tb;
     .cart_cpu_req_word_mask(req_word_mask)
   );
 
-  always @(posedge user_clk) begin
-    if (!reset && dut.cmd_en_r) commands <= commands+1;
-    if (!reset && req && !req_we && dut.req_sync && !ack &&
-        dut.state==dut.IDLE && dut.prg_cache_valid &&
-        dut.prg_cache_tag==req_addr[21:1]) cache_hits <= cache_hits+1;
-  end
+  // CPU word caching is exercised by the NES/DMA integration test.
+  // This controller-level test checks byte lane read/write routing.
+  always @(posedge user_clk)
+    if (!reset && dut.gowin_bridge.cmd_en) commands <= commands+1;
 
   task automatic transact(input logic [21:0] address,
                           input logic write_enable,
@@ -65,15 +63,13 @@ module hyperram_prg_cache_tb;
     for (integer i=0;i<64;i++) begin
       transact(22'h000100 | i[5:0],1'b0,8'b0,8'(i^8'h5a),i);
     end
-    if (commands != 32)
-      $fatal(1,"expected 32 physical reads for 32 cached halfwords; got %0d",commands);
-    if (cache_hits < 32)
-      $fatal(1,"expected at least 32 local halfword cache hits, got %0d",cache_hits);
+    if (commands != 64)
+      $fatal(1,"expected 64 physical reads for 64 byte requests; got %0d",commands);
     transact(22'h000101,1'b1,8'hc3,8'b0,64);
     transact(22'h000101,1'b0,8'b0,8'hc3,65);
-    if (commands != 34)
-      $fatal(1,"write should invalidate cache and force read miss; commands=%0d",commands);
-    $display("PASS: 64 sequential PRG reads used 32 HyperRAM bursts and %0d halfword cache hits; write invalidation verified",cache_hits);
+    if (commands != 66)
+      $fatal(1,"write and read should each issue a command; commands=%0d",commands);
+    $display("PASS: 64 byte reads and byte write/readback through Gowin bridge");
     $finish;
   end
 

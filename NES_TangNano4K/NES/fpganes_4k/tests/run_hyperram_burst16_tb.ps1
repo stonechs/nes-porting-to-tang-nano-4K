@@ -14,13 +14,14 @@ if (-not $vsPath) { throw 'Visual Studio C++ Build Tools installation not found.
 $vsDevCmd = Join-Path $vsPath 'Common7\Tools\VsDevCmd.bat'
 if (-not (Test-Path $vsDevCmd)) { throw "VsDevCmd.bat not found: $vsDevCmd" }
 
-$buildDir = Join-Path $projectRoot 'impl\sim\hyperram_burst16'
+$buildDir = Join-Path $projectRoot ("impl\sim\hyperram_burst16_" + (Get-Date -Format yyyyMMdd_HHmmss_fff))
 New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
 $env:VERILATOR_ROOT = $verilatorRoot
 $rtl = @(
     (Join-Path $PSScriptRoot 'hyperram_burst16_user_model.v'),
     (Join-Path $PSScriptRoot 'nes4k_memory_controller_burst16_tb.sv'),
-    (Join-Path $repoRoot 'NES\fpganes\src\NES4KMemoryController.v')
+    (Join-Path $repoRoot 'NES\fpganes\src\NES4KMemoryController.v'),
+    (Join-Path $repoRoot 'NES\fpganes\src\NES4KGowinHyperRAM.v')
 )
 & $verilator --cc --exe --main --timing -Wno-fatal -Wno-WIDTHEXPAND -Wno-PINMISSING --top-module nes4k_memory_controller_burst16_tb --Mdir $buildDir @rtl
 if ($LASTEXITCODE -ne 0) { throw "Verilator elaboration failed ($LASTEXITCODE)" }

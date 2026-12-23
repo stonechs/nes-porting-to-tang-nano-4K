@@ -26,7 +26,7 @@ module nes4k_memory_controller_burst16_tb;
     .read_cpu(1'b0),.read_ppu(1'b0),.write_ppu(1'b0),
     .addr_ppu(24'b0),.din_ppu(8'b0),.dout_cpu(),.dout_ppu(),
     .cart_cpu_addr(24'b0),.cart_cpu_din(8'b0),.cart_cpu_we(1'b0),
-    .cart_cpu_req(req),.cart_cpu_req_addr(req_addr),
+    .ppu_clk(core_clk),.loader_prg_wide(1'b0),.loader_prg_wdata(32'b0),.cart_cpu_req(req),.cart_cpu_req_addr(req_addr),
     .cart_cpu_req_data(req_wdata),.cart_cpu_req_we(req_we),
     .cart_cpu_ack(ack),.cart_cpu_req_rdata(req_rdata),
     .cart_cpu_req_word(req_word),.cart_cpu_req_word_mask(req_word_mask),
@@ -41,8 +41,8 @@ module nes4k_memory_controller_burst16_tb;
     .dbg_oam_dma_start(1'b0),.dbg_oam_dma_page(8'b0));
 
   always @(posedge user_clk) begin
-    if (!reset && dut.cmd_en_r) begin
-      if (dut.cmd_r) write_commands<=write_commands+1;
+    if (!reset && dut.gowin_bridge.cmd_en) begin
+      if (dut.gowin_bridge.cmd) write_commands<=write_commands+1;
       else read_commands<=read_commands+1;
     end
   end
@@ -65,7 +65,7 @@ module nes4k_memory_controller_burst16_tb;
     end
     @(negedge user_clk); req=0;
     wait(ack===1'b0);
-    wait(dut.state==dut.IDLE);
+    wait(dut.gowin_bridge.state==dut.gowin_bridge.IDLE);
     repeat(1) @(posedge user_clk);
   endtask
 
@@ -101,9 +101,9 @@ module nes4k_memory_controller_burst16_tb;
 
     if (write_commands!=64 || read_commands!=64)
       $fatal(1,"command count mismatch: writes=%0d reads=%0d",write_commands,read_commands);
-    if (dut.hyperram_i.write_beat_count!=256 || dut.hyperram_i.read_beat_count!=256)
+    if (dut.gowin_bridge.hyperram_i.write_beat_count!=256 || dut.gowin_bridge.hyperram_i.read_beat_count!=256)
       $fatal(1,"each command must transfer four beats: write beats=%0d read beats=%0d",
-             dut.hyperram_i.write_beat_count,dut.hyperram_i.read_beat_count);
+             dut.gowin_bridge.hyperram_i.write_beat_count,dut.gowin_bridge.hyperram_i.read_beat_count);
     $display("PASS: Burst16 aligned address, 4 beats, byte lanes, masks, ACK, and boundary data verified");
     $finish;
   end

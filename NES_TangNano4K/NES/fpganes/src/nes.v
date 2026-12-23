@@ -122,6 +122,7 @@ endmodule
 
 module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE = 0,
             parameter USE_CPU_PRG_WORD_CACHE = 0,
+            parameter USE_MAPPER0_ONLY = 0,
             parameter BG_TILE_PROBE = 0, parameter SPRITE_MAP_PROBE = 0,
             parameter BG_TILE_ROW_PROBE = 0, parameter SPRITE_WINDOW_PROBE = 0,
             parameter [8:0] SPRITE_WINDOW_START_Y = 9'd118,
@@ -249,8 +250,8 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
   always @(posedge clk) begin
     if (reset) begin
       hyperram_ack_seen<=0;
-      cpu_prg_word_cache<=0; cpu_prg_word_tag<=0; cpu_prg_word_valid<=0;
-      cpu_prg_cached_read_data<=0; cpu_prg_cached_read_pending<=0;
+      cpu_prg_word_valid<=0;
+      cpu_prg_cached_read_pending<=0;
     end else begin
       // The controller holds ACK and its response bundle until this side drops
       // REQ. Use raw ACK throughout this related-clock handshake. Keep only a
@@ -290,7 +291,7 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
                               (dma_aout_enable || !pause_cpu);
   always @(posedge clk) begin
     if (reset || !USE_HYPERRAM_HANDSHAKE) begin
-      hyperram_req<=0; hyperram_busy<=0; hyperram_addr<=0; hyperram_data<=0; hyperram_we<=0;
+      hyperram_req<=0; hyperram_busy<=0; hyperram_we<=0;
       dma_hyper_read_pending<=0; dma_hyper_read_addr<=0;
     end else begin
       // Keep the CPU request pending while the previous level ACK returns low.
@@ -756,9 +757,25 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
   wire cart_ce = (cpu_cycle_counter == 0) && ce;
   wire mapper_irq;
   wire has_chr_from_ppu_mapper;
+  generate if (USE_MAPPER0_ONLY) begin : mapper0_only
+    wire [21:0] mapper0_prg, mapper0_chr;
+    wire mapper0_prg_allow, mapper0_chr_allow, mapper0_vram_a10, mapper0_vram_ce;
+    MMC0 mapper0(clk, cart_ce, mapper_flags, prg_addr, mapper0_prg,
+                 prg_read, prg_write, prg_din, mapper0_prg_allow,
+                 chr_addr, mapper0_chr, mapper0_chr_allow, mapper0_vram_a10, mapper0_vram_ce);
+    assign prg_linaddr = prg_addr < 16'h2000 ? {11'b11_1000_0000_0, prg_addr[10:0]} :
+                        {mapper0_prg[21:15], mapper0_prg[14] & (|mapper_flags[10:8]), mapper0_prg[13:0]};
+    assign prg_allow = mapper0_prg_allow || prg_addr < 16'h2000;
+    assign chr_linaddr = mapper0_vram_ce ? {11'b11_0000_0000_0, mapper0_vram_a10, chr_addr[9:0]} : mapper0_chr;
+    assign chr_allow = mapper0_chr_allow;
+    assign vram_a10 = mapper0_vram_a10, vram_ce = mapper0_vram_ce;
+    assign has_chr_from_ppu_mapper = 1'b0, chr_from_ppu_mapper = 8'h00;
+    assign prg_dout_mapper = 8'hff, mapper_irq = 1'b0;
+  end else begin : mapper_all
   MultiMapper multi_mapper(clk, cart_ce, ce, reset, mapper_ppu_flags, mapper_flags, 
                            prg_addr, prg_linaddr, prg_read, prg_write, prg_din, prg_dout_mapper, from_data_bus, prg_allow,
                            chr_read, chr_addr, chr_linaddr, chr_from_ppu_mapper, has_chr_from_ppu_mapper, chr_allow, vram_a10, vram_ce, mapper_irq);
+  end endgenerate
   assign chr_to_ppu = has_chr_from_ppu_mapper ? chr_from_ppu_mapper : memory_din_ppu;
                              
   // Mapper IRQ seems to be delayed by one PPU clock.   

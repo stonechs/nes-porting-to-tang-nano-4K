@@ -30,7 +30,7 @@ module nes4k_memory_controller_tb;
   tri [7:0] hdq;
 
   NES4KMemoryController dut(
-    .clk(core_clk),.ppu_clk(ppu_clk),.ref_clk(ref_clk),.cycle(cycle),
+    .clk(core_clk),.loader_prg_wide(1'b0),.loader_prg_wdata(32'b0),.ppu_clk(ppu_clk),.ref_clk(ref_clk),.cycle(cycle),
     .read_cpu(read_cpu),.read_ppu(read_ppu),.write_ppu(write_ppu),
     .addr_ppu(addr_ppu),.din_ppu(din_ppu),
     .dout_cpu(dout_cpu),.dout_ppu(dout_ppu),
@@ -49,7 +49,7 @@ module nes4k_memory_controller_tb;
 
   task wait_idle;
     begin
-      wait(dut.state==0 && dut.command_gap==0);
+      wait(dut.gowin_bridge.state==0 && dut.gowin_bridge.command_gap==0);
       repeat(2) @(posedge clk_mctr);
     end
   endtask
@@ -82,8 +82,8 @@ module nes4k_memory_controller_tb;
         @(posedge ppu_clk); #1; addr_ppu=a; din_ppu=d; write_ppu=1;
         @(negedge ppu_clk); #1; write_ppu=0;
       end else begin
-        @(negedge core_clk); addr_ppu=a; din_ppu=d; write_ppu=1;
-        @(negedge core_clk); write_ppu=0;
+        @(posedge ppu_clk); #1; addr_ppu=a; din_ppu=d; write_ppu=1;
+        @(negedge ppu_clk); #1; write_ppu=0;
       end
       repeat(3) @(posedge core_clk);
     end
@@ -95,8 +95,8 @@ module nes4k_memory_controller_tb;
         @(posedge ppu_clk); #1; addr_ppu=a; read_ppu=1;
         @(negedge ppu_clk); #1; read_ppu=0;
       end else begin
-        @(negedge core_clk); addr_ppu=a; read_ppu=1;
-        @(negedge core_clk); read_ppu=0;
+        @(posedge ppu_clk); #1; addr_ppu=a; read_ppu=1;
+        @(negedge ppu_clk); #1; read_ppu=0;
       end
       repeat(3) @(posedge core_clk);
       if (dout_ppu!==expected) $fatal(1,"PPU read %h returned %h expected %h",a,dout_ppu,expected);
@@ -172,8 +172,8 @@ module nes4k_memory_controller_tb;
 
     wait_idle();
 
-    writes_before_local=dut.hyperram_i.write_beat_count;
-    reads_before_local=dut.hyperram_i.read_beat_count;
+    writes_before_local=dut.gowin_bridge.hyperram_i.write_beat_count;
+    reads_before_local=dut.gowin_bridge.hyperram_i.read_beat_count;
     ppu_write(24'h20005B,8'h91); // on-chip CHR RAM write
     ppu_read_check(24'h20005B,8'h91);
     ppu_read_check(24'h20005A,8'h00);
@@ -181,9 +181,9 @@ module nes4k_memory_controller_tb;
     ppu_read_check(24'h200003,8'h59);
     ppu_write(24'h30005B,8'h73); // existing 2 KiB nametable RAM
     ppu_read_check(24'h30005B,8'h73);
-    if (dut.hyperram_i.write_beat_count!=writes_before_local || dut.hyperram_i.read_beat_count!=reads_before_local)
+    if (dut.gowin_bridge.hyperram_i.write_beat_count!=writes_before_local || dut.gowin_bridge.hyperram_i.read_beat_count!=reads_before_local)
       $fatal(1,"PPU local CHR/VRAM access reached HyperRAM");
-    if (dut.state!=0 || cart_cpu_req || cart_cpu_ack)
+    if (dut.gowin_bridge.state!=0 || cart_cpu_req || cart_cpu_ack)
       $fatal(1,"PPU local CHR/VRAM access entered HyperRAM arbitration");
 
     $display("PASS: HyperRAM CPU burst and on-chip CHR/VRAM tests");

@@ -1,19 +1,20 @@
-# Tang Nano 4K NES experiment: 75 MHz LiteX and PPU /14.
+# Tang Nano 4K NES experiment: 150 MHz Gowin PHY and PPU /14.
 # External board oscillator: 27 MHz.
 create_clock -name clk27M -period 37.037 -waveform {0 18.518} [get_ports {clk27M}]
 
-# CPU/HyperRAM PLL: 27 MHz * 25 / 9 = 75 MHz (Gowin PLLVR settings).
-create_generated_clock -name clk_hyperram_ref -source [get_ports {clk27M}] -multiply_by 25 -divide_by 9 [get_pins {cpuclk/pllvr_inst/CLKOUT}]
+# HyperRAM PLL: 27 MHz * 50 / 9 = 150 MHz (Gowin PLLVR settings).
+create_generated_clock -name clk_hyperram_ref -source [get_ports {clk27M}] -multiply_by 50 -divide_by 9 [get_pins {cpuclk/pllvr_inst/CLKOUT}]
 
 # Display PLL supplies 126 MHz TMDS; CLKDIV /5 produces 25.2 MHz pixels.
 create_generated_clock -name clk_display_x5 -source [get_ports {clk27M}] -multiply_by 14 -divide_by 3 [get_pins {memclk/pllvr_inst/CLKOUT}]
 create_generated_clock -name clk_display_pixel -source [get_pins {memclk/pllvr_inst/CLKOUT}] -divide_by 5 [get_pins {u_div_5/clkdiv_inst/CLKOUT}]
 
-# LiteX user clock and NES control clock are the same 37.5 MHz clock.
-create_generated_clock -name clk_system -source [get_pins {cpuclk/pllvr_inst/CLKOUT}] -divide_by 2 [get_nets {core_divider[1]}]
+# Gowin IP user clock is 75 MHz. The optional 37.5 MHz debug clock
+# is optimized away in the release build when no debug logic uses it.
+create_generated_clock -name clk_hyperram_user -source [get_pins {cpuclk/pllvr_inst/CLKOUT}] -divide_by 2 [get_nets {clk_dram}]
 
-# PPU toggles every 7 PHY cycles, giving a divide-by-14 clock.
-create_generated_clock -name clk_nes_ppu -source [get_pins {cpuclk/pllvr_inst/CLKOUT}] -edges {13 27 41} [get_nets {nes_clock_gen/clk_nes}]
+# PPU toggles every 7 user cycles, giving a divide-by-14 clock.
+create_generated_clock -name clk_nes_ppu -source [get_nets {clk_dram}] -edges {13 27 41} [get_nets {nes_clock_gen/clk_nes}]
 
 # Do not use an asynchronous clock group here. Gowin also cuts the derived
 # PPU/nametable paths when the parent user clock is placed in such a group.
@@ -44,12 +45,8 @@ report_timing -setup -from_clock [get_clocks {clk_nes_cpuram}] -to_clock [get_cl
 report_timing -setup -max_paths 50 -max_common_paths 1
 report_timing -hold -max_paths 50 -max_common_paths 1
 
-# Focused reports only. Keep all paths timed while diagnosing the LiteX PHY
-# and Wishbone user interface. These commands add no timing exceptions.
+# Focused reports for the Gowin PHY. These commands add no timing exceptions.
 report_timing -setup -from_clock [get_clocks {clk_hyperram_ref}] -to_clock [get_clocks {clk_hyperram_ref}] -max_paths 20 -max_common_paths 1
-report_timing -setup -from_clock [get_clocks {clk_system}] -to_clock [get_clocks {clk_system}] -max_paths 20 -max_common_paths 1
-report_timing -setup -from_clock [get_clocks {clk_system}] -to_clock [get_clocks {clk_hyperram_ref}] -max_paths 20 -max_common_paths 1
-report_timing -setup -from_clock [get_clocks {clk_hyperram_ref}] -to_clock [get_clocks {clk_system}] -max_paths 20 -max_common_paths 1
 
 # Inspect the PPU-clocked USER1 bridge separately.
 report_timing -setup -from_clock [get_clocks {clk_nes_ppu}] -to [get_pins {jtag_rom_bridge/*/D}] -max_paths 20 -max_common_paths 1

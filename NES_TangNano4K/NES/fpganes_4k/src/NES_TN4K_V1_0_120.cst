@@ -18,8 +18,3 @@ IO_PORT "tmds_d_p[2]" PULL_MODE=NONE DRIVE=3.5;
 IO_PORT "tmds_d_n[2]" PULL_MODE=NONE DRIVE=3.5;
 IO_LOC "LED[0]" 10;
 IO_PORT "LED[0]" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
-
-// LiteX experiment: keep the bridge and PHY near the bottom-edge HyperRAM IO.
-// Region placement allows other logic in the same area. IO pins remain fixed.
-GROUP hr_litex = { "memory/litex_bridge/*" };
-GRP_LOC hr_litex R[10:18]C[5:32];

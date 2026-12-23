@@ -1,5 +1,5 @@
 // Experimental single-port HyperRAM bridge for the Tang Nano 4K NES port.
-// LiteX x8 HyperRAM, 32-bit Wishbone, non-burst.
+// Gowin HyperRAM IP with a 32-bit host data path.
 module NES4KMemoryController(
  input clk, input ref_clk, input [8:0] cycle,
  input read_cpu, input read_ppu, input write_ppu,
@@ -36,14 +36,18 @@ module NES4KMemoryController(
  wire [31:0] bridge_word;
  wire [3:0] bridge_mask;
  assign ps_calib=init_calib;
- wire litex_user_clk;
- assign clk_mctr=litex_user_clk;
- NES4KLiteXHyperRAM litex_bridge (
-   .clk_dram(clk_dram), .sys_clk(clk), .raw_reset(raw_reset), .pll_lock(pll_lock),
-   .req(cart_cpu_req), .req_addr(cart_cpu_req_addr), .req_data(cart_cpu_req_data),
-   .req_we(cart_cpu_req_we), .req_wide(loader_prg_wide), .req_wdata(loader_prg_wdata),
-   .ack(cart_cpu_ack), .rdata(bridge_rdata),
-   .rword(bridge_word), .rmask(bridge_mask), .init_done(init_calib), .user_clk(litex_user_clk),
+ wire gowin_user_clk;
+ assign clk_mctr=gowin_user_clk;
+ // JTAG transfers complete words; CPU byte writes enable one byte lane.
+ wire [31:0] bridge_wdata = loader_prg_wide ? loader_prg_wdata : {4{cart_cpu_req_data}};
+ wire [3:0] bridge_sel = loader_prg_wide ? 4'hf : (4'b0001 << cart_cpu_req_addr[1:0]);
+ assign bridge_rdata=bridge_word[cart_cpu_req_addr[1:0]*8 +: 8];
+ NES4KGowinHyperRAM gowin_bridge (
+   .ref_clk(ref_clk), .clk_dram(clk_dram), .raw_reset(raw_reset), .pll_lock(pll_lock),
+   .req(cart_cpu_req), .req_addr(cart_cpu_req_addr), .req_we(cart_cpu_req_we),
+   .req_sel(bridge_sel), .req_wdata(bridge_wdata),
+   .ack(cart_cpu_ack), .rword(bridge_word), .rmask(bridge_mask),
+   .init_done(init_calib), .user_clk(gowin_user_clk),
    .ck(O_hpram_ck), .ck_n(O_hpram_ck_n), .rwds(IO_hpram_rwds), .dq(IO_hpram_dq),
    .reset_n(O_hpram_reset_n), .cs_n(O_hpram_cs_n));
 
