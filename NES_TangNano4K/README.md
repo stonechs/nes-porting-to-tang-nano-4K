@@ -1,8 +1,10 @@
-# Tang Nano 4K NES V3.1.2
+# Tang Nano 4K NES V3.1.8
 
 当前版本使用 LiteX HyperRAM，PHY 75 MHz，系统 37.5 MHz，读 latency=3、写 latency=7，burst 关闭。HDMI-a 输出保留双 Pulse、Triangle 和 Noise，默认裁剪 DMC。
 
-[位流、ROM 加载器和虚拟手柄](dist/V3.1.2/README.md) · [验证状态](docs/project_status.md)
+[V3.1.2 发布件](dist/V3.1.2/README.md) · [验证状态](docs/project_status.md)
+
+V3.1.8 将 V3.1.6 的 CPU PC 面积优化和 V3.1.7 的 JTAG ROM 透传合入正式版本。全量仿真和 Gowin 构建已通过，尚未上板验证。详见 [版本记录](docs/release_v3.1.8.md)。
 
 V3.1.2 修正 PPU 时钟约束相位、帧重锚精灵溢出清除和 CHR 写保护。专项仿真及 Gowin 构建通过，时序尚未签核，实板验证待完成。
 
