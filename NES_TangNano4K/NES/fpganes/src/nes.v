@@ -130,7 +130,7 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
             parameter SPRITE_WINDOW_ROW_ROTATE = 1,
             parameter [3:0] SPRITE_WINDOW_FIXED_ROW = 4'd8,
             parameter SPRITE_FRAME_COUNT_PROBE = 0, parameter ENABLE_DMC = 1,
-            parameter ENABLE_UART = 1)(input clk, input reset, input ce,
+            parameter ENABLE_UART = 1, parameter ENABLE_APU = 1)(input clk, input reset, input ce,
            input [31:0] mapper_flags,
            output [15:0] sample, // sample generated from APU
            output [5:0] color,  // pixel generated from PPU
@@ -421,6 +421,7 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
   wire apu_cs = addr >= 'h4000 && addr < 'h4018;
   wire [7:0] apu_dout;
   wire apu_irq;
+  generate if (ENABLE_APU) begin : gen_apu
   APU #(.ENABLE_DMC(ENABLE_DMC)) apu(clk, apu_ce, reset,
           addr[4:0], dbus, apu_dout, 
           mw_int && apu_cs, mr_int && apu_cs,
@@ -432,6 +433,10 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
           from_data_bus,
           odd_or_even,
           apu_irq);
+  end else begin : gen_no_apu
+    assign apu_dout = 8'h00, sample = 16'h0000;
+    assign apu_dma_request = 1'b0, apu_dma_addr = 16'h0000, apu_irq = 1'b0;
+  end endgenerate
 
   // Joypads are mapped into the APU's range.
   wire joypad1_cs = (addr == 'h4016);

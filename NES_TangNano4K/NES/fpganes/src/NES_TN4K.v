@@ -9,6 +9,8 @@
 `define NES_4K_HDMI_OUTPUT
 // Trim DMC sampling, DMA and IRQ from the 4K release.
 `define NES_4K_NO_DMC
+// Black-screen diagnosis: remove the APU core.
+`define NES_4K_NO_APU
 `define NES_4K_JTAG_ROM
 // Leave NES_4K_ENABLE_DIAGNOSTICS undefined in release builds. Define it in
 // the compiler options to restore USER1 timing/stat snapshots and overlays.
@@ -42,6 +44,12 @@ module NES_TN4K(
 `else
   localparam ENABLE_NES_DMC = 1;
   localparam [4:0] NES_AUDIO_CHANNELS = 5'b11111;
+`endif
+
+`ifdef NES_4K_NO_APU
+  localparam ENABLE_NES_APU = 0;
+`else
+  localparam ENABLE_NES_APU = 1;
 `endif
 
   // LED[0] is a board-visible heartbeat from the DVI pixel-clock domain; other LEDs stay inactive.
@@ -595,7 +603,11 @@ wire raster_sync = (sample_x == -11'sd65) && (sample_y == 10'sd0);
 assign cx = sample_x[9:0];
 assign cy = sample_y[9:0];
 wire [15:0] sample;
+`ifdef NES_4K_NO_APU
+wire [15:0] sound_signal = 16'h0000;
+`else
 wire [15:0] sound_signal = {~sample[15], sample[14:0]};
+`endif
 wire audio_strobe;
  wire [15:0] hdmi_pcm;
  NES4KHdmiAudio audio_bridge(
@@ -757,7 +769,7 @@ wire audio_strobe;
 NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
        .USE_CPU_PRG_WORD_CACHE(1), .USE_MAPPER0_ONLY(1), .BG_TILE_PROBE(0),
        .SPRITE_MAP_PROBE(0), .BG_TILE_ROW_PROBE(0), .SPRITE_WINDOW_PROBE(0),
-       .SPRITE_FRAME_COUNT_PROBE(0), .ENABLE_DMC(ENABLE_NES_DMC), .ENABLE_UART(0)) nes(clk_nes, reset_nes, run_nes,
+       .SPRITE_FRAME_COUNT_PROBE(0), .ENABLE_DMC(ENABLE_NES_DMC), .ENABLE_UART(0), .ENABLE_APU(ENABLE_NES_APU)) nes(clk_nes, reset_nes, run_nes,
           core_mapper_flags,
           sample, color,
           joypad_strobe, joypad_clock, {joypad_bits2[0], joypad_bits[0]},
