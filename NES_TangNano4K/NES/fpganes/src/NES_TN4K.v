@@ -731,6 +731,21 @@ wire audio_strobe;
   wire [7:0] chr_dout;
   wire [7:0] joypad_bits, joypad_bits2;
   wire [1:0] last_joypad_clock;
+  // NES port widths must remain explicit when trimming button diagnostics.
+  wire [31:0] dbgadr;
+  wire [1:0] dbgctr;
+  wire [31:0] dbg_source, dbg_rom_data, dbg_ram_write, dbg_readback;
+  wire [41:0] dbg_cpu_oam_y_trace, dbg_cpu_oam_dma_y_trace;
+  assign dbg_cpu_oam_y_trace = 42'b0;
+  assign dbg_cpu_oam_dma_y_trace = 42'b0;
+  wire dbg_oam_dma_start;
+  wire [7:0] dbg_oam_dma_page;
+  wire [14:0] dbg_cpu_commit_count;
+  wire [31:0] dbg_core_read;
+  wire [1:0] cpu_cycle_counter;
+  wire [21:0] chr_linaddr;
+  wire [7:0] prg_din;
+  wire [15:0] cpu_addr, cpu_pc;
 
 `ifdef NES_4K_TRIM
   wire [31:0] core_mapper_flags = {mapper_flags[31:8], 8'h00}; // Mapper 0 only.
