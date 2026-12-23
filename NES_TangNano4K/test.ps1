@@ -18,6 +18,7 @@ $tests = @(
     'run_chr_write_window_tb.ps1',
     'run_cpu_pc_equivalence_tb.ps1',
     'run_cpu_local_ppu_tb.ps1',
+    'run_nrom_prg_start_tb.ps1',
     'run_litex_hyperram_bridge_tb.ps1',
     'run_gowin_hyperram_word_tb.ps1',
     'run_litex_hyperram_word_tb.ps1',

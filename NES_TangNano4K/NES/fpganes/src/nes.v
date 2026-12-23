@@ -283,11 +283,10 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
   wire cpu_prg_word_cache_hit = USE_CPU_PRG_WORD_CACHE && prg_read && prg_allow &&
       !prg_write && (prg_linaddr[21:18] != 4'hE) &&
       (cpu_prg_word_tag == prg_linaddr[21:2]) && cpu_prg_word_valid[prg_linaddr[1:0]];
-  wire external_cpu_request = (prg_read || prg_write) && prg_allow &&
-                              (prg_linaddr[21:18] != 4'hE) &&
-                              !cpu_prg_word_cache_hit &&
-                              !dma_hyper_read_pending &&
-                              (dma_aout_enable || !pause_cpu);
+  // In the 4K NROM configuration, only CPU addresses $8000-$FFFF
+  // require external PRG reads. The CPU work RAM is local BSRAM.
+  wire external_cpu_request = addr[15] && !mw_int && !cpu_prg_word_cache_hit &&
+                              !dma_hyper_read_pending && (dma_aout_enable || !pause_cpu);
   always @(posedge clk) begin
     if (reset || !USE_HYPERRAM_HANDSHAKE) begin
       hyperram_req<=0; hyperram_busy<=0; hyperram_we<=0;
