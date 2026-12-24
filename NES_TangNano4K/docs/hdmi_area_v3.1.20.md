@@ -100,7 +100,16 @@ A 没动 BCH 源码，独立综合的 assembler 行仍从 311 降至 250 LUT。�
 - `-CompareBaseline` 从基线提取三个变更模块，同步驱动伪随机 RGB 和上述 PCM。840000 个像素周期内，三路串化前的 10 位 TMDS 码字与基线相同，数据岛内每拍 9 位数据相同，共检查 399 个 ASP。其余未改模块由两边共用。此模式需要 Git 中存在基线提交。
 - 独立符号测试覆盖 10265 拍视频、控制、TERC4、保护带，另用 12 组随机包核对 BCH。Icarus 的 vvp 运行异常退出（0xC0000005），未得出 RTL 结论。相同测试经 Verilator 和 VS C++ 编译运行通过。未查明 vvp 异常原因，后续优先用项目的 Verilator 流程。
 - 通用双缓冲（`COMPACT_AUDIO=0`）同样通过 840000 拍和 399 个 ASP 的基线对照。Simple2x、帧重对齐、Sprite 0、精灵溢出、名称表下降沿、PPUDATA 压力、CHR 写入窗口七项回归全部通过。日志在 `NES_TangNano4K/NES/fpganes_4k/impl/sim/display_regression/`。
-- OSER10 使用仿真桩，未验证实际差分串行波形、接收端锁定或音质。未写入板卡 SRAM 或 Flash。下一步实板应检查启动彩条、游戏画面、连续声音和重载后恢复情况。
+- OSER10 使用仿真桩。逐拍对照覆盖串化前的码字。
+
+### 2026-12-23 实板验证
+
+本次使用提交 `cb9617f` 对应的 `candidate/NES4K.fs`，完整 SHA256 见下表。原始日志保存在本机 `build/hdmi/board_cb9617f/`。
+
+- **下载校验**　GW1NSR-4C，ID `0x0100981B`。Gowin Programmer 以 2.5 MHz 执行 SRAM Program and Verify，回读校验通过，未写 Flash。
+- **数据通路**　使用 `diagnostics/gowin_hyperram_cpu/nrom_prg_to_chr.py` 生成三组不同的 PRG 数据，每轮 USER1 写入并比对 18434 个字。CPU 从 PRG 分散读取，经 PPU 写入 CHR，三轮各 256 字节，共 768 字节全部匹配。三轮回读前八字节分别是 `1888fb08fb387a38`、`0a8320e89b9d9dc2`、`4378ba772f77428b`。
+- **游戏验证**　加载本机 `pig.NES`，18434 个字全量回读匹配，恢复运行后 USER2 为 `0x00`，虚拟手柄已重新打开。用户现场确认运行正常。
+- **验证范围**　未独立测量 HDMI 差分信号、音频电平或长时间稳定性。全局 STA 仍有 967 个 setup 违例端点。
 
 ### 复现命令
 
