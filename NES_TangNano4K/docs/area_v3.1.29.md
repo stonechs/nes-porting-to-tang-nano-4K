@@ -82,4 +82,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$t\run_nes4k_hyperram_dma_i
 
 ## 2026-12-24 实板验证
 
-提交 ba2a44e 对应的 build/final/NES4K.fs 已写入 FPGA 易失 SRAM，Gowin 校验成功。使用项目原有 mario.NES，经 USER1 写入并逐字节回读匹配 73,736 字节，CPU 暂停已解除。日志位于 build/program_v3.1.29.log 和 build/mario_v3.1.29.log。未写 Flash。画面、声音及游戏操作需由用户观察确认。
+提交 ba2a44e 对应的 build/final/NES4K.fs 已写入 FPGA 易失 SRAM，Gowin 校验成功。使用项目原有 mario.NES，经 USER1 写入并逐字节回读匹配 73,736 字节，CPU 暂停已解除。日志位于 build/program_v3.1.29.log 和 build/mario_v3.1.29.log。未写 Flash。用户确认本次 Mario 实板测试成功。未分别记录画面、声音和操作的观察细节。
