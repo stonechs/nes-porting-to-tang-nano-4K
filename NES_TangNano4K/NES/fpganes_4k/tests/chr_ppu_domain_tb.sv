@@ -100,13 +100,14 @@ module chr_ppu_domain_tb;
 
   // USER1 is oversampled at 5.357 MHz. Model 1 MHz external TCK,
   // with TDI held through the falling-edge sample window.
+  reg [32:0] rx;
   task token(input [32:0] value);
     integer i;
     begin
       user1=1; shift=1; update_dr=0; tdi=0;
       #500; tck=1; #500; tck=0; #500;
       for(i=0;i<33;i=i+1) begin
-        tdi=value[i]; shift=(i!=32);
+        tdi=value[i]; shift=(i!=32); rx[i]=tdo;
         tck=1; #500; tck=0; #500;
       end
       shift=0; update_dr=1; tck=1; #500; tck=0; #500;
@@ -132,9 +133,23 @@ module chr_ppu_domain_tb;
     token({1'b1,8'h03,24'd0});
     if(read_count==0 || last_read!==32'h78563412)
       $fatal(1,"USER1 CHR read %h count %d",last_read,read_count);
+    token({1'b1,8'h06,24'd0});
+    if (rx !== 33'h078563412) $fatal(1,"CHR TDO %h",rx);
     write_at(24'h000040,32'hdeadbeef);
     if({prg[16'h43],prg[16'h42],prg[16'h41],prg[16'h40]}!==32'hdeadbeef)
       $fatal(1,"PRG handshake failed");
+    // Check the first ACK and the final word at TDO, not just at the bus.
+    token({1'b0,32'h80000001});
+    token({1'b1,8'h01,24'h000040});
+    token({1'b1,8'h03,24'd0});
+    token(33'd0);
+    if (rx !== 33'h0deadbeef) $fatal(1,"PRG TDO first %h",rx);
+    token({1'b1,8'h06,24'd0});
+    if (rx !== 33'h080000001) $fatal(1,"PRG TDO last %h",rx);
+    token({1'b1,8'h01,24'h012000});
+    token({1'b1,8'h03,24'd0});
+    token({1'b1,8'h06,24'd0});
+    if (rx !== 33'h000001234) $fatal(1,"META TDO %h",rx);
     write_at(24'h012004,32'h4c53454e);
     if(!valid) $fatal(1,"ROM valid failed");
     @(posedge ppu_clk); #1;

@@ -5,9 +5,9 @@ module nrom_prg_start_tb;
   localparam SHARED=1;
   reg user_clk=0;
   always #6.667 user_clk=~user_clk;
-  wire clk,ram_clk,oam_slot;
+  wire clk,ram_clk,oam_slot,shared_ce;
   NESClockGen divider(.user_clk(user_clk),.divider_reset(1'b0),.reset_request(reset),
-    .ppu_clk(clk),.ram_clk(ram_clk),.oam_slot(oam_slot));
+    .ppu_clk(clk),.ram_clk(ram_clk),.oam_slot(oam_slot),.shared_ce(shared_ce));
 `else
   localparam SHARED=0;
   wire ram_clk=0, oam_slot=0;
@@ -27,6 +27,9 @@ module nrom_prg_start_tb;
   NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
         .USE_CPU_PRG_WORD_CACHE(1), .ENABLE_DMC(0), .ENABLE_APU(1),
         .ENABLE_UART(!SHARED), .SHARE_OAM_TND(SHARED)) dut (
+`ifdef TEST_SHARED_PPU
+    .user_clk(user_clk), .shared_ce(shared_ce),
+`endif
     .ram_clk(ram_clk), .oam_slot(oam_slot),
     .clk(clk), .reset(reset), .ce(1'b1), .mapper_flags(32'd0),
     .audio_channels(5'b01111), .joypad_data(2'b0),

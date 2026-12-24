@@ -9,6 +9,9 @@ module NESClockGen(
   output wire run_nes,
   output reg ram_clk,
   output reg oam_slot
+`ifdef NES_4K_AUDIO_SLOTS
+  , output wire shared_ce
+`endif
 );
   reg [2:0] divide_count = 0;
   reg ppu_clk_reg = 0;
@@ -28,6 +31,11 @@ module NESClockGen(
     end
   end
 
+
+`ifdef NES_4K_AUDIO_SLOTS
+  // The shared SDPB samples at each PPU transition and three ticks later.
+  assign shared_ce = !divider_reset && (divide_count == 6 || divide_count == 2);
+`endif
   // Two read slots per dot, three user cycles after either PPU edge.
   always @(posedge user_clk) begin
     if (divider_reset) ram_clk <= 0;

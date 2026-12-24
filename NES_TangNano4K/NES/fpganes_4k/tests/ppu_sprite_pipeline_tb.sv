@@ -4,8 +4,18 @@ module ppu_sprite_pipeline_tb;
   logic user_clk = 0;
   always #6.667 user_clk = ~user_clk;
   wire clk, ram_clk, oam_slot;
+`ifdef NES_4K_AUDIO_SLOTS
+  wire shared_ce;
+  // Exercise every APU write slot while the evaluator fills and drains OAM.
+  reg [1:0] channel=0;
+  always @(posedge ram_clk) channel <= channel + 1'b1;
+`endif
   NESClockGen divider(.user_clk(user_clk), .divider_reset(1'b0), .reset_request(1'b0),
-    .ppu_clk(clk), .run_nes(), .reset_nes(), .ram_clk(ram_clk), .oam_slot(oam_slot));
+    .ppu_clk(clk), .run_nes(), .reset_nes(), .ram_clk(ram_clk), .oam_slot(oam_slot)
+`ifdef NES_4K_AUDIO_SLOTS
+    , .shared_ce(shared_ce)
+`endif
+    );
 
   logic ce = 1;
   logic reset_line = 0;
@@ -34,7 +44,12 @@ module ppu_sprite_pipeline_tb;
   wire we;
   OamTndRam storage(.clk(clk), .ram_clk(ram_clk), .oam_slot(oam_slot),
     .oam_addr(addr), .oam_we(we), .oam_din(wdata), .oam_dout(rdata),
-    .tnd_index({1'b0,cycle[5:0]}), .tnd_value());
+    .tnd_index({1'b0,cycle[5:0]}), .tnd_value()
+`ifdef NES_4K_AUDIO_SLOTS
+    , .user_clk(user_clk), .shared_ce(shared_ce), .state_hi(),
+    .state_addr(channel), .state_next({4{cycle[7:0]}}), .state_we(1'b1), .state_clear(1'b0)
+`endif
+    );
   SpriteRAM #(.EXTERNAL_OAM(1)) oam_and_evaluator(
     .secondary_addr(addr), .secondary_we(we), .secondary_din(wdata), .secondary_dout(rdata),
     .primary_dout(8'd0),

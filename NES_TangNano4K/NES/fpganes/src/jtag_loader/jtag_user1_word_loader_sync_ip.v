@@ -72,14 +72,11 @@ module jtag_user1_word_loader_sync_ip
    wire read_capture_start = tck_fall_sys && scan_phase == SCAN_IDLE &&
                              user1_sync_sys && capture_shift_sync_sys &&
                              !update_sync_sys && !token_busy;
-   wire [31:0] read_data;
-   wire [31:0] ram_read_data;
+   wire read_complete;
    wire data_busy;
    wire address_error_set;
    wire wb_error_set;
    wire overflow_set;
-
-   assign read_data = USER1_LOOPBACK ? scan_shift_user1[31:0] : ram_read_data;
 
    // USER2 空闲时已预装状态，首位立即可见，供首次下降沿取走。
    assign o_jtag_tdo = i_jtag_user1 ? scan_shift_user1[0] :
@@ -135,13 +132,11 @@ module jtag_user1_word_loader_sync_ip
          // 使 GW_JTAG 在下降沿取走下一位。
          if (tck_rise_sys && scan_phase == SCAN_SHIFT && user1_sync_sys)
             scan_shift_user1 <= {1'b0, scan_shift_user1[32:1]};
-         // Capture the current free-running RAM output before the deferred
-         // address increment takes effect. The scan register then holds the
-         // sampled word; no RAM-output hold logic is added.
-         // A rejected scan must not overwrite an in-flight write payload.
-         if (scan_phase == SCAN_IDLE && user1_sync_sys && !token_busy &&
-             capture_shift_sync_sys && !update_sync_sys && !USER1_LOOPBACK)
-            scan_shift_user1 <= {1'b0, read_data};
+         // The read token is consumed at ACK. Reuse its shift register for
+         // the response until the next accepted scan, including READ_DATA_END.
+         // A scan arriving while busy is dropped and cannot shift this word.
+         if (read_complete && !USER1_LOOPBACK)
+            scan_shift_user1 <= {1'b0, i_wb_rdt};
 
          if (tck_fall_sys) begin
             if (!user1_sync_sys) begin
@@ -229,7 +224,7 @@ module jtag_user1_word_loader_sync_ip
    end
 
    jtag_user1_word_loader_ram #(.MEM_BYTES(MEM_BYTES),
-      .WORD_ADDR_WIDTH(WORD_ADDR_WIDTH), .BUFFER_READ_DATA(1),
+      .WORD_ADDR_WIDTH(WORD_ADDR_WIDTH), .BUFFER_READ_DATA(0),
       .DEFER_READ_ADDRESS_INCREMENT(0)) ram_controller (
       .i_clk(i_sys_clk), .i_rst(i_rst), .i_read_capture(read_capture_start),
       .i_token(scan_shift_user1),
@@ -238,8 +233,8 @@ module jtag_user1_word_loader_sync_ip
       .o_wb_dat(o_wb_dat), .o_wb_sel(o_wb_sel), .o_wb_we(o_wb_we),
       .o_wb_cyc(o_wb_cyc), .i_wb_rdt(i_wb_rdt),
       .i_wb_ack(i_wb_ack), .i_wb_error(i_wb_error),
-      .o_read_data(ram_read_data), .o_read_data_toggle(),
-      .o_read_complete(),
+      .o_read_data(), .o_read_data_toggle(),
+      .o_read_complete(read_complete),
       .o_data_busy(data_busy), .o_address_error_set(address_error_set),
       .o_wb_error_set(wb_error_set), .o_overflow_set(overflow_set),
       .o_write_done()
