@@ -79,4 +79,12 @@ powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1
 
 原始 V3.1.22 报告位于同级工作树 `../nes322-pulse/build/Rfinal/`。本机本轮各组源码与报告见 `build/A/`、`build/B/`、`build/C/`，日志在 `build/A.log`、`build/B.log`、`build/C.log`。最终位流 `build/C/NES4K.fs` 与工程输出 SHA256 相同，为 `4C568DC498A7870A989853D92415E30CD013D21E9356E082FABA20DFF37FF8F2`。
 
-本轮未运行全仓库回归，未上板，未验证画面和声音。后续板测重点为精灵密集画面、Sprite 0 分屏、CPU 对 $2004 的访问与音频。
+本轮未运行全仓库回归。
+
+## 2026-12-24 实板无头验证
+
+在 `bea7866` 工作树核对上述位流哈希。Gowin Programmer 以 2.5 MHz 扫描到一颗 GW1NSR-4C（ID `0x0100981B`）。对 `build/C/NES4K.fs` 执行 SRAM Program and Verify，写入和读回均达到 100%，报告 `Verify success`。User Code `0x0000E675` 与位流一致，Status Code 为 `0x0003B020`。未写 Flash。
+
+使用 `NES_TangNano4K/dist/V3.1.20/load_rom_user1.py` 在通道 0 加载与前版相同的 `pig.NES`，ROM SHA256 为 `56B50A3C7BED3F3E9BE61C8D330FA9733D948F3C39D735EE3BAABF064F77860E`。USER1 标称 TCK 1 MHz。USER2 在 HOLD、WRITE、READBACK、RESUME 四阶段依次为 `0x10`、`0x30`、`0x10`、`0x00`。18434 个 32 位字（73736 字节）全量回读一致，CPU 暂停解除。日志位于本机 `build/program_v3.1.23.log` 和 `build/pig_v3.1.23.log`。
+
+本次未采集 HDMI 画面或音频。回读覆盖加载数据，无法直接判定游戏运行、二级 OAM 绘制、Sprite 0 分屏或混音效果。
