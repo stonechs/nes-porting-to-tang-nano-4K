@@ -106,4 +106,10 @@ powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1
 
 C 复建文件为 `NES_TangNano4K/NES/fpganes_4k/impl/pnr/NES4K.fs`，备份在 `build/final/NES4K.fs`。SHA256 为 `D604B25FF8552E1F9A9B89C8B73E06794B8DA89F603C9C08AC99E0729D114B69`。两次 C 构建的 784 行位流只有第 19 行生成时间注释不同，布线资源和 Fmax 一致。
 
-本轮尚未上板。后续优先检查 Pig 颜色和精灵、Mario 滚动时的调色板与状态栏，以及 HDMI 音频。V3.1.24 的实板记录仅适用于基线。
+## 2026-12-24 · 无头实板验证
+
+对提交 `3a3656f` 的 C 复建位流执行实板验证。扫描时显式指定 `--cable-index 0` 会优先选中 GWU2X 并报连接失败，扫描没有执行写入。改用 `--cable "Gowin USB Cable(FT2CH)" --channel 0 --frequency 2.5MHz` 后识别到一颗 GW1NSR-4C（ID `0x0100981B`）。Gowin Programmer 操作 4 写入易失 SRAM 并回读校验，均达 100%，报告 `Verify success`。User Code `0x0000E674` 与位流头一致，Status Code `0x0003B020`。没有写 Flash。
+
+使用与 V3.1.24 相同的本地 `pig.NES`（SHA256 `56B50A3C7BED3F3E9BE61C8D330FA9733D948F3C39D735EE3BAABF064F77860E`）。沿用依赖齐全的 `dist/V3.1.20/load_rom_user1.py`，通道 0，标称 TCK 1 MHz。输入 24,592 字节，生成 18,434 个 32 位字（73,736 字节），全量回读逐字节一致。HOLD、WRITE、READBACK、RESUME 的 USER2 依次为 `0x10`、`0x30`、`0x10`、`0x00`，CPU 暂停已解除。加载器耗时 4.758 秒。
+
+本地日志位于 `build/scan_board_v3.1.25.log`、`build/program_v3.1.25.log`、`build/pig_v3.1.25.log`。无头回读无法确认游戏进度、调色板、精灵显示或 HDMI 音频。本次保留 Pig，未加载 Mario。

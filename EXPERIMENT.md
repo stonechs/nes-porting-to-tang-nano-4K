@@ -1,6 +1,6 @@
 # V3.1.25 · 主 OAM 与调色板共享 BSRAM
 
-2026-12-24 01:21:08 −05:00，仓库 `D:/2026work/hi631nes`，基于实板确认后的 V3.1.24 `1a9f0acd6817ef9c1de103ea8591d38fa681e34b`，在独立工作树 `D:/2026work/experiments/nes325-area` 创建 `exp/nes325-area`。利用 $2004、$2007 互斥写和每像素两个读时隙，验证能否消除调色板寄存器及读选择器。选用 C，布线 Logic 4130 → 3980，FF 2448 → 2297，空闲 CLS 50 → 110，BSRAM 10/10。全局时序未签核，未上板。工作树 `build/A` 至 `build/D` 和 `build/final` 保留本地报告、候选位流和输入快照。详见[复现命令、测量和验证记录](NES_TangNano4K/docs/ppu_palette_v3.1.25.md)。归档提交可用 `git log -1 --format=%H -- NES_TangNano4K/docs/ppu_palette_v3.1.25.md` 查询。
+2026-12-24 01:21:08 −05:00，仓库 `D:/2026work/hi631nes`，基于实板确认后的 V3.1.24 `1a9f0acd6817ef9c1de103ea8591d38fa681e34b`，在独立工作树 `D:/2026work/experiments/nes325-area` 创建 `exp/nes325-area`。利用 $2004、$2007 互斥写和每像素两个读时隙，验证能否消除调色板寄存器及读选择器。选用 C，布线 Logic 4130 → 3980，FF 2448 → 2297，空闲 CLS 50 → 110，BSRAM 10/10。全局时序未签核。2026-12-24，`3a3656f` 的 C 复建位流通过 SRAM 校验和 Pig 全量回读，CPU 暂停已解除，未采集画面或声音。工作树 `build/A` 至 `build/D` 和 `build/final` 保留本地报告、候选位流和输入快照。详见[复现命令、测量和验证记录](NES_TangNano4K/docs/ppu_palette_v3.1.25.md)。归档提交可用 `git log -1 --format=%H -- NES_TangNano4K/docs/ppu_palette_v3.1.25.md` 查询。
 
 # V3.1.24 · 二级 OAM 与 TND 混音共享 BSRAM
 
