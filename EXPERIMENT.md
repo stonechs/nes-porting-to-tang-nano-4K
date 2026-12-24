@@ -1,31 +1,43 @@
-# Experiment record: nes329-area
+# Experiment record: V3.1.30 L+A+B 联合 LUT
 
 ## Goal
-通过时分复用和共用片内 RAM，将整机 PNR Logic 降低至少 10%，保留当前游戏与音视频功能。
+- Hypothesis: 展开微码 L 到 A 的译码，联合优化 B 的操作码译码，用 LUT 替代一块微码 BSRAM。
+- Configuration: 开启 --dont-care。
 
 ## Baseline
 - Repository: D:\2026work\hi631nes
-- Base ref: V3.1.28
-- Base commit: 2eb96340ac5829b70540a5da0f699ec0dff5a897
-- Experiment mode (detached / long-lived branch): Branch
-- Started (local time): 2026-12-24 10:31:29 -05:00
+- Base ref: e6818ec
+- Base commit: e6818ec955cca4a83539adaeb081db1aa2afd2ea
+- Started: 2026-12-24
 
 ## Changes
-四通道 APU 共享，CPU 指令表和音频表使用次级 OAM 的空闲空间。简化加减器、HyperRAM 启动和片选、USER1 地址和音频分频。见[完整实验记录](NES_TangNano4K/docs/area_v3.1.29.md)。
+- 将 L[{IR,State}] 与 A[L[4:0]] 预组合为展开控制字，B[IR] 加入同一次多输出乘积项覆盖。保留时钟使能与复位语义。
+- 脚本 generate_microcode_joint_lut.py 支持 --dont-care。状态图从复位 (IR=0, State=0) 出发，允许任意新操作码、进位、跨页及分支结果。共 1115 个可达组合，933 个组合对 L+A 为不关心。B 对所有操作码保持精确。
+- 多输出覆盖生成 244 个共享乘积项。实际映射由 Gowin 综合决定。
+- 状态图依赖 cpu.v 的 NextIR、NextState 和 StateCtrl。修改这些逻辑后必须重新核验。
 
 ## Build and test
-`powershell -NoProfile -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1` 两次通过。专项测试的命令、证据和候选 A 至 J 记录见链接。没有进行板测。
+- Gowin EDA V1.9.11.03 Education：在 NES_TangNano4K 下运行 gw_sh.exe NES/fpganes_4k/run_all.tcl。
+- 运行 NES/fpganes_4k/tests/run_microcode_joint_tb.ps1，检查复位、CE、所有可达项和全部 B 输出。
+- 启用 DC 的版本另运行 run_cpu_regression.ps1。nestest 5003 条、CPU stress、HyperRAM OAM DMA 和复位重启通过。
+- 关闭 DC 的版本逐项检查全部 2048 组合。
+- 日志位于 NES_TangNano4K/NES/fpganes_4k/impl/sim/experiment_logs。
 
 ## Measurements
-| PNR | V3.1.28 | V3.1.29 |
-|---|---:|---:|
-| Logic | 3142 | 2803 |
-| FF | 1573 | 1672 |
-| CLS | 1979 | 1960 |
-| BSRAM | 10 | 10 |
+
+| 指标 | V3.1.30 | 本次 | 方法 |
+| --- | ---: | ---: | --- |
+| Logic | 2813 | 2972 | PNR NES4K.rpt.txt |
+| LUT | 2629 | 2788 | PNR |
+| ALU | 184 | 184 | PNR |
+| Register | 1663 | 1681 | PNR |
+| BSRAM | 10 | 9 | PNR |
+| clk_hyperram_user Fmax MHz | 85.308 | 81.311 | 布线时钟摘要 |
 
 ## Conclusion
-Logic 降低 10.79%，混音增加固定延迟，仍需验证实板与全局时序。
+- LUT 实现释放 1 块 BSRAM，增加逻辑资源。DC 版本比无 DC 版本少 76 Logic。
+- 未完成实板验证或全时钟域时序签核。Gowin 报告仍有 TCK 未创建及跨时钟关系警告。
+- 实验不合并、不推送。需要 BSRAM 时可考虑此实现。
 
 ## Archive
-本地分支 `exp/nes329-area`，结果保存在 `build/final` 和 `build/regression`。上一轮记录可从 `V3.1.28:EXPERIMENT.md` 取得。
+- 保留实验源、生成器及测试。提交号见 Git 日志。

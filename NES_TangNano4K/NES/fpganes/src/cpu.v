@@ -221,7 +221,7 @@ module CPU #(parameter USE_LOGIC_MICROCODE = 0)(input clk, input ce, input reset
 AddressGenerator addgen(clk, ce, AddrCtrl, {IrFlags[0], IrFlags[1]}, DIN, T, X, Y, AX, AXCarry);
 
 // Microcode table has a 1 clock latency (block ram).
-MicroCodeTable #(.USE_LOGIC_DECODE(USE_LOGIC_MICROCODE)) micro2(
+MicroCodeJointTable #(.USE_LOGIC_DECODE(USE_LOGIC_MICROCODE)) micro2(
   clk, ce, reset, NextIR, NextState, MicroCode);
 
   wire [7:0] AluR;
