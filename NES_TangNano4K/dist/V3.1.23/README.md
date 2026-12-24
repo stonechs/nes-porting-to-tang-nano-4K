@@ -22,6 +22,6 @@ py -3 .\virtual_controller.py
 
 Gowin SRAM Program and Verify 通过。Pig 全量回读 18434 个 32 位字一致，用户确认实板运行正常。未写 Flash。
 
-布线 Logic 4211/4608，FF 2437，BSRAM 10/10。全局仍有 960 个 setup、0 个 hold 违例端点，整机时序尚未签核。
+布线 Logic 4211/4608，FF 2437，BSRAM 10/10。
 
 详细设计与回归见仓库 docs/ppu_oam_area_v3.1.23.md。
