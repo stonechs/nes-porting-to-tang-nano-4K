@@ -103,4 +103,4 @@ powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1
 
 使用与 V3.1.23 板测相同的 `pig.NES`，ROM SHA256 为 `56B50A3C7BED3F3E9BE61C8D330FA9733D948F3C39D735EE3BAABF064F77860E`。沿用依赖齐全的 `dist/V3.1.20/load_rom_user1.py`，通道 0，标称 TCK 1 MHz。USER2 在 HOLD、WRITE、READBACK、RESUME 四阶段依次为 `0x10`、`0x30`、`0x10`、`0x00`。18434 个 32 位字（73736 字节）全量回读一致，CPU 暂停解除。
 
-日志在本机 `build/scan_v3.1.24.log`、`build/program_v3.1.24.log` 和 `build/pig_v3.1.24.log`。本次只验证位流、加载和回读，未采集 HDMI 图像或音频，仍待确认游戏运行、标题精灵与声音。
+日志在本机 `build/scan_v3.1.24.log`、`build/program_v3.1.24.log` 和 `build/pig_v3.1.24.log`。无头测试验证了位流、加载和回读，未独立采集 HDMI 图像或音频。随后用户确认 V3.1.24 实板工作正常，未逐项记录精灵和音频通道表现。
