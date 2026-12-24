@@ -35,6 +35,16 @@ try {
     if ($LASTEXITCODE) { throw 'USER1 elaboration failed' }
     & vvp "$out/bounds.vvp"
     if ($LASTEXITCODE) { throw 'USER1 address test failed' }
+    & iverilog -g2012 -s loader_large_bounds_tb -o "$out/large_bounds.vvp" `
+        "$PSScriptRoot/loader_large_bounds_tb.sv" "$src/jtag_loader/jtag_user1_word_loader_ram.v"
+    if ($LASTEXITCODE) { throw 'Large USER1 elaboration failed' }
+    & vvp "$out/large_bounds.vvp"
+    if ($LASTEXITCODE) { throw 'Large USER1 address test failed' }
+    & iverilog -g2012 -s hdmi_audio_lfsr_tb -o "$out/audio_lfsr.vvp" `
+        "$PSScriptRoot/hdmi_audio_lfsr_tb.sv" "$src/NES4KHdmiAudio.v"
+    if ($LASTEXITCODE) { throw 'HDMI audio elaboration failed' }
+    & vvp "$out/audio_lfsr.vvp"
+    if ($LASTEXITCODE) { throw 'HDMI audio LFSR test failed' }
     $common = @("$PSScriptRoot/hyperbus_fixture.sv","$src/NES4KCompactHyperRAM.v","$src/NESClockGen.v",$PrimLib)
     & iverilog -g2012 -s compact_hyperram_tb -o "$out/phy.vvp" "$PSScriptRoot/compact_hyperram_tb.sv" @common
     if ($LASTEXITCODE) { throw 'PHY elaboration failed' }

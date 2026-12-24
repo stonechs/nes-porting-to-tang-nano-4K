@@ -5,7 +5,7 @@ module loader_bounds_tb;
   reg [32:0] token=0;
   wire [31:0] addr;
   wire cyc, err;
-  jtag_user1_word_loader_ram #(.MEM_BYTES(32'h12020),.WORD_ADDR_WIDTH(15)) dut(
+  jtag_user1_word_loader_ram #(.MEM_BYTES(32'h12020),.WORD_ADDR_WIDTH(16)) dut(
     .i_clk(clk),.i_rst(reset),.i_read_capture(1'b0),.i_token(token),
     .i_token_valid(valid),.i_write_mode(1'b1),.i_read_mode(1'b0),
     .i_wb_rdt(32'b0),.i_wb_ack(cyc),.i_wb_error(1'b0),
@@ -36,7 +36,7 @@ module loader_bounds_tb;
     set_addr(24'h01201c,0); send_word(32'h1201c,0); send_word(32'h12020,1);
     set_addr(24'h012020,1); set_addr(24'h020000,1); set_addr(24'h000001,1);
     set_addr(24'hffffff,1); send_word(0,1);
-    $display("PASS USER1 15-bit counter, 18440 aligned addresses, end guard and aliases");
+    $display("PASS USER1 16-bit counter, 18440 aligned addresses, end guard and aliases");
     $finish;
   end
 endmodule

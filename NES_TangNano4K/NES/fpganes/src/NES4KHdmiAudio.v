@@ -7,11 +7,10 @@ module NES4KHdmiAudio(
   output wire sample_strobe,
   output reg [15:0] pcm
 );
-  // 525 = 3 x 5 x 5 x 7. Rotate one-hot digits on carry.
-  reg [2:0] p3;
-  reg [4:0] p5a, p5b;
-  reg [6:0] p7;
-  wire wrap = p3[2] && p5a[4] && p5b[4] && p7[6];
+  // Right-shifting maximal-length 10-bit LFSR, truncated to 525 states.
+  // From 10'h3ff, state 524 is 10'h2ce with feedback bit 0 XOR bit 3.
+  reg [9:0] phase_lfsr;
+  wire wrap = phase_lfsr == 10'h2ce;
   reg request_toggle, acknowledge_toggle, acknowledge_seen;
   (* async_reg = "true" *) reg [1:0] request_sync, acknowledge_sync;
   reg [15:0] mailbox;
@@ -32,17 +31,15 @@ module NES4KHdmiAudio(
 
   always @(posedge pixel_clk) begin
     if (reset) begin
-      p3 <= 1; p5a <= 1; p5b <= 1; p7 <= 1;
+      phase_lfsr <= 10'h3ff;
       request_toggle <= 0;
       acknowledge_sync <= 0;
       acknowledge_seen <= 0;
       pcm <= 0;
     end else begin
-      p3 <= {p3[1:0],p3[2]};
-      if (p3[2]) p5a <= {p5a[3:0],p5a[4]};
-      if (p3[2] && p5a[4]) p5b <= {p5b[3:0],p5b[4]};
-      if (p3[2] && p5a[4] && p5b[4]) p7 <= {p7[5:0],p7[6]};
-      if (p3[0] && p5a[0] && p5b[0] && p7[0])
+      if (wrap) phase_lfsr <= 10'h3ff;
+      else phase_lfsr <= {phase_lfsr[0] ^ phase_lfsr[3], phase_lfsr[9:1]};
+      if (phase_lfsr == 10'h3ff)
         request_toggle <= ~request_toggle;
       acknowledge_sync <= {acknowledge_sync[0], acknowledge_toggle};
       if (acknowledge_sync[1] != acknowledge_seen) begin
