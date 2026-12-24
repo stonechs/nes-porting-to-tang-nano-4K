@@ -74,6 +74,13 @@ module compact_nes_tb;
       n=n+1;
     end
   end
+  integer boot_ticks=0;
+  always @(posedge u) if (!rst && !memory.compact_bridge.recovered) begin
+    boot_ticks=boot_ticks+1;
+    #0.1;
+    if (rn[0] !== (boot_ticks>=16384) || memory.compact_bridge.recovered !== (boot_ticks==32768))
+      $fatal(1,"HyperRAM startup at tick %0d",boot_ticks);
+  end
   initial begin
     #105; rst=0; wait(ok);
     for(i=0;i<256;i=i+4)

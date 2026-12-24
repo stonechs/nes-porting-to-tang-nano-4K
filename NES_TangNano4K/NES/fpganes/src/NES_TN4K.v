@@ -9,6 +9,13 @@
 `define NES_4K_HDMI_OUTPUT
 // Trim DMC sampling, DMA and IRQ from the 4K release.
 `define NES_4K_NO_DMC
+// The slots require a running three-dot CPU divider and shared OAM.
+`ifndef NES_4K_NO_APU
+`ifdef NES_4K_NO_DMC
+`define NES_4K_AUDIO_SLOTS
+`define NES_4K_DECODE_SLOT
+`endif
+`endif
 `define NES_4K_JTAG_ROM
 // The 4K project uses a shared compilation unit. Define NES_4K_VENDOR_PHY
 // for the original Gowin controller, or compile the memory unit alone for
@@ -827,7 +834,7 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
   // Only USER1 writes external PRG. CPU work RAM uses cart_cpu_we.
   wire cart_cpu_req_we = jtag_prg_req && jtag_prg_we;
 
-  gw_jtag_user1_word_loader #(.MEM_BYTES(32'h00012020), .WORD_ADDR_WIDTH(16), .USE_SYSCLK_TCK(1), .USER1_LOOPBACK(0)) jtag_rom_loader(
+  gw_jtag_user1_word_loader #(.MEM_BYTES(32'h00012020), .WORD_ADDR_WIDTH(15), .USE_SYSCLK_TCK(1), .USER1_LOOPBACK(0)) jtag_rom_loader(
     .i_sys_clk(clk_nes), .i_rst(jtag_reset_ppu), .tck_pad_i(1'b0), .tms_pad_i(1'b0), .tdi_pad_i(1'b0), .tdo_pad_o(),
     .o_wb_adr(jtag_wb_addr), .o_wb_dat(jtag_wb_wdata), .o_wb_sel(jtag_wb_sel), .o_wb_we(jtag_wb_we), .o_wb_cyc(jtag_wb_cyc),
     .i_wb_rdt(jtag_wb_rdata), .i_wb_ack(jtag_wb_ack), .i_wb_error(jtag_wb_error),

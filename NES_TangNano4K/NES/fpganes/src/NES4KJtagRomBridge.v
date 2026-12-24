@@ -74,6 +74,13 @@ module NES4KJtagRomBridge #(
  end else begin : gen_no_runtime_read
    assign runtime_data = 32'd0;
  end endgenerate
+ generate if (!ENABLE_DIAGNOSTICS && !ENABLE_ACCESS_PROBE) begin : loader_read
+   // Other addresses are rejected by the state machine. Only sample
+   // the data on successful reads, as required by Wishbone.
+   always @* wb_rdata = !wb_addr[16] ? prg_rdata_async :
+                         !wb_addr[13] ? chr_rdata :
+                         !wb_addr[2] ? mapper_flags : (rom_valid ? ROM_MAGIC : 32'd0);
+ end else begin : diagnostic_read
  always @* wb_rdata = ({32{sel_prg}} & prg_rdata_async) |
                      ({32{sel_chr}} & chr_rdata) |
                      ({32{sel_flags}} & mapper_flags) |
@@ -81,6 +88,8 @@ module NES4KJtagRomBridge #(
                      ({32{sel_probe}} & {8'h00, probe_missed_opportunities, probe_first_ready_count, probe_sample_count}) |
                      ({32{sel_ticks}} & {probe_ack_max_ticks, probe_ack_min_ticks, probe_ack_sum_ticks}) |
                      runtime_data;
+
+ end endgenerate
 
  always @(posedge clk) begin
    prg_ack_meta <= prg_ack_async;

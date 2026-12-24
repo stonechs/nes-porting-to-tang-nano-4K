@@ -5,6 +5,8 @@ $tests = @(
     'run_ppu_sprite_pipeline_tb.ps1',
     'run_ppu_oam_palette_tb.ps1',
     'run_apu_rom_tb.ps1',
+    'run_apu_slots_tb.ps1',
+    'run_compact_hyperram_tb.ps1',
     'run_apu_dmc_trim_tb.ps1',
     'run_apu_timer_regression_tb.ps1',
     'run_simple2x_scaler_tb.ps1',

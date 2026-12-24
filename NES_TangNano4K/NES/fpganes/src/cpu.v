@@ -7,26 +7,10 @@ module MyAddSub(input [7:0] A,B,
                 input CI,ADD,
                 output [7:0] S,
                 output CO,OFL);
-  wire C0,C1,C2,C3,C4,C5,C6;
-  wire C6O;
-  wire [7:0] I = A ^ B ^ {8{~ADD}};
-  MUXCY_L MUXCY_L0 (.LO(C0),.CI(CI),.DI(A[0]),.S(I[0]) );
-  MUXCY_L MUXCY_L1 (.LO(C1),.CI(C0),.DI(A[1]),.S(I[1]) );
-  MUXCY_L MUXCY_L2 (.LO(C2),.CI(C1),.DI(A[2]),.S(I[2]) );
-  MUXCY_L MUXCY_L3 (.LO(C3),.CI(C2),.DI(A[3]),.S(I[3]) );
-  MUXCY_L MUXCY_L4 (.LO(C4),.CI(C3),.DI(A[4]),.S(I[4]) );
-  MUXCY_L MUXCY_L5 (.LO(C5),.CI(C4),.DI(A[5]),.S(I[5]) );
-  MUXCY_D MUXCY_D6 (.LO(C6),.O(C6O),.CI(C5),.DI(A[6]),.S(I[6]) );
-  MUXCY   MUXCY_7  (.O(CO),.CI(C6),.DI(A[7]),.S(I[7]) );
-  XORCY XORCY0 (.O(S[0]),.CI(CI),.LI(I[0]));
-  XORCY XORCY1 (.O(S[1]),.CI(C0),.LI(I[1]));
-  XORCY XORCY2 (.O(S[2]),.CI(C1),.LI(I[2]));
-  XORCY XORCY3 (.O(S[3]),.CI(C2),.LI(I[3]));
-  XORCY XORCY4 (.O(S[4]),.CI(C3),.LI(I[4]));
-  XORCY XORCY5 (.O(S[5]),.CI(C4),.LI(I[5]));
-  XORCY XORCY6 (.O(S[6]),.CI(C5),.LI(I[6]));
-  XORCY XORCY7 (.O(S[7]),.CI(C6),.LI(I[7]));
-  XOR2 X1(.O(OFL),.I0(C6O),.I1(CO));
+  // Use the native carry chain. The sign relation also covers borrow.
+  wire [7:0] rhs = B ^ {8{~ADD}};
+  assign {CO,S} = {1'b0,A} + {1'b0,rhs} + CI;
+  assign OFL = (A[7] == rhs[7]) && (S[7] != A[7]);
 endmodule
 
 module NewAlu(input  [10:0] OP, // ALU Operation
@@ -178,7 +162,11 @@ module CPU #(parameter USE_LOGIC_MICROCODE = 0)(input clk, input ce, input reset
            output reg [7:0] dout, output reg [15:0] aout,
            output reg mr,
            output reg mw,
-           output [15:0] debug_pc);
+           output [15:0] debug_pc
+`ifdef NES_4K_DECODE_SLOT
+           , output [7:0] opcode, input [15:0] decoded
+`endif
+           );
   reg [7:0] A = 0, X = 0, Y = 0;
   reg [7:0] SP = 0, T = 0, P = 0;
   reg [7:0] IR = 0;
@@ -201,8 +189,17 @@ module CPU #(parameter USE_LOGIC_MICROCODE = 0)(input clk, input ce, input reset
   wire       FlagCtrl = MicroCode[14];           // RegWrite + FlagCtrl = 22 LUT
   wire [1:0] LoadT = MicroCode[16:15];           // 13 LUT
   wire [1:0] StateCtrl = MicroCode[18:17];
+`ifdef NES_4K_DECODE_SLOT
+  // The opcode changes only on a fetch. State 1 never writes memory.
+  // The slot result is latched at dot 1, before the dot 2 CPU enable.
+  // Three trivial bits stay in the existing decoder.
+  assign opcode = IR;
+  wire [2:0] FlagsCtrl = decoded[2:0];
+  wire [15:0] IrFlags = {decoded[15:6],MicroCode[27],decoded[5:3],MicroCode[23:22]};
+`else
   wire [2:0] FlagsCtrl = MicroCode[21:19];
   wire [15:0] IrFlags = MicroCode[37:22];
+`endif
 
   // Load Instruction Register? Force BRK on Interrupt.
   wire [7:0] NextIR = (State == 0) ? (GotInterrupt ? 8'd0 : DIN) : IR;

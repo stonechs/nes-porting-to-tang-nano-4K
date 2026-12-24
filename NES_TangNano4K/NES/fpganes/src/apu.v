@@ -772,7 +772,11 @@ module APU #(parameter ENABLE_DMC = 1, parameter EXTERNAL_TND = 0)(input clk, in
            output odd_or_even,
            output IRQ,        // IRQ asserted
            output [6:0] tnd_index,
-           input [15:0] tnd_value);
+           input [15:0] tnd_value
+`ifdef NES_4K_AUDIO_SLOTS
+           , input ram_clk, input oam_slot
+`endif
+           );
 
 // Which channels are enabled?
 reg [3:0] Enabled;
@@ -816,6 +820,13 @@ assign odd_or_even = InternalClock;
 
 
 // Generate each channel
+`ifdef NES_4K_AUDIO_SLOTS
+generate if (EXTERNAL_TND && !ENABLE_DMC) begin : sequenced
+  ApuSlots channels(clk, ram_clk, oam_slot, ce, reset, ADDR, DIN, MW,
+      ClkL, ClkE, Enabled, LenCtr_In, Sq1Sample, Sq2Sample, TriSample, NoiSample,
+      {NoiNonZero,TriNonZero,Sq2NonZero,Sq1NonZero});
+end else begin : parallel
+`endif
 wire [10:0] period1, period2;
 wire [2:0] shift1, shift2;
 wire neg1, neg2;
@@ -828,6 +839,9 @@ SquareChan Sq2(clk, ce, reset, ADDR[1:0], DIN, ApuMW1, ClkL, ClkE, Enabled[1], L
                period2, shift2, neg2, target2);
 TriangleChan Tri(clk, ce, reset, ADDR[1:0], DIN, ApuMW2, ClkL, ClkE, Enabled[2], LenCtr_In, TriSample, TriNonZero);
 NoiseChan    Noi(clk, ce, reset, ADDR[1:0], DIN, ApuMW3, ClkL, ClkE, Enabled[3], LenCtr_In, NoiSample, NoiNonZero);
+`ifdef NES_4K_AUDIO_SLOTS
+end endgenerate
+`endif
 generate
   if (ENABLE_DMC) begin : dmc_enabled
     DmcChan Dmc(clk, ce, reset, odd_or_even, ADDR[2:0], DIN, ApuMW4,
@@ -944,12 +958,21 @@ wire [7:0] pulse_sum = (audio_channels[0] ? {4'b0, Sq1Sample} : 8'b0) +
 wire [7:0] tnd_sum = (audio_channels[2] ? {4'b0, TriSample} + {3'b0, TriSample, 1'b0} : 8'b0) +
                      (audio_channels[3] ? {3'b0, NoiSample, 1'b0} : 8'b0) +
                      (audio_channels[4] ? {1'b0, DmcSample} : 8'b0);
+`ifdef NES_4K_AUDIO_SLOTS
+// The second dot reads the pulse table, the third reads TND.
+assign tnd_index = EXTERNAL_TND && !ce ? {2'b11,pulse_sum[4:0]} : tnd_sum[6:0];
+`else
 assign tnd_index = tnd_sum[6:0];
+`endif
 localparam USE_EXTERNAL_TND = EXTERNAL_TND && !ENABLE_DMC;
 wire [15:0] lookup_sample;
 ApuLookupTable #(.FOUR_CHANNEL(!ENABLE_DMC), .PULSE_ONLY(USE_EXTERNAL_TND))
     lookup(clk, pulse_sum, tnd_sum, lookup_sample);
+`ifdef NES_4K_AUDIO_SLOTS
+assign Sample = USE_EXTERNAL_TND ? tnd_value : lookup_sample;
+`else
 assign Sample = USE_EXTERNAL_TND ? lookup_sample + tnd_value : lookup_sample;
+`endif
 
 wire frame_irq = FrameInterrupt && !DisableFrameInterrupt;
 
@@ -964,3 +987,142 @@ assign DOUT = {DmcIrq, frame_irq, 1'b0,
 assign IRQ = frame_irq || DmcIrq;
 
 endmodule
+
+`ifdef NES_4K_AUDIO_SLOTS
+// Four channel records circulate past a single update stage. One CPU
+// enable spans six RAM slots. The final two slots are idle for the ring.
+// Sample the old state in each slot, so both mixer terms refer to one
+// CPU tick even when a write coincides with a frame-sequencer event.
+module ApuSlots(input clk, ram_clk, oam_slot, ce, reset,
+    input [4:0] addr, input [7:0] din, input mw, clk_l, clk_e,
+    input [3:0] enabled, input [7:0] len_in,
+    output reg [3:0] sq1, sq2, triangle, noise, active);
+  reg start, half_frame, quarter_frame;
+  reg [3:0] enable_q, write_q;
+  reg [7:0] data_q, len_q;
+  reg [1:0] reg_q;
+  always @(posedge clk) begin
+    start <= ce && !reset;
+    if (ce) begin
+      half_frame <= clk_l;
+      quarter_frame <= clk_e;
+      enable_q <= enabled;
+      write_q <= mw && !addr[4] ? (4'b1 << addr[3:2]) : 0;
+      reg_q <= addr[1:0];
+      data_q <= din;
+      len_q <= len_in;
+    end
+  end
+
+  reg [2:0] pipe;
+  wire [3:0] slot = {pipe, start && oam_slot};
+  wire step = |slot;
+  wire tri_slot = slot[2], noise_slot = slot[3];
+  wire pulse = |slot[1:0];
+  wire write_chan = |(slot & write_q);
+  wire wr0 = write_chan && reg_q == 0;
+  wire wr1 = write_chan && reg_q == 1 && pulse;
+  wire wr2 = write_chan && reg_q == 2;
+  wire wr3 = write_chan && reg_q == 3;
+
+  // A record contains control and sweep fields, envelope, length,
+  // period, timer, sequencer and sweep divider.
+  localparam W = 8+8+8+1+4+4+11+12+5+3+1;
+  reg [W-1:0] a,b,c,d;
+  wire [7:0] ctrl,sweep,length;
+  wire restart, reload;
+  wire [3:0] env,divider;
+  wire [10:0] period;
+  wire [11:0] timer;
+  wire [4:0] seqpos;
+  wire [2:0] sweep_div;
+  assign {ctrl,sweep,length,restart,env,divider,period,timer,seqpos,sweep_div,reload} = a;
+  wire halt = tri_slot ? ctrl[7] : ctrl[5];
+  wire [7:0] length_next = !(|(enable_q & slot)) ? 0 :
+      half_frame && length != 0 && !halt ? length - 1'b1 :
+      wr3 ? len_q : length;
+  wire restart_next = quarter_frame && (tri_slot ? !ctrl[7] : restart) ? 0 : wr3 || restart;
+  wire [3:0] div_next = !quarter_frame ? divider :
+      restart || divider == 0 ? ctrl[3:0] : divider - 1'b1;
+  wire [3:0] env_next = !quarter_frame ? env : restart ? 4'd15 :
+      divider == 0 && (env != 0 || ctrl[5]) ? env - 1'b1 : env;
+
+  wire [10:0] delta = period >> sweep[2:0];
+  wire [11:0] target = {1'b0,period} + {1'b0,delta ^ {11{sweep[3]}}} +
+                       {11'b0,slot[1] && sweep[3]};
+  wire valid = |period[10:3] && (sweep[3] || !target[11]);
+  wire do_sweep = pulse && half_frame && sweep_div == 0 && sweep[7] && |sweep[2:0] && valid;
+  wire [10:0] period_next = do_sweep ? target[10:0] :
+                        {wr3 ? data_q[2:0] : period[10:8], wr2 ? data_q : period[7:0]};
+  wire [2:0] sweep_next = !half_frame ? sweep_div :
+      reload || sweep_div == 0 ? sweep[6:4] : sweep_div - 1'b1;
+
+  reg [6:0] linear;
+  reg [14:0] lfsr;
+  reg [11:0] noise_reload;
+  always @* begin
+    case (period[3:0])
+      0: noise_reload = 12'd3;
+      1: noise_reload = 12'd7;
+      2: noise_reload = 12'd15;
+      3: noise_reload = 12'd31;
+      4: noise_reload = 12'd63;
+      5: noise_reload = 12'd95;
+      6: noise_reload = 12'd127;
+      7: noise_reload = 12'd159;
+      8: noise_reload = 12'd201;
+      9: noise_reload = 12'd253;
+      10: noise_reload = 12'd379;
+      11: noise_reload = 12'd507;
+      12: noise_reload = 12'd761;
+      13: noise_reload = 12'd1015;
+      14: noise_reload = 12'd2033;
+      15: noise_reload = 12'd4067;
+    endcase
+  end
+  wire tick = timer == 0;
+  wire [11:0] timer_next = !tick ? timer - 1'b1 : noise_slot ? noise_reload :
+                          tri_slot ? {1'b0,period} : {period,1'b1};
+  // The inverted phase of the triangle counts down like both pulses.
+  // Its reset value is 31, so complementing it yields the old position.
+  wire [4:0] seq_next = tick && (!tri_slot || (length != 0 && linear != 0)) ?
+      seqpos - 1'b1 : !tri_slot && wr3 ? 5'd0 : seqpos;
+  wire [3:0] level = ctrl[4] ? ctrl[3:0] : env;
+  wire [2:0] pos = seqpos[2:0];
+  wire duty = ctrl[7:6] == 0 ? pos == 7 : ctrl[7:6] == 1 ? pos >= 6 :
+              ctrl[7:6] == 2 ? pos >= 4 : pos < 6;
+  wire [3:0] sample = length != 0 && (noise_slot ? !lfsr[0] : valid && duty) ? level : 0;
+  always @(posedge ram_clk) begin
+    if (reset) begin
+      pipe<=0; a<=0; b<=0; c<={{(W-9){1'b0}},5'h1f,4'b0}; d<=0;
+      linear<=0; lfsr<=1; active<=0;
+      sq1<=0; sq2<=0; triangle<=15; noise<=0;
+    end else begin
+      pipe <= slot[2:0];
+      if (step) begin
+        a<=b; b<=c; c<=d;
+        d<={wr0 ? data_q : ctrl,wr1 ? data_q : sweep,length_next,
+            restart_next,env_next,div_next,period_next,timer_next,seq_next,
+            sweep_next,!half_frame && (wr1 || reload)};
+        if (slot[0]) active[0] <= |length_next;
+        if (slot[1]) active[1] <= |length_next;
+        if (slot[2]) active[2] <= |length_next;
+        if (slot[3]) active[3] <= |length_next;
+        if (slot[0]) sq1 <= sample;
+        if (slot[1]) sq2 <= sample;
+        if (tri_slot) begin
+          triangle <= seqpos[3:0] ^ {4{~seqpos[4]}};
+          if (quarter_frame) begin
+            if (restart) linear <= ctrl[6:0];
+            else if (linear != 0) linear <= linear - 1'b1;
+          end
+        end
+        if (noise_slot) begin
+          noise <= sample;
+          if (tick) lfsr <= {lfsr[0] ^ (period[7] ? lfsr[6] : lfsr[1]),lfsr[14:1]};
+        end
+      end
+    end
+  end
+endmodule
+`endif

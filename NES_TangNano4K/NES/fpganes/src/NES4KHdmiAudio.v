@@ -7,7 +7,11 @@ module NES4KHdmiAudio(
   output wire sample_strobe,
   output reg [15:0] pcm
 );
-  reg [9:0] phase;
+  // 525 = 3 x 5 x 5 x 7. Rotate one-hot digits on carry.
+  reg [2:0] p3;
+  reg [4:0] p5a, p5b;
+  reg [6:0] p7;
+  wire wrap = p3[2] && p5a[4] && p5b[4] && p7[6];
   reg request_toggle, acknowledge_toggle, acknowledge_seen;
   (* async_reg = "true" *) reg [1:0] request_sync, acknowledge_sync;
   reg [15:0] mailbox;
@@ -28,14 +32,17 @@ module NES4KHdmiAudio(
 
   always @(posedge pixel_clk) begin
     if (reset) begin
-      phase <= 0;
+      p3 <= 1; p5a <= 1; p5b <= 1; p7 <= 1;
       request_toggle <= 0;
       acknowledge_sync <= 0;
       acknowledge_seen <= 0;
       pcm <= 0;
     end else begin
-      phase <= phase == 10'd524 ? 10'd0 : phase + 1'b1;
-      if (phase == 0)
+      p3 <= {p3[1:0],p3[2]};
+      if (p3[2]) p5a <= {p5a[3:0],p5a[4]};
+      if (p3[2] && p5a[4]) p5b <= {p5b[3:0],p5b[4]};
+      if (p3[2] && p5a[4] && p5b[4]) p7 <= {p7[5:0],p7[6]};
+      if (p3[0] && p5a[0] && p5b[0] && p7[0])
         request_toggle <= ~request_toggle;
       acknowledge_sync <= {acknowledge_sync[0], acknowledge_toggle};
       if (acknowledge_sync[1] != acknowledge_seen) begin
@@ -44,5 +51,5 @@ module NES4KHdmiAudio(
       end
     end
   end
-  assign sample_strobe = !reset && phase == 10'd524;
+  assign sample_strobe = !reset && wrap;
 endmodule
