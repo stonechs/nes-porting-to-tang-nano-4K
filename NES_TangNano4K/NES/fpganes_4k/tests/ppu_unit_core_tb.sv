@@ -73,12 +73,12 @@ module ppu_unit_core_tb;
                            sag_cycle, sag_temp, sag_addr, sag_vram_data,
                            sag_load, sag_load_in);
 
-  logic sprites_enable = 0;
+  logic [8:0] sprite_dot = 9'd320;
   logic [3:0] sprites_load = 0;
   logic [26:0] sprites_load_in = 0;
   wire [4:0] sprites_pixel;
   wire sprites_is_sprite0;
-  SpriteSet sprite_set_dut(clk, ce, sprites_enable, sprites_load,
+  SpriteSet sprite_set_dut(clk, ce, sprite_dot, sprites_load,
                            sprites_load_in, sprites_pixel, sprites_is_sprite0);
 
   // Top-level register/NMI/read interface smoke checks.
@@ -138,6 +138,29 @@ module ppu_unit_core_tb;
     #1;
   endtask
 
+  // Drive the four strobes at the real fetch dots, with unrelated data
+  // between strobes. Pause each phase once across the eight slots.
+  task automatic fetch_slot(input int slot, input logic [26:0] data);
+    for (int phase=0; phase<8; phase++) begin
+      sprite_dot = {3'b100, slot[2:0], phase[2:0]};
+      case (phase)
+        2: sprites_load = 4'h1;
+        3: sprites_load = 4'h2;
+        5: sprites_load = 4'h8;
+        7: sprites_load = 4'h4;
+        default: sprites_load = 0;
+      endcase
+      sprites_load_in = (sprites_load == 0) ? ~data : data;
+      if (phase == slot) begin
+        ce=0; tick(); ce=1;
+      end
+      tick();
+    end
+    sprite_dot=320;
+    sprites_load=0;
+    #1;
+  endtask
+
   task automatic drive_loopy_write(input logic [2:0] address, input logic [7:0] value);
     @(negedge clk);
     loopy_ain = address;
@@ -160,6 +183,70 @@ module ppu_unit_core_tb;
 
   task automatic check(input logic condition, input string message);
     if (!condition) $fatal(1, "%s", message);
+  endtask
+
+  // Independent byte-parallel reference: binary X, four register loads
+  // and two 8-bit shifters per slot, as at the V3.1.26 interface.
+  task automatic compare_sprite_lines;
+    logic [7:0] lo[0:7], hi[0:7], x[0:7];
+    logic [2:0] attr[0:7];
+    logic [4:0] expected;
+    logic hit;
+    logic [31:0] seed;
+    int comparisons;
+    comparisons = 0;
+    seed = 32'h327a5c81;
+    // Interrupt fetch after each possible dot in turn. Like a frame
+    // re-anchor, run one full pre-render line before checking four lines.
+    for (int line=0; line<64*6; line++) begin
+      for (int dot=0; dot<341; dot++) begin
+        sprite_dot = dot[8:0];
+        seed = seed * 32'd1664525 + 32'd1013904223;
+        sprites_load_in = seed[26:0];
+        // Dense overlaps, zero-X entries and right-edge clipping.
+        if (line%4 == 0) sprites_load_in[10:3] = {5'b0,seed[10:8]};
+        if (line%4 == 1) sprites_load_in[10:3] = {5'b11111,seed[10:8]};
+        sprites_load = 0;
+        if (dot >= 256 && dot < 320) begin
+          case (dot%8)
+            2: sprites_load=1;
+            3: sprites_load=2;
+            5: sprites_load=8;
+            7: sprites_load=4;
+            default: sprites_load=0;
+          endcase
+        end
+        #1;
+        if (line%6 >= 2) begin
+          hit = x[0]==0 && (hi[0][0] || lo[0][0]);
+          expected={attr[7][0],attr[7][2:1],2'b0};
+          for (int k=7; k>=0; k--)
+            if (x[k]==0 && (hi[k][0] || lo[k][0]))
+              expected={attr[k][0],attr[k][2:1],hi[k][0],lo[k][0]};
+          if (seed[31:29]==0) begin
+            ce=0; tick(); ce=1;
+          end
+          if ({sprites_is_sprite0,sprites_pixel} !== {hit,expected})
+            $fatal(1,"sprite reference line=%0d dot=%0d got=%h expected=%h",
+                   line,dot,{sprites_is_sprite0,sprites_pixel},{hit,expected});
+          comparisons++;
+        end
+        tick();
+        for (int k=0; k<8; k++) begin
+          if (dot<256) begin
+            if (x[k]!=0) x[k]--;
+            else begin lo[k] >>= 1; hi[k] >>= 1; end
+          end
+          if (sprites_load[0]) attr[k]=(k==7) ? sprites_load_in[2:0] : attr[k+1];
+          if (sprites_load[1]) x[k]=(k==7) ? sprites_load_in[10:3] : x[k+1];
+          if (sprites_load[3]) lo[k]=(k==7) ? sprites_load_in[26:19] : lo[k+1];
+          if (sprites_load[2]) hi[k]=(k==7) ? sprites_load_in[18:11] : hi[k+1];
+        end
+        if (line%6 == 0 && dot == 256+line/6) break;
+      end
+    end
+    check(comparisons==256*341, "incomplete sprite comparison");
+    $display("PASS: %0d sprite dots including fetch, blanking and CE stalls",comparisons);
   endtask
 
   initial begin
@@ -308,18 +395,11 @@ module ppu_unit_core_tb;
 
     // SpriteSet: overlapping sprites resolve to lowest OAM index; transparent
     // sprite zero must allow the next opaque sprite through.
-    sprites_load = 4'hF;
-    sprites_load_in = {8'hFF, 8'h00, 8'h00, 2'b01, 1'b0};
-    repeat (8) tick();
-    sprites_load = 0; sprites_enable = 0; #1;
+    for (int k=0; k<8; k++) fetch_slot(k, {8'hFF, 8'h00, 8'h00, 2'b01, 1'b0});
     check(sprites_pixel == 5'b00101 && sprites_is_sprite0,
           "overlapping opaque sprites must select sprite zero");
-    sprites_load = 4'hF;
-    sprites_load_in = {8'h00, 8'h00, 8'h00, 2'b01, 1'b0};
-    tick();
-    sprites_load_in = {8'hFF, 8'h00, 8'h00, 2'b10, 1'b0};
-    repeat (7) tick();
-    sprites_load = 0; #1;
+    fetch_slot(0, {8'h00, 8'h00, 8'h00, 2'b01, 1'b0});
+    for (int k=1; k<8; k++) fetch_slot(k, {8'hFF, 8'h00, 8'h00, 2'b10, 1'b0});
     check(sprites_pixel == 5'b01001 && !sprites_is_sprite0,
           "transparent sprite zero must expose the next opaque sprite");
 
@@ -483,19 +563,15 @@ module ppu_unit_core_tb;
     check(ppu_dout[4:0] == 5'h0A, "$2002 unused bits must reflect the PPU I/O latch");
     ppu_read = 0;
 
+    compare_sprite_lines();
     // Check the externally visible pixel against the binary X position.
     // Rotate the sole opaque sprite through all slots at every X, including
     // sprites that would normally be clipped at the right edge.
     for (int x=0; x<256; x++) begin
       for (int slot=0; slot<8; slot++) begin
-        sprites_enable=0;
-        sprites_load=4'hf;
-        for (int k=0; k<8; k++) begin
-          sprites_load_in={k==slot ? 8'ha5 : 8'h00, k==slot ? 8'h5a : 8'h00,
-                           x[7:0], k[1:0], k[2]};
-          tick();
-        end
-        sprites_load=0;
+        for (int k=0; k<8; k++)
+          fetch_slot(k, {k==slot ? 8'ha5 : 8'h00, k==slot ? 8'h5a : 8'h00,
+                         x[7:0], k[1:0], k[2]});
         for (int dot=0; dot<=x+8; dot++) begin
           logic [1:0] pattern;
           pattern=0;
@@ -506,11 +582,11 @@ module ppu_unit_core_tb;
               (pattern!=0 && sprites_pixel[4:2]!=={slot[2],slot[1:0]}))
             $fatal(1,"sprite X=%0d slot=%0d dot=%0d got=%h expected=%h",x,slot,dot,sprites_pixel,pattern);
           if (dot==x || dot+1==x) begin
-            sprites_enable=0; tick();
-            sprites_enable=1; ce=0; tick(); ce=1;
+            sprite_dot=320; tick();
+            sprite_dot={1'b0,dot[7:0]}; ce=0; tick(); ce=1;
             check(sprites_pixel[1:0]===pattern, "sprite advanced while disabled");
           end
-          sprites_enable=1; tick();
+          sprite_dot={1'b0,dot[7:0]}; tick();
         end
       end
     end

@@ -54,7 +54,7 @@ module ppu_sprite_pipeline_tb;
   );
 
   SpriteSet sprite_shift_registers(
-    .clk(clk), .ce(ce), .enable(!cycle[8]), .load(spriteset_load),
+    .clk(clk), .ce(ce), .cycle(cycle), .load(spriteset_load),
     .load_in(spriteset_load_in), .bits(obj_pixel), .is_sprite0(is_sprite0)
   );
 

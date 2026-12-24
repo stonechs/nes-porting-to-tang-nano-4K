@@ -176,7 +176,8 @@ module ClockGen(input clk, input ce, input reset, input frame_start,
 endmodule // ClockGen
 
 // 8 of these exist, they are used to output sprites.
-module Sprite(input clk, input ce,
+module Sprite #(parameter bit HEAD = 0)(input clk, input ce,
+              input [1:0] transfer,
               input enable,
               input [3:0] load, 
               input [26:0] load_in,
@@ -198,17 +199,23 @@ module Sprite(input clk, input ce,
   endfunction
   wire active = (x_coord == 0);
   always @(posedge clk) if (ce) begin
-    if (enable) begin
-      if (!active) begin
-        x_coord[3:0] <= prev_digit(x_coord[3:0]);
-        if (x_coord[3:0] == 0) x_coord[7:4] <= prev_digit(x_coord[7:4]);
-      end else begin
-        pix1 <= pix1 >> 1;
-        pix2 <= pix2 >> 1;
-      end
+    if (enable && !active) begin
+      x_coord[3:0] <= prev_digit(x_coord[3:0]);
+      if (x_coord[3:0] == 0) x_coord[7:4] <= prev_digit(x_coord[7:4]);
     end
-    if (load[3]) pix1 <= load_in[26:19];
-    if (load[2]) pix2 <= load_in[18:11];
+    // Bit 0 is visible even during fetch. Load it on the original byte
+    // strobe. The other seven bits travel between slots one bit per dot.
+    if (load[3]) pix1[0] <= load_in[19];
+    else if (enable && active) pix1[0] <= pix1[1];
+    if (load[2]) pix2[0] <= load_in[11];
+    else if (enable && active) pix2[0] <= pix2[1];
+
+    if (HEAD && load[3]) pix1[7:1] <= load_in[26:20];
+    else if (transfer[1] || (enable && active))
+      pix1[7:1] <= {transfer[1] && !HEAD && load_in[20], pix1[7:2]};
+    if (HEAD && load[2]) pix2[7:1] <= load_in[18:12];
+    else if (transfer[0] || (enable && active))
+      pix2[7:1] <= {transfer[0] && !HEAD && load_in[12], pix2[7:2]};
     if (load[1]) x_coord <= load_in[10:3];
     if (load[0]) {upper_color, aprio} <= load_in[2:0];
   end
@@ -217,10 +224,10 @@ module Sprite(input clk, input ce,
 endmodule  // SpriteGen
 					
 // This contains all 8 sprites. Will return the pixel value of the highest prioritized sprite.
-// When load is set, and clocked, load_in is loaded into sprite 7 and all others are shifted down.
+// Slot 7 accepts pattern bytes. The other slots reuse their display shifters.
 // Sprite 0 has highest prio.
 module SpriteSet(input clk, input ce,   // Input clock
-                 input enable,          // Enable pixel generation
+                 input [8:0] cycle,     // PPU dot, held when ce is low
                  input [3:0] load,      // Which parts of the state to load/shift.
                  input [26:0] load_in,  // State to load with 
                  output [4:0] bits,     // Output bits
@@ -239,14 +246,20 @@ module SpriteSet(input clk, input ce,   // Input clock
   endfunction
   wire [26:0] encoded_in = {load_in[26:11], encode_digit(load_in[10:7]),
                             encode_digit(load_in[6:3]), load_in[2:0]};
-  Sprite sprite7(clk, ce, enable, load, encoded_in, load_out7, bits7);
-  Sprite sprite6(clk, ce, enable, load, load_out7, load_out6, bits6);
-  Sprite sprite5(clk, ce, enable, load, load_out6, load_out5, bits5);
-  Sprite sprite4(clk, ce, enable, load, load_out5, load_out4, bits4);
-  Sprite sprite3(clk, ce, enable, load, load_out4, load_out3, bits3);
-  Sprite sprite2(clk, ce, enable, load, load_out3, load_out2, bits2);
-  Sprite sprite1(clk, ce, enable, load, load_out2, load_out1, bits1);
-  Sprite sprite0(clk, ce, enable, load, load_out1, load_out0, bits0);          
+  wire enable = !cycle[8];
+  // Plane 1 bytes arrive at 261,269,...,317 and plane 2 at 263,...,319.
+  // Shift exactly seven times between strobes. Freeze each plane after
+  // its final load, including the two dots while plane 2 is finishing.
+  wire [1:0] transfer = {cycle >= 9'd262 && cycle < 9'd317 && !load[3],
+                         cycle >= 9'd264 && cycle < 9'd319 && !load[2]};
+  Sprite #(.HEAD(1)) sprite7(clk, ce, transfer, enable, load, encoded_in, load_out7, bits7);
+  Sprite sprite6(clk, ce, transfer, enable, load, load_out7, load_out6, bits6);
+  Sprite sprite5(clk, ce, transfer, enable, load, load_out6, load_out5, bits5);
+  Sprite sprite4(clk, ce, transfer, enable, load, load_out5, load_out4, bits4);
+  Sprite sprite3(clk, ce, transfer, enable, load, load_out4, load_out3, bits3);
+  Sprite sprite2(clk, ce, transfer, enable, load, load_out3, load_out2, bits2);
+  Sprite sprite1(clk, ce, transfer, enable, load, load_out2, load_out1, bits1);
+  Sprite sprite0(clk, ce, transfer, enable, load, load_out1, load_out0, bits0);
   // Determine which sprite is visible on this pixel.
   assign bits = bits0[1:0] != 0 ? bits0 : 
                 bits1[1:0] != 0 ? bits1 : 
@@ -729,7 +742,7 @@ endmodule
                                spriteset_load_in);        // Which parts of SpriteGen to load
   // Between 0..255 (256 cycles), draws pixels.
   // Between 256..319 (64 cycles), will be populated for next line
-  SpriteSet sprite_gen(clk, ce, !cycle[8], spriteset_load, spriteset_load_in, obj_pixel_noblank, is_obj0_pixel);
+  SpriteSet sprite_gen(clk, ce, cycle, spriteset_load, spriteset_load_in, obj_pixel_noblank, is_obj0_pixel);
   // Blank out obj in the leftmost 8 pixels?    
   wire show_obj_on_pixel = (object_clip || (cycle[7:3] != 0)) && enable_objects;
   wire [4:0] obj_pixel = {obj_pixel_noblank[4:2], show_obj_on_pixel ? obj_pixel_noblank[1:0] : 2'b00};
