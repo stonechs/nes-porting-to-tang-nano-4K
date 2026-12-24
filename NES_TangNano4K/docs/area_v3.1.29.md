@@ -79,3 +79,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$t\run_nes4k_hyperram_dma_i
 - [加载地址](../NES/fpganes_4k/tests/loader_bounds_tb.sv) 遍历 18440 个字地址并拒绝越界和非对齐地址。单独按关闭诊断的配置验证桥读写。HyperRAM 原语模型通过 97 次读和 192 次写。全系统数字模型核对两段启动等待、71 个加载字、256 字节 DMA 和 71 次 CPU/DMA 外存访问，首次采样错过 0 次。四处常量调试输出的空敏感列表告警仍在。
 - PNR 域内 Fmax 为 HyperRAM 用户 79.046 MHz、PPU 9.636 MHz、共享时隙 54.699 MHz、HDMI 像素 63.432 MHz。对应目标为 75、5.357、10.714、25.2 MHz。新增双向报告中 PPU 到共享时钟最差 setup/hold 为 +18.173/+54.358 ns，反向为 +11.252/+43.000 ns。没有新增时序例外。
 - 全局仍有 251 个 setup、0 个 hold 违例端点。最差报告为 HyperRAM 返回字到 CHR 写数据端 −25.877 ns。150 MHz 串并转换域未给出 Fmax。全局时序尚未签核。未运行整个 test.ps1，未上板，未修改正式 dist。下一步用易失 SRAM 验证实际游戏、音频、手柄和长时间运行。
+
+## 2026-12-24 实板验证
+
+提交 ba2a44e 对应的 build/final/NES4K.fs 已写入 FPGA 易失 SRAM，Gowin 校验成功。使用项目原有 mario.NES，经 USER1 写入并逐字节回读匹配 73,736 字节，CPU 暂停已解除。日志位于 build/program_v3.1.29.log 和 build/mario_v3.1.29.log。未写 Flash。画面、声音及游戏操作需由用户观察确认。
