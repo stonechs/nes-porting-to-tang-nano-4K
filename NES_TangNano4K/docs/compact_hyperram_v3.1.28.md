@@ -1,6 +1,6 @@
 # V3.1.28 · 4K NES 单字 HyperRAM 控制器
 
-2026-12-24，在 `exp/nes328-area` 从 V3.1.27（`5f14ebf`）开始，目标为整机布线后 Logic 降低至少 10%，即不超过 3410。使用 Gowin EDA V1.9.11.03 Education（81398），器件 GW1NSR-LV4CQN48PC6/I5。两次构建均得到 **3142/4608**，减少 **647（17.08%）**。这是待上板的实验版本，未合入发布线。
+2026-12-24，在 `exp/nes328-area` 从 V3.1.27（`5f14ebf`）开始，目标为整机布线后 Logic 降低至少 10%，即不超过 3410。使用 Gowin EDA V1.9.11.03 Education（81398），器件 GW1NSR-LV4CQN48PC6/I5。两次构建均得到 **3142/4608**，减少 **647（17.08%）**。本实验版本已完成首轮无头板测，未合入发布线。
 
 ## 资源从哪里省下来
 
@@ -77,4 +77,12 @@ powershell -ExecutionPolicy Bypass -File "$t\run_compact_hyperram_tb.ps1"
 | build/C/NES4K.fs | `516905e0a0bf7ad7dbd0f20356758a5ab16e53669246edde38d46d7c7af350d8` |
 | build/final/NES4K.fs 及 NES_TangNano4K/NES/fpganes_4k/impl/pnr/NES4K.fs | `4b5b650d7b6137071fd9798c4d781c7d883e2e17f935c51a34f768c81c73fdae` |
 
-尚未上板。下一步在易失 SRAM 上验证冷启动和重复配置，每轮使用不同的 PRG 图案并全量回读，排除 HyperRAM 保留旧数据导致的误判。然后检查游戏画面、声音、手柄和长时间运行情况。
+## 2026-12-24 · V3.1.28 无头实板验证
+
+在提交 `f83a1f8` 上使用上表的复建位流，板卡为 FT2CH 通道 0 的 GW1NSR-4C（ID `0x0100981B`）。Gowin Programmer 2.5 MHz、操作 4 完成一次 SRAM Program and Verify，报告 Verify success。User Code `0x0000DF79` 与位流头一致，Status Code `0x0003B020`。全程未写 Flash。
+
+1. USER1 标称 TCK 1 MHz，先 HOLD。生成 64 KiB 随机数据，SHA256 为 `287c309961e72dea6c342f234c3be9887cce38e9434fed940a5edf8a96fbddf0`。先验证前 8 字，再从地址 0 起依次写入全量按位反码和原数据，每轮逐字读取比较，验证范围 0x0000 至 0xFFFF。两轮各 16,384 个 32 位字，均 0 错误。每轮写后 USER2 为 `0x30`，读后为 `0x10`，期间 CPU 保持暂停。
+2. 使用 `dist/V3.1.20/load_rom_user1.py` 直接加载此前的 `pig.NES`（24,592 字节，SHA256 `56B50A3C7BED3F3E9BE61C8D330FA9733D948F3C39D735EE3BAABF064F77860E`）。全量载荷 18,434 字，73,736 字节逐字节一致，用时 4.580 秒。HOLD、WRITE、READBACK、RESUME 对应 USER2 为 `0x10`、`0x30`、`0x10`、`0x00`。后续再读三次均为 `0x00`。
+3. 本次验证了该板在当前条件下的初始化、JTAG 读写及解除暂停。USER2 只能显示加载器状态，无法证明 CPU 在持续执行。未做断电冷启或温度、电压、采样相位扫描，未观察游戏画面、音频或手柄。
+
+本地记录在 `build/` 下的 `scan_v3.1.28.log`、`program_v3.1.28.log`、`probe328.py`、`probe328.log`、`pig_v3.1.28.log` 和 `run_v3.1.28.log`。
