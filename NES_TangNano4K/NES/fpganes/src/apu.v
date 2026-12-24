@@ -309,25 +309,30 @@ module NoiseChan(input clk, input ce, input reset,
   //
   // Period stuff
   reg [3:0] Period;
-  reg [11:0] NoisePeriod, TimerCtr;
+  // This 4095-state timer is separate from the noise waveform LFSR.
+  // For N enables, advance from zero by 4095-(N-1) shifts to get the
+  // reload value. Reaching zero then takes N-1 shifts plus one trigger.
+  reg [11:0] TimerReload, TimerCtr;
+  wire [11:0] TimerNext = {TimerCtr[10:0], ~^{TimerCtr[11], TimerCtr[10],
+                                             TimerCtr[9], TimerCtr[3]}};
   always @* begin
     case (Period)
-    0: NoisePeriod = 12'h004;
-    1: NoisePeriod = 12'h008;
-    2: NoisePeriod = 12'h010;
-    3: NoisePeriod = 12'h020;
-    4: NoisePeriod = 12'h040;
-    5: NoisePeriod = 12'h060;
-    6: NoisePeriod = 12'h080;
-    7: NoisePeriod = 12'h0A0;
-    8: NoisePeriod = 12'h0CA;
-    9: NoisePeriod = 12'h0FE;
-    10: NoisePeriod = 12'h17C;
-    11: NoisePeriod = 12'h1FC;
-    12: NoisePeriod = 12'h2FA;
-    13: NoisePeriod = 12'h3F8;
-    14: NoisePeriod = 12'h7F2;
-    15: NoisePeriod = 12'hFE4;  
+     0: TimerReload = 12'h200; // 4
+     1: TimerReload = 12'h920; // 8
+     2: TimerReload = 12'hC29; // 16
+     3: TimerReload = 12'h086; // 32
+     4: TimerReload = 12'hE0D; // 64
+     5: TimerReload = 12'hCC4; // 96
+     6: TimerReload = 12'h7DE; // 128
+     7: TimerReload = 12'hA6C; // 160
+     8: TimerReload = 12'h880; // 202
+     9: TimerReload = 12'hE7C; // 254
+    10: TimerReload = 12'h307; // 380
+    11: TimerReload = 12'h9A2; // 508
+    12: TimerReload = 12'hE5D; // 762
+    13: TimerReload = 12'hA3D; // 1016
+    14: TimerReload = 12'h529; // 2034
+    15: TimerReload = 12'h2CE; // 4068
     endcase
   end
   //
@@ -364,14 +369,14 @@ module NoiseChan(input clk, input ce, input reset,
     end
     // Count down the period timer...
     if (TimerCtr == 0) begin
-      TimerCtr <= NoisePeriod - 12'd1;
+      TimerCtr <= TimerReload;
       // Clock the shift register. Use either 
       // bit 1 or 6 as the tap.
       Shift <= { 
         Shift[0] ^ (ShortMode ? Shift[6] : Shift[1]), 
         Shift[14:1]}; 
     end else begin
-      TimerCtr <= TimerCtr - 1;
+      TimerCtr <= TimerNext;
     end
     // Clock the length counter?
     if (LenCtr_Clock && LenCtr != 0 && !LenCtrHalt) begin
@@ -734,7 +739,12 @@ LenCtr_Lookup len(DIN[7:3], LenCtr_In);
 
 // Frame sequencer registers
 reg FrameSeqMode;
-reg [15:0] Cycles;
+// FramePhase(n) is the state after n steps from 0. This XNOR shift
+// register repeats after 65535 enables, beyond the last event at 37281.
+// Zero is the restart state for both frame wrap and $4017 writes.
+reg [15:0] FramePhase;
+wire [15:0] NextPhase = {FramePhase[14:0], ~^{FramePhase[15], FramePhase[13],
+                                             FramePhase[12], FramePhase[10]}};
 reg ClkE, ClkL;
 reg Wrote4017;
 reg [1:0] IrqCtr;
@@ -788,36 +798,34 @@ always @(posedge clk) if (reset) begin
   Wrote4017 <= 0;
   ClkE <= 0;
   ClkL <= 0;
-  Cycles <= 4; // This needs to be 5 for proper power up behavior
+  FramePhase <= 16'h000F; // Cycle 4, as in the binary sequencer.
   IrqCtr <= 0;
 end else if (ce) begin   
   FrameInterrupt <= IrqCtr[1] ? 1 : (ADDR == 5'h15 && MR || ApuMW5 && ADDR[1:0] == 3 && DIN[6]) ? 0 : FrameInterrupt;
   InternalClock <= !InternalClock;
   IrqCtr <= {IrqCtr[0], 1'b0};
-  Cycles <= Cycles + 1;
+  FramePhase <= NextPhase;
   ClkE <= 0;
   ClkL <= 0;
-  if (Cycles == 7457) begin
+  if (FramePhase == 16'hA345) begin // 7457
     ClkE <= 1;
-  end else if (Cycles == 14913) begin
-    ClkE <= 1;
-    ClkL <= 1;
+  end else if (FramePhase == 16'h16CF) begin // 14913
     ClkE <= 1;
     ClkL <= 1;
-  end else if (Cycles == 22371) begin
+  end else if (FramePhase == 16'h460C) begin // 22371
     ClkE <= 1;
-  end else if (Cycles == 29829) begin
+  end else if (FramePhase == 16'h0A4A) begin // 29829
     if (!FrameSeqMode) begin
       ClkE <= 1;
       ClkL <= 1;
-      Cycles <= 0;
+      FramePhase <= 0;
       IrqCtr <= 3;
       FrameInterrupt <= 1;
     end
-  end else if (Cycles == 37281) begin
+  end else if (FramePhase == 16'hE9D1) begin // 37281
     ClkE <= 1;
     ClkL <= 1;
-    Cycles <= 0;
+    FramePhase <= 0;
   end
   
   // Handle one cycle delayed write to 4017.
@@ -827,11 +835,9 @@ end else if (ce) begin
       ClkE <= 1;
       ClkL <= 1;
     end
-    Cycles <= 0;
+    FramePhase <= 0;
   end
   
-//  if (ClkE||ClkL) $write("%d: Clocking %s%s\n", Cycles, ClkE?"E":" ", ClkL?"L":" ");
-
   // Handle writes to control registers
   if (ApuMW5) begin
     case (ADDR[1:0])
@@ -850,7 +856,7 @@ end else if (ce) begin
           ClkE <= 1;
           ClkL <= 1;
         end
-        Cycles <= 0;
+        FramePhase <= 0;
       end
       
       // Otherwise they get delayed one clock

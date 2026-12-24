@@ -1,5 +1,9 @@
 # 4K NES 项目状态
 
+## 2026-12-23 · V3.1.20 APU 面积优化实验
+
+分支 `exp/nes320-apu-area` 基于 HDMI 第二轮 `722e1be`，四通道保留。帧序列与噪声定时器采用移位反馈编码。APU 572 → 554 LUT、274 → 275 FF，整机布线 4318 → 4306 Logic，空闲 CLS 20 → 30。887510 拍基线对照、定时器、混音原语、四通道与 HDMI 共五项回归通过。全局 965 个 setup、0 个 hold 违例端点，跨域时序未签核。下一步用 `build/final/NES4K.fs` 实板验收声音、画面和操作。见 [方案比较、调试记录和复现步骤](apu_area_v3.1.20.md)及[双口 RAM 限制](known_failures.md)。
+
 ## 2026-12-23 · V3.1.20 HDMI 第二轮面积优化
 
 基于上轮实板版 `0183c92`，分支 `exp/nes320-hdmi-area2`。HDMI 454 → 407 LUT，布线 Logic 4367 → 4318，空闲 CLS 25 → 20。像素域 Fmax 52.495 MHz，域内 setup / hold 均无违例。两种配置的逐拍对照、默认 HDMI、Simple2x 和帧重对齐通过。整机仍有 973 个 setup 违例端点，0 个 hold。实验位流尚待上板。见 [第二轮设计、调试和未采用组合](hdmi_area_round2_v3.1.20.md)。

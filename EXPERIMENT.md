@@ -1,3 +1,9 @@
+# APU 面积优化实验 · nes320-apu-area
+
+- 2026-12-23 20:22:56 −05:00 从第二轮 HDMI 的 `722e1be308f222449e5663781ab0692bb18514eb` 开始。仓库为 `D:\2026work\hi631nes`，独立工作树为 `D:\2026work\experiments\nes320-apu-area`，分支为 `exp/nes320-apu-area`。
+- 目标是在四路输出和控制时序逐拍一致的前提下降低整机 Logic 和 CLS。对比混音表映射、帧序列和噪声定时器编码、长度计数器编码。
+- [设计、调试、命令及测量结果](NES_TangNano4K/docs/apu_area_v3.1.20.md)。各组输出保留在本工作树 `build/`，归档提交用 `git log -1 --format=%H -- NES_TangNano4K/NES/fpganes/src/apu.v` 查询。未合入主线或推送。
+
 # HDMI 面积优化实验 · nes320-hdmi-area
 
 ## 第二轮 · 2026-12-23
