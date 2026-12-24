@@ -36,8 +36,14 @@
 
 ## Conclusion
 - LUT 实现释放 1 块 BSRAM，增加逻辑资源。DC 版本比无 DC 版本少 76 Logic。
-- 未完成实板验证或全时钟域时序签核。Gowin 报告仍有 TCK 未创建及跨时钟关系警告。
+- 已完成以下 SRAM 和 Mario 画面验证，尚未完成全时钟域时序签核。Gowin 报告仍有 TCK 未创建及跨时钟关系警告。
 - 实验不合并、不推送。需要 BSRAM 时可考虑此实现。
 
 ## Archive
 - 保留实验源、生成器及测试。提交号见 Git 日志。
+## Board validation 2026-12-24
+- GW1NSR-4C，Gowin USB Cable FT2CH，通道 0。SRAM Program and Verify 成功，未写 Flash。
+- 位流：NES_TangNano4K/NES/fpganes_4k/impl/pnr/NES4K.fs。SHA256 A4F284E061A231E4418BA9DFE0880CE9FF0BB3F2001AB9F03E63AA8A2283E2F1。
+- 用 V3.1.28 USER1 加载脚本加载现有 mario.NES。HOLD 0x10、WRITE 0x30、READBACK 0x10、RESUME 0x00，18434 words 全量回读一致，耗时 4.522 秒。
+- USB3 Video Camera 采集约 8 秒、452 帧。检查第 15、120 帧和末帧，可见 Mario 1-1 场景变化。截图和加载日志位于 impl/sim/experiment_logs。
+- 未验证音频、手柄输入及长时间稳定性。
