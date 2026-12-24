@@ -10,6 +10,12 @@
 // Trim DMC sampling, DMA and IRQ from the 4K release.
 `define NES_4K_NO_DMC
 `define NES_4K_JTAG_ROM
+// The 4K project uses a shared compilation unit. Define NES_4K_VENDOR_PHY
+// for the original Gowin controller, or compile the memory unit alone for
+// its existing vendor-IP tests.
+`ifndef NES_4K_VENDOR_PHY
+`define NES_4K_COMPACT_PHY
+`endif
 // Leave NES_4K_ENABLE_DIAGNOSTICS undefined in release builds. Define it in
 // the compiler options to restore USER1 timing/stat snapshots and overlays.
 // HDMI-a includes audio packets and InfoFrames.
@@ -61,9 +67,9 @@ module NES_TN4K(
   wire chr_write, prg_read, prg_write;
   wire ps_calib, clk_mctr, load_ready;
 
-  reg clk = 1'b0; // 75 MHz Gowin user clock divided by two.
+  reg clk = 1'b0; // 75 MHz user clock divided by two.
   wire clk_pixel = clk_25; // 640x480 DVI, 25.2 MHz.
-  (* syn_keep = 1 *) wire clk_dram  = clk_mctr; // 75 MHz Gowin HyperRAM user clock
+  (* syn_keep = 1 *) wire clk_dram  = clk_mctr; // 75 MHz HyperRAM user clock
   wire clk_25, clk_126, clk_hr150; // TMDS: 126 MHz / 5.
   wire pll_lock1,pll_lock2;
   wire pll_lock = pll_lock1 && pll_lock2;

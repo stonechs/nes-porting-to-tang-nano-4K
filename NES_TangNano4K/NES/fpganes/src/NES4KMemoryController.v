@@ -1,5 +1,5 @@
 // Experimental single-port HyperRAM bridge for the Tang Nano 4K NES port.
-// Gowin HyperRAM IP with a 32-bit host data path.
+// Both PHYs use an aligned 32-bit request and a held level ACK.
 module NES4KMemoryController #(
  parameter NROM_PRG = 0
 )(
@@ -45,8 +45,13 @@ module NES4KMemoryController #(
  wire [31:0] bridge_wdata = (NROM_PRG || loader_prg_wide) ? loader_prg_wdata : {4{cart_cpu_req_data}};
  wire [3:0] bridge_sel = (NROM_PRG || loader_prg_wide) ? 4'hf : (4'b0001 << cart_cpu_req_addr[1:0]);
  assign bridge_rdata=bridge_word[cart_cpu_req_addr[1:0]*8 +: 8];
+`ifdef NES_4K_COMPACT_PHY
+ NES4KCompactHyperRAM compact_bridge (
+`else
  NES4KGowinHyperRAM gowin_bridge (
-   .ref_clk(ref_clk), .clk_dram(clk_dram), .raw_reset(raw_reset), .pll_lock(pll_lock),
+   .ref_clk(ref_clk),
+`endif
+   .clk_dram(clk_dram), .raw_reset(raw_reset), .pll_lock(pll_lock),
    .req(cart_cpu_req), .req_addr(cart_cpu_req_addr), .req_we(bridge_we),
    .req_sel(bridge_sel), .req_wdata(bridge_wdata),
    .ack(cart_cpu_ack), .rword(bridge_word), .rmask(bridge_mask),

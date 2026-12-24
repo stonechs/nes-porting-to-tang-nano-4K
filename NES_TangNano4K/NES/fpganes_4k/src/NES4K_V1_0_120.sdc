@@ -1,4 +1,4 @@
-# Tang Nano 4K NES experiment: 150 MHz Gowin PHY and PPU /14.
+# Tang Nano 4K NES experiment: 150 MHz serializer clock and PPU /14.
 # External board oscillator: 27 MHz.
 create_clock -name clk27M -period 37.037 -waveform {0 18.518} [get_ports {clk27M}]
 
@@ -9,7 +9,7 @@ create_generated_clock -name clk_hyperram_ref -source [get_ports {clk27M}] -mult
 create_generated_clock -name clk_display_x5 -source [get_ports {clk27M}] -multiply_by 14 -divide_by 3 [get_pins {memclk/pllvr_inst/CLKOUT}]
 create_generated_clock -name clk_display_pixel -source [get_pins {memclk/pllvr_inst/CLKOUT}] -divide_by 5 [get_pins {u_div_5/clkdiv_inst/CLKOUT}]
 
-# Gowin IP user clock is 75 MHz. The optional 37.5 MHz debug clock
+# HyperRAM user clock is 75 MHz. The optional 37.5 MHz debug clock
 # is optimized away in the release build when no debug logic uses it.
 create_generated_clock -name clk_hyperram_user -source [get_pins {cpuclk/pllvr_inst/CLKOUT}] -divide_by 2 [get_nets {clk_dram}]
 
@@ -45,7 +45,7 @@ report_timing -setup -from_clock [get_clocks {clk_nes_cpuram}] -to_clock [get_cl
 report_timing -setup -max_paths 50 -max_common_paths 1
 report_timing -hold -max_paths 50 -max_common_paths 1
 
-# Focused reports for the Gowin PHY. These commands add no timing exceptions.
+# Focused reports for the HyperRAM PHY. These commands add no timing exceptions.
 report_timing -setup -from_clock [get_clocks {clk_hyperram_ref}] -to_clock [get_clocks {clk_hyperram_ref}] -max_paths 20 -max_common_paths 1
 
 # Inspect the PPU-clocked USER1 bridge separately.

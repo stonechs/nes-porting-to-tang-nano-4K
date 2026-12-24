@@ -1,0 +1,53 @@
+param(
+    [string]$ToolRoot = "$env:LOCALAPPDATA/oss-cad-suite",
+    [string]$PrimLib = 'C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/simlib/gw1n/prim_sim.v'
+)
+$ErrorActionPreference = 'Stop'
+$project = Split-Path -Parent $PSScriptRoot
+$src = Join-Path (Split-Path -Parent $project) 'fpganes/src'
+$out = Join-Path $project 'impl/sim/compact'
+New-Item -ItemType Directory -Force -Path $out | Out-Null
+
+# Icarus 14 requires names declared before use. Move declarations in temporary
+# copies only. Keep all expressions, continuous drivers and processes in place.
+function Move-TestDeclarations($file, $before, $simple, $drivers) {
+    $text = [IO.File]::ReadAllText("$src/$file.v")
+    $prefix = ''
+    foreach ($decl in $simple) {
+        if ([regex]::Matches($text,[regex]::Escape($decl)).Count -ne 1) { throw "Check $decl in $file" }
+        $prefix += "$decl`n  "
+        $text = $text.Replace($decl,'')
+    }
+    foreach ($name in $drivers) {
+        $pattern = "\bwire\s+$name\s*="
+        if ([regex]::Matches($text,$pattern).Count -ne 1) { throw "Check $name in $file" }
+        $prefix += "wire $name;`n  "
+        $text = $text -creplace $pattern,"assign $name ="
+    }
+    if ([regex]::Matches($text,[regex]::Escape($before)).Count -ne 1) { throw "Check $before in $file" }
+    [IO.File]::WriteAllText("$out/$file.v",$text.Replace($before,($prefix+$before)))
+}
+$oldPath = $env:Path
+try {
+    $env:Path = "$ToolRoot/bin;$ToolRoot/lib;$oldPath"
+    $common = @("$PSScriptRoot/hyperbus_fixture.sv","$src/NES4KCompactHyperRAM.v","$src/NESClockGen.v",$PrimLib)
+    & iverilog -g2012 -s compact_hyperram_tb -o "$out/phy.vvp" "$PSScriptRoot/compact_hyperram_tb.sv" @common
+    if ($LASTEXITCODE) { throw 'PHY elaboration failed' }
+    & vvp "$out/phy.vvp"
+    if ($LASTEXITCODE) { throw 'PHY test failed' }
+    Move-TestDeclarations 'cpu' 'reg [2:0] NextState' @('wire AXCarry;') @()
+    Move-TestDeclarations 'ppu' 'reg [7:0] ppu_io_latch' @('reg [7:0] latched_dout;') @()
+    Move-TestDeclarations 'nes' 'reg hyperram_ack_seen;' @(
+        'wire [15:0] dma_aout;', 'wire pause_cpu;', 'wire dma_aout_enable;', 'wire dma_read;', 'wire txbusy,rxen,rxbusy;',
+        'reg rxdten;', 'wire prg_allow, vram_a10, vram_ce, chr_allow;'
+    ) @('cpu_prg_word_cache_hit','external_cpu_request','dma_bus_active','mw_int','dma_ce')
+    $system = @("$PSScriptRoot/compact_nes_tb.sv","$PSScriptRoot/gowin_sp_2k_test_model.v",
+        "$src/NES4KMemoryController.v","$src/NES4KJtagRomBridge.v","$out/nes.v","$out/cpu.v",
+        "$out/ppu.v","$src/compat.v","$src/apu.v","$src/mmu.v","$src/MicroCode.v")
+    & iverilog -g2012 -DNES_4K_TRIM -DNES_4K_COMPACT_PHY -s compact_nes_tb -o "$out/nes.vvp" @system @common
+    if ($LASTEXITCODE) { throw 'System elaboration failed' }
+    & vvp "$out/nes.vvp"
+    if ($LASTEXITCODE) { throw 'System test failed' }
+} finally {
+    $env:Path = $oldPath
+}

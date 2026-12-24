@@ -1,5 +1,9 @@
 # Tang Nano 4K 已知构建问题
 
+## 2026-12-24 · V3.1.28 · Icarus 展开 NES 内核时无法解析前向引用
+
+Icarus 14.0 用 `-g2012` 直接展开 NES 时报告 `Unable to bind wire/reg/memory`，涉及 prg_allow、dma_aout、AXCarry、latched_dout 等先使用后声明的符号。新增 `run_compact_hyperram_tb.ps1` 在仿真临时目录中对指定声明做唯一性检查并提前声明，保持连续赋值的驱动表达式不变。引脚和完整 CPU/DMA 测试均已通过。若后续改变相关声明，请同步检查该脚本。综合及原 Verilator 回归使用原文件。
+
 ## 2026-12-24 · V3.1.25 · 调色板共享后的读相位和时隙选择
 
 在 V3.1.24（`1a9f0ac`）上把调色板移到主 OAM 所在 SDPB 后，使用 Gowin V1.9.11.03 Education 执行 `powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1`。沿用第 4、11 拍读时，RAM 输出到 CHR 写数据路径最差 −6.122 ns。提前到第 3、10 拍并保留镜像译码节点后，输出与地址选择的最差 setup 分别为 +5.552 和 +4.814 ns。候选 D 将属性掩码移至读端，功能对照通过，但该次布线出现两条 HyperRAM 到 JTAG 的 hold 违例，未采用。没有证据表明属性掩码本身是 hold 违例的原因。后续重布线需复查这些端点。详见[方案与数据](ppu_palette_v3.1.25.md)。

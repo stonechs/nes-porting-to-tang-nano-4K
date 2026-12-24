@@ -1,21 +1,39 @@
-# V3.1.27 精灵图案传送实验
+# Experiment record: nes328-area
 
-## 目标与基线
+## Goal
+保持当前 NES 功能，布线后的 Logic 从 3789 降低至少 10%，即至多 3410。验证按 NROM 请求宽度精简 HyperRAM 接口的效果。
 
-复用绘制移位器，减少八个精灵槽的并行数据选择逻辑。以整机布线后的 Logic、FF 和空闲 CLS 决定取舍，保留原时钟、游戏硬件接口和显示功能。
+## Baseline
+- Repository: D:\2026work\hi631nes
+- Base ref: exp/nes327-area, V3.1.27
+- Base commit: 5f14ebfadb319d0565d01be75484653fd3bacd74
+- Experiment mode: Branch, exp/nes328-area
+- Started (local time): 2026-12-24 08:25:10 -05:00
+- 初始工作树仅有实验工具更新的 EXPERIMENT.md。主线已有改动未动。
 
-- 仓库 `D:\2026work\hi631nes`，基线 `V3.1.26`（`6757153306ac1ffc6bcfedcce08bc2102902ae9b`）。
-- 长期分支 `exp/nes327-area`，独立工作树 `D:\2026work\experiments\nes327-area`，开始于 2026-12-24 02:29:26 -05:00。
-- A 分别传两平面。B 另将 X 改为串行。C 合并两平面的移位使能。最终采用 A，给槽首参数明确标注位宽并简化相同的使能条件。
+## Changes
+在独立工作树中将默认控制器改为固定 32 位访问的 x8 HyperRAM PHY，保留原厂编译选项。增加引脚和加载桥至 CPU/DMA 集成测试，版本 V3.1.28。
 
-## 测量与复现
+## Build and test
+| Type | Exact command | Result |
+|---|---|---|
+| Build | `powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1` | C 和复建的配置位相同 |
+| Test | `powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\NES\fpganes_4k\tests\run_compact_hyperram_tb.ps1` | 两项通过 |
+| Regression | [21 组脚本与参数](NES_TangNano4K/docs/compact_hyperram_v3.1.28.md) | 21/21 通过 |
 
-| 项目 | 基线 | 最终 A |
-|---|---:|---:|
-| 布线 Logic | 3860 | 3789 |
-| FF | 2259 | 2259 |
-| 空闲 CLS | 127 | 142 |
-| SpriteSet 综合 LUT | 292 | 232 |
-| HyperRAM 用户域 Fmax MHz | 88.952 | 77.083 |
+## Measurements
+| Metric | Baseline | Experiment | Method |
+|---|---:|---:|---|
+| Logic | 3789 | 3142 | PNR |
+| FF | 2259 | 1573 | PNR |
+| CLS | 2162 | 1979 | PNR |
+| BSRAM | 10 | 10 | PNR |
+| User Fmax (MHz) | 77.083 | 91.222 | STA |
 
-详细结果、测试命令、限制和位流哈希见[设计与验证记录](NES_TangNano4K/docs/sprite_shift_v3.1.27.md)。保留工作树 `build/A`、`build/B`、`build/C`、`build/final`、`build/regression-final` 及 `build/negative_control`，不加入发布目录。源码与测试归档在本分支。未上板，复建位流等待实板验收。
+## Conclusion
+Logic 减少 17.08%。全局 STA 尚未签核。未做实板验收，须验证 CR0 及写入延迟、无训练的 RWDS 采样窗口和游戏运行。
+
+## Archive
+- Commit: 本记录所在的 V3.1.28 实验提交。
+- Branch or tag: exp/nes328-area
+- Kept outputs: 本地 build/A、build/B、build/C、build/final、build/regression，未修改正式 dist。
