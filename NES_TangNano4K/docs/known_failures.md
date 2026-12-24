@@ -27,3 +27,8 @@ B 方案将生成时钟约束加在共享 SDPB 的 CLKB，虽能看到目标频�
 在 `722e1be` 基础上把 `ApuLookupTable` 改成一块 16 位 DP，两口同步读 Pulse 和 TND。Gowin 仿真库通过全部 6293 组混音测试，但在 GW1NSR-LV4CQN48PC6/I5 上执行 `powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1` 时，Gowin EDA V1.9.11.03 Education 报 `ERROR (RP0011) ... there is no DP resource in current device`。当前继续采用单口 SP 加逻辑查表。若目标器件和可用原语没有变化，不再尝试相同的 DP 映射。
 
 [测试方式与其他面积对照](apu_area_v3.1.20.md)。本地失败源码与日志保存在本轮工作树 `build/A/`。
+
+
+## 2026-12-24 · V3.1.31 Windows 回归启动
+
+全量 test.ps1 首次在 NROM 仿真程序启动阶段失败。已生成的同一 exe 在干净 shell 中通过，加载 OSS CAD environment.ps1 后退出 C0000139，指向 PATH 中运行库冲突。test.ps1 改为每项测试使用独立 PowerShell 进程，避免前一项修改的 PATH 传递到后续测试。共享 PPU NROM 单独运行通过，完整回归结果见版本记录。

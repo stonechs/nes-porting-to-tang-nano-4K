@@ -7,7 +7,10 @@ module NES4KHdmiAudio(
   output wire sample_strobe,
   output reg [15:0] pcm
 );
-  reg [9:0] phase;
+  // Right-shifting maximal-length 10-bit LFSR, truncated to 525 states.
+  // From 10'h3ff, state 524 is 10'h2ce with feedback bit 0 XOR bit 3.
+  reg [9:0] phase_lfsr;
+  wire wrap = phase_lfsr == 10'h2ce;
   reg request_toggle, acknowledge_toggle, acknowledge_seen;
   (* async_reg = "true" *) reg [1:0] request_sync, acknowledge_sync;
   reg [15:0] mailbox;
@@ -28,14 +31,15 @@ module NES4KHdmiAudio(
 
   always @(posedge pixel_clk) begin
     if (reset) begin
-      phase <= 0;
+      phase_lfsr <= 10'h3ff;
       request_toggle <= 0;
       acknowledge_sync <= 0;
       acknowledge_seen <= 0;
       pcm <= 0;
     end else begin
-      phase <= phase == 10'd524 ? 10'd0 : phase + 1'b1;
-      if (phase == 0)
+      if (wrap) phase_lfsr <= 10'h3ff;
+      else phase_lfsr <= {phase_lfsr[0] ^ phase_lfsr[3], phase_lfsr[9:1]};
+      if (phase_lfsr == 10'h3ff)
         request_toggle <= ~request_toggle;
       acknowledge_sync <= {acknowledge_sync[0], acknowledge_toggle};
       if (acknowledge_sync[1] != acknowledge_seen) begin
@@ -44,5 +48,5 @@ module NES4KHdmiAudio(
       end
     end
   end
-  assign sample_strobe = !reset && phase == 10'd524;
+  assign sample_strobe = !reset && wrap;
 endmodule

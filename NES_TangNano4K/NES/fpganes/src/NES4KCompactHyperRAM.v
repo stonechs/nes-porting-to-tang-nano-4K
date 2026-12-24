@@ -13,12 +13,30 @@ module NES4KCompactHyperRAM #(parameter INIT_TICKS=16384) (
  CLKDIV #(.DIV_MODE("2")) div2(.CLKOUT(user_clk), .HCLKIN(clk_dram),
                                 .RESETN(!rst), .CALIB(1'b0));
  // Hold RESET# low and then wait again for recovery (218 us each).
- reg [15:0] warmup = 0;
- wire recovered = warmup >= 2*INIT_TICKS;
- always @(posedge user_clk or posedge rst)
-   if (rst) warmup <= 0;
-   else if (!recovered) warmup <= warmup + 1'b1;
- assign reset_n[0] = warmup >= INIT_TICKS;
+ wire recovered;
+ generate if (INIT_TICKS == 16384) begin : startup
+   // A 32767-state XNOR sequence from zero. Release RESET# after
+   // 16384 ticks and accept requests one tick after returning to zero.
+   reg [14:0] phase_count;
+   reg released, ready;
+   always @(posedge user_clk or posedge rst) begin
+     if (rst) begin phase_count<=0; released<=0; ready<=0; end
+     else if (!ready) begin
+       phase_count <= {phase_count[13:0],~(phase_count[14]^phase_count[13])};
+       if (phase_count == 15'h7F80) released<=1;
+       if (released && phase_count == 0) ready<=1;
+     end
+   end
+   assign reset_n[0] = released;
+   assign recovered = ready;
+ end else begin : short_startup
+   reg [15:0] warmup = 0;
+   always @(posedge user_clk or posedge rst)
+     if (rst) warmup <= 0;
+     else if (!recovered) warmup <= warmup + 1'b1;
+   assign reset_n[0] = warmup >= INIT_TICKS;
+   assign recovered = warmup >= 2*INIT_TICKS;
+ end endgenerate
  reg configured, verify_cr, cr_ok;
  assign init_done = recovered && configured;
  assign rmask = 4'hf;
@@ -33,10 +51,10 @@ module NES4KCompactHyperRAM #(parameter INIT_TICKS=16384) (
  localparam [15:0] CR0 = 16'h8F0F;
  localparam [4:0] FIRST_WRITE = 13; // CA starts at 1, then 2 + 2*5 CK
  wire setup_cr = !configured && !verify_cr;
- wire [4:0] last_ck = setup_cr ? 4 : writing ? FIRST_WRITE+1 : 18;
  wire start = recovered && tick==0 && (!configured || (req_sync && !ack));
- wire burst = tick >= 1 && tick <= last_ck;
- wire run = start || (tick != 0 && tick <= last_ck+1);
+ // Drive CS one tick beyond the last CK. All limits are constant.
+ wire burst = tick != 0 && (setup_cr ? tick <= 4 : writing ? tick <= 14 : tick <= 18);
+ wire run = start || (tick != 0 && (setup_cr ? tick <= 5 : writing ? tick <= 15 : tick <= 19));
  wire sending = tick >= 1 && tick <= (setup_cr ? 4 : 3);
  wire write_data = !setup_cr && writing && (tick == FIRST_WRITE || tick == FIRST_WRITE+1);
  wire [47:0] ca = setup_cr ? 48'h6000_0100_0000 :

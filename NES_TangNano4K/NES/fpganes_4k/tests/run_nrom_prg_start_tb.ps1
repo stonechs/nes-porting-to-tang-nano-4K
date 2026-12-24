@@ -16,7 +16,7 @@ if ($SharedPPU) {
   $gowinSim = 'C:\Gowin\Gowin_V1.9.11.03_Education_x64\IDE\simlib\gw1n\prim_sim.v'
   if (-not (Test-Path $gowinSim)) { throw "Gowin simulation library not found: $gowinSim" }
   $rtl += @($gowinSim, (Join-Path $src 'NESClockGen.v'))
-  $extraFlags = @('-DTEST_SHARED_PPU','-UVERILATOR')
+  $extraFlags = @('-DTEST_SHARED_PPU','-DNES_4K_AUDIO_SLOTS','-DNES_4K_DECODE_SLOT','-UVERILATOR')
 }
 & $Verilator @extraFlags --cc --exe --main --timing -Wno-fatal -Wno-COMBDLY -Wno-TIMESCALEMOD -Wno-WIDTHEXPAND -Wno-WIDTHTRUNC -Wno-CASEINCOMPLETE -CFLAGS '-D_GLIBCXX_USE_CXX11_ABI=0' --top-module nrom_prg_start_tb --Mdir $out @rtl (Join-Path $PSScriptRoot 'nrom_prg_start_tb.sv')
 if ($LASTEXITCODE -ne 0) { throw 'Verilator compilation failed' }

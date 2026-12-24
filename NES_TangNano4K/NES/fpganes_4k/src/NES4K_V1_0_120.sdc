@@ -52,11 +52,11 @@ report_timing -setup -from_clock [get_clocks {clk_hyperram_ref}] -to_clock [get_
 report_timing -setup -from_clock [get_clocks {clk_nes_ppu}] -to [get_pins {jtag_rom_bridge/*/D}] -max_paths 20 -max_common_paths 1
 report_timing -setup -from [get_pins {jtag_rom_bridge/*/Q}] -to_clock [get_clocks {clk_nes_ppu}] -max_paths 20 -max_common_paths 1
 
-# Both halves of the shared Pulse sweep datapath. Reports only.
-report_timing -setup -to [get_pins {nes/gen_apu.apu/sweep/*/D}] -max_paths 16 -max_common_paths 1
-report_timing -hold -to [get_pins {nes/gen_apu.apu/sweep/*/D}] -max_paths 16 -max_common_paths 1
-report_timing -setup -from [get_pins {nes/gen_apu.apu/sweep/*/Q}] -max_paths 16 -max_common_paths 1
-report_timing -hold -from [get_pins {nes/gen_apu.apu/sweep/*/Q}] -max_paths 16 -max_common_paths 1
+# Four-channel shared APU datapath at 75/7 MHz. Reports only.
+report_timing -setup -to [get_pins {nes/gen_apu.apu/sequenced.channels/*/D}] -max_paths 16 -max_common_paths 1
+report_timing -hold -to [get_pins {nes/gen_apu.apu/sequenced.channels/*/D}] -max_paths 16 -max_common_paths 1
+report_timing -setup -from [get_pins {nes/gen_apu.apu/sequenced.channels/*/Q}] -max_paths 16 -max_common_paths 1
+report_timing -hold -from [get_pins {nes/gen_apu.apu/sequenced.channels/*/Q}] -max_paths 16 -max_common_paths 1
 
 # Offset /7 clock. First rise at user edge 3, fall at 7, next rise at 10.
 create_generated_clock -name clk_oam_tnd -source [get_nets {clk_dram}] -edges {5 13 19} [get_pins {nes_clock_gen/ram_clk_s0/Q}]
@@ -90,3 +90,9 @@ report_timing -hold -to [get_pins {nes/ppu/packed_ram.storage/ram/CEA}] -max_pat
 report_timing -setup -from_clock [get_clocks {clk_nes_ppu}] -to [get_pins {nes/ppu/packed_ram.storage/ram/DI[*]}] -max_paths 12 -max_common_paths 1
 report_timing -setup -from [get_pins {nes/ppu/packed_ram.storage/ram/DO[*]}] -to [get_pins {simple2x/*/DI[*]}] -max_paths 12 -max_common_paths 1
 report_timing -setup -from [get_pins {nes/ppu/packed_ram.storage/oam_dout*/Q}] -to_clock [get_clocks {clk_nes_ppu}] -max_paths 12 -max_common_paths 1
+# Verify all related-clock paths through the shared channel pipeline,
+# including the CPU decode slot. Do not relax the clock relationships.
+report_timing -setup -from_clock [get_clocks {clk_nes_ppu}] -to_clock [get_clocks {clk_oam_tnd}] -max_paths 12 -max_common_paths 1
+report_timing -hold -from_clock [get_clocks {clk_nes_ppu}] -to_clock [get_clocks {clk_oam_tnd}] -max_paths 12 -max_common_paths 1
+report_timing -setup -from_clock [get_clocks {clk_oam_tnd}] -to_clock [get_clocks {clk_nes_ppu}] -max_paths 12 -max_common_paths 1
+report_timing -hold -from_clock [get_clocks {clk_oam_tnd}] -to_clock [get_clocks {clk_nes_ppu}] -max_paths 12 -max_common_paths 1

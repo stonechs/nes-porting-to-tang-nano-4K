@@ -30,6 +30,21 @@ function Move-TestDeclarations($file, $before, $simple, $drivers) {
 $oldPath = $env:Path
 try {
     $env:Path = "$ToolRoot/bin;$ToolRoot/lib;$oldPath"
+    & iverilog -g2012 -s loader_bounds_tb -o "$out/bounds.vvp" `
+        "$PSScriptRoot/loader_bounds_tb.sv" "$src/jtag_loader/jtag_user1_word_loader_ram.v"
+    if ($LASTEXITCODE) { throw 'USER1 elaboration failed' }
+    & vvp "$out/bounds.vvp"
+    if ($LASTEXITCODE) { throw 'USER1 address test failed' }
+    & iverilog -g2012 -s loader_large_bounds_tb -o "$out/large_bounds.vvp" `
+        "$PSScriptRoot/loader_large_bounds_tb.sv" "$src/jtag_loader/jtag_user1_word_loader_ram.v"
+    if ($LASTEXITCODE) { throw 'Large USER1 elaboration failed' }
+    & vvp "$out/large_bounds.vvp"
+    if ($LASTEXITCODE) { throw 'Large USER1 address test failed' }
+    & iverilog -g2012 -s hdmi_audio_lfsr_tb -o "$out/audio_lfsr.vvp" `
+        "$PSScriptRoot/hdmi_audio_lfsr_tb.sv" "$src/NES4KHdmiAudio.v"
+    if ($LASTEXITCODE) { throw 'HDMI audio elaboration failed' }
+    & vvp "$out/audio_lfsr.vvp"
+    if ($LASTEXITCODE) { throw 'HDMI audio LFSR test failed' }
     $common = @("$PSScriptRoot/hyperbus_fixture.sv","$src/NES4KCompactHyperRAM.v","$src/NESClockGen.v",$PrimLib)
     & iverilog -g2012 -s compact_hyperram_tb -o "$out/phy.vvp" "$PSScriptRoot/compact_hyperram_tb.sv" @common
     if ($LASTEXITCODE) { throw 'PHY elaboration failed' }
@@ -44,7 +59,7 @@ try {
     $system = @("$PSScriptRoot/compact_nes_tb.sv","$PSScriptRoot/gowin_sp_2k_test_model.v",
         "$src/NES4KMemoryController.v","$src/NES4KJtagRomBridge.v","$out/nes.v","$out/cpu.v",
         "$out/ppu.v","$src/compat.v","$src/apu.v","$src/mmu.v","$src/MicroCode.v")
-    & iverilog -g2012 -DNES_4K_TRIM -DNES_4K_COMPACT_PHY -s compact_nes_tb -o "$out/nes.vvp" @system @common
+    & iverilog -g2012 -DNES_4K_TRIM -DNES_4K_COMPACT_PHY -DNES_4K_AUDIO_SLOTS -DNES_4K_DECODE_SLOT -s compact_nes_tb -o "$out/nes.vvp" @system @common
     if ($LASTEXITCODE) { throw 'System elaboration failed' }
     & vvp "$out/nes.vvp"
     if ($LASTEXITCODE) { throw 'System test failed' }

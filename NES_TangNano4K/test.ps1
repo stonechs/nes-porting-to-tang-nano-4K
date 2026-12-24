@@ -5,6 +5,8 @@ $tests = @(
     'run_ppu_sprite_pipeline_tb.ps1',
     'run_ppu_oam_palette_tb.ps1',
     'run_apu_rom_tb.ps1',
+    'run_apu_slots_tb.ps1',
+    'run_compact_hyperram_tb.ps1',
     'run_apu_dmc_trim_tb.ps1',
     'run_apu_timer_regression_tb.ps1',
     'run_simple2x_scaler_tb.ps1',
@@ -19,6 +21,7 @@ $tests = @(
     'run_ppu_nametable_falling_edge_tb.ps1',
     'run_ppu_ppudata_stress_tb.ps1',
     'run_chr_write_window_tb.ps1',
+    'run_microcode_joint_tb.ps1',
     'run_cpu_pc_equivalence_tb.ps1',
     'run_cpu_local_ppu_tb.ps1',
     'run_nrom_prg_start_tb.ps1',
@@ -35,10 +38,10 @@ Write-Host 'Running virtual controller Python unit tests'
 if ($LASTEXITCODE -ne 0) { throw "Virtual controller Python tests failed ($LASTEXITCODE)" }
 foreach ($test in $tests) {
     Write-Host "Running $test"
-    & (Join-Path $PSScriptRoot "NES/fpganes_4k/tests/$test")
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "NES/fpganes_4k/tests/$test")
     if ($LASTEXITCODE -ne 0) { throw "$test failed ($LASTEXITCODE)" }
 }
 Write-Host 'Running NROM startup with shared OAM and palette'
-& (Join-Path $PSScriptRoot 'NES/fpganes_4k/tests/run_nrom_prg_start_tb.ps1') -SharedPPU
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'NES/fpganes_4k/tests/run_nrom_prg_start_tb.ps1') -SharedPPU
 if ($LASTEXITCODE -ne 0) { throw "Shared PPU startup failed ($LASTEXITCODE)" }
 Write-Host '4K focused regressions passed.'

@@ -9,6 +9,13 @@
 `define NES_4K_HDMI_OUTPUT
 // Trim DMC sampling, DMA and IRQ from the 4K release.
 `define NES_4K_NO_DMC
+// The slots require a running three-dot CPU divider and shared OAM.
+`ifndef NES_4K_NO_APU
+`ifdef NES_4K_NO_DMC
+`define NES_4K_AUDIO_SLOTS
+`define NES_4K_DECODE_SLOT
+`endif
+`endif
 `define NES_4K_JTAG_ROM
 // The 4K project uses a shared compilation unit. Define NES_4K_VENDOR_PHY
 // for the original Gowin controller, or compile the memory unit alone for

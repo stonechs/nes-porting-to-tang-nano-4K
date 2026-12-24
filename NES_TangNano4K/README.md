@@ -1,4 +1,16 @@
-# Tang Nano 4K NES V3.1.28
+# Tang Nano 4K NES V3.1.31
+
+支持 HDMI 画面、双 Pulse、Triangle 和 Noise 四通道音频及虚拟手柄。DMC 关闭。当前版本将 CPU 微码 L+A+B 联合映射为 LUT，释放一块 BSRAM，布线 Logic 为 2972/4608。SRAM 校验和 Mario 画面验证通过。详见[设计与验证记录](docs/microcode_joint_v3.1.31.md)。
+
+从本目录执行构建和专项回归。
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+powershell -ExecutionPolicy Bypass -File .\test.ps1
+```
+
+## V3.1.28 历史交付
+
 
 在 Tang Nano 4K 上实现带声音的 NES 播放。专用 HyperRAM 控制器将整机布线 Logic 降至 **3142/4608**，相比 V3.1.27 减少 **17.08%**。支持 HDMI 画面、双 Pulse、Triangle 和 Noise 四通道音频及虚拟手柄。DMC 关闭。
 
