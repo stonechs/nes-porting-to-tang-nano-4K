@@ -22,6 +22,8 @@ if (-not (Test-Path $gowinSim)) { throw "Gowin simulation library not found: $go
 $rtl = @(
     $gowinSim,
     (Join-Path $PSScriptRoot 'ppu_sprite_pipeline_tb.sv'),
+    (Join-Path $repoRoot 'NES\fpganes\src\nes.v'),
+    (Join-Path $repoRoot 'NES\fpganes\src\NESClockGen.v'),
     (Join-Path $repoRoot 'NES\fpganes\src\ppu.v')
 )
 & $verilator -UVERILATOR -Wno-fatal --cc --exe --main --timing -DNES_4K_ENABLE_DIAGNOSTICS -Wno-WIDTHEXPAND --top-module ppu_sprite_pipeline_tb --Mdir $buildDir @rtl

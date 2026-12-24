@@ -39,7 +39,8 @@ module ppu_top_sprite_tb;
     .sprite0_hit(sprite0_hit), .sprite0_pixel_active(), .sprite0_bg_overlap(),
     .sprite_overflow_flag(), .sprite_eval_state(), .sprite_oam_ptr(),
     .sprite_in_target_window(), .sprite_probe_row(), .frame_start(1'b0),
-    .frame_line_start()
+    .frame_line_start(),
+    .secondary_addr(), .secondary_we(), .secondary_din(), .secondary_dout(8'd0)
   );
 
   task automatic tick;

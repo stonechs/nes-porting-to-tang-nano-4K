@@ -1,6 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $tests = @(
     'run_hdmi_ecp5_tb.ps1',
+    'run_nes_clock_gen_tb.ps1',
+    'run_ppu_sprite_pipeline_tb.ps1',
     'run_apu_rom_tb.ps1',
     'run_apu_dmc_trim_tb.ps1',
     'run_apu_timer_regression_tb.ps1',

@@ -1,8 +1,11 @@
 `timescale 1ns/1ps
 
 module ppu_sprite_pipeline_tb;
-  logic clk = 0;
-  always #5 clk = ~clk;
+  logic user_clk = 0;
+  always #6.667 user_clk = ~user_clk;
+  wire clk, ram_clk, oam_slot;
+  NESClockGen divider(.user_clk(user_clk), .divider_reset(1'b0), .reset_request(1'b0),
+    .ppu_clk(clk), .run_nes(), .reset_nes(), .ram_clk(ram_clk), .oam_slot(oam_slot));
 
   logic ce = 1;
   logic reset_line = 0;
@@ -26,7 +29,14 @@ module ppu_sprite_pipeline_tb;
   logic [4:0] obj_pixel;
   logic is_sprite0;
 
-  SpriteRAM oam_and_evaluator(
+  wire [4:0] addr;
+  wire [7:0] wdata, rdata;
+  wire we;
+  OamTndRam storage(.clk(clk), .ram_clk(ram_clk), .oam_slot(oam_slot),
+    .oam_addr(addr), .oam_we(we), .oam_din(wdata), .oam_dout(rdata),
+    .tnd_index({1'b0,cycle[5:0]}), .tnd_value());
+  SpriteRAM #(.EXTERNAL_OAM(1)) oam_and_evaluator(
+    .secondary_addr(addr), .secondary_we(we), .secondary_din(wdata), .secondary_dout(rdata),
     .clk(clk), .ce(ce), .reset_line(reset_line),
     .sprites_enabled(sprites_enabled), .exiting_vblank(exiting_vblank),
     .obj_size(obj_size), .scanline(scanline), .cycle(cycle),

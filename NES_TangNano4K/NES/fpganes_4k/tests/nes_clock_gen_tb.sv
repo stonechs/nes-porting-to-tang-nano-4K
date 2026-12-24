@@ -4,7 +4,7 @@ module nes_clock_gen_tb;
   reg user_clk = 0;
   reg divider_reset = 1;
   reg reset_request = 1;
-  wire ppu_clk;
+  wire ppu_clk, ram_clk, oam_slot;
   wire reset_nes;
   wire run_nes;
   integer user_cycles = 0;
@@ -22,11 +22,20 @@ module nes_clock_gen_tb;
     .reset_request(reset_request),
     .ppu_clk(ppu_clk),
     .reset_nes(reset_nes),
-    .run_nes(run_nes)
+    .run_nes(run_nes), .ram_clk(ram_clk), .oam_slot(oam_slot)
   );
 
+  // Count from the first active user edge, independently of the DUT's
+  // divider. Both reset requests and a divider restart are exercised below.
+  integer half_dot = 0;
   always @(posedge user_clk) begin
+    if (divider_reset) half_dot = 0;
+    else half_dot = (half_dot + 1) % 7;
     #1;
+    if (ram_clk !== (half_dot >= 4))
+      $fatal(1, "shared RAM read phase mismatch at user phase %0d",half_dot);
+    if (ram_clk && oam_slot !== ppu_clk)
+      $fatal(1, "wrong OAM/TND slot for PPU phase %0d",ppu_clk);
     user_cycles = user_cycles + 1;
     if (divider_reset && ppu_clk !== 1'b0)
       $fatal(1, "PPU clock did not stay low during divider reset");
@@ -138,7 +147,7 @@ module nes_clock_gen_tb;
     if (reset_nes !== 1'b0)
       $fatal(1, "Reset did not release after two PPU edges after restart");
 
-    $display("PASS: fixed /14 PPU clock and reset assertion/release with clock stopped");
+    $display("PASS: fixed /14 PPU clock, /7 RAM clock, slot selection and reset assertion/release with clock stopped");
     $finish;
   end
 endmodule

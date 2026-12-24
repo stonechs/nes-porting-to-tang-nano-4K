@@ -20,7 +20,8 @@ $env:VERILATOR_ROOT = $verilatorRoot
 $src = Join-Path $repoRoot 'NES\fpganes\src'
 $gowinSim = 'C:\Gowin\Gowin_V1.9.11.03_Education_x64\IDE\simlib\gw1n\prim_sim.v'
 if (-not (Test-Path $gowinSim)) { throw "Gowin simulation library not found: $gowinSim" }
-$rtl = @($gowinSim, (Join-Path $src 'apu.v'), (Join-Path $PSScriptRoot 'apu_rom_tb.v'))
+$rtl = @($gowinSim, (Join-Path $src 'apu.v'), (Join-Path $src 'nes.v'),
+         (Join-Path $src 'NESClockGen.v'), (Join-Path $PSScriptRoot 'apu_rom_tb.v'))
 
 & $verilator -UVERILATOR --cc --exe --main --timing -Wno-fatal -Wno-WIDTHEXPAND --top-module apu_rom_tb --Mdir $buildDir @rtl
 if ($LASTEXITCODE -ne 0) { throw "Verilator elaboration failed ($LASTEXITCODE)" }

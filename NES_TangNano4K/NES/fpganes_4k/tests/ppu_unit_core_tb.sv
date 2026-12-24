@@ -128,7 +128,8 @@ module ppu_unit_core_tb;
     .sprite0_bg_overlap(ppu_sprite_overlap), .sprite_overflow_flag(ppu_overflow),
     .sprite_eval_state(ppu_eval_state), .sprite_oam_ptr(ppu_oam_ptr),
     .sprite_in_target_window(ppu_window_sprite), .sprite_probe_row(ppu_probe_row),
-    .frame_start(1'b0), .frame_line_start()
+    .frame_start(1'b0), .frame_line_start(),
+    .secondary_addr(), .secondary_we(), .secondary_din(), .secondary_dout(8'd0)
   );
 
   task automatic tick;

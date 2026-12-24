@@ -239,7 +239,7 @@ module SpriteSet(input clk, input ce,   // Input clock
   assign is_sprite0 = bits0[1:0] != 0;                             
 endmodule  // SpriteSet
 
-module SpriteRAM(input clk, input ce,
+module SpriteRAM #(parameter EXTERNAL_OAM = 0)(input clk, input ce,
                  input reset_line,          // OAM evaluator needs to be reset before processing is started.
                  input sprites_enabled,     // Set to 1 if evaluations are enabled
                  input exiting_vblank,      // Set to 1 when exiting vblank so spr_overflow can be reset
@@ -253,7 +253,11 @@ module SpriteRAM(input clk, input ce,
                  output reg spr_overflow,   // Set to true if we had more than 8 objects on a scan line. Reset when exiting vblank.
                  output reg sprite0,        // True if sprite#0 is included on the scan line currently being painted.
                  output [1:0] eval_state,
-                 output [7:0] eval_oam_ptr);
+                 output [7:0] eval_oam_ptr,
+                 output [4:0] secondary_addr,
+                 output secondary_we,
+                 output [7:0] secondary_din,
+                 input [7:0] secondary_dout);
   reg [7:0] oam[0:255];      // Sprite OAM. 256 bytes.
   reg [7:0] oam_ptr;         // Pointer into oam_ptr.
   reg [2:0] p;               // Upper 3 bits of pointer into temp, the lower bits are oam_ptr[1:0].
@@ -274,20 +278,31 @@ module SpriteRAM(input clk, input ce,
   // Secondary OAM has its own write port. Read halfway through the dot
   // so the following rising edge still samples the current sprite byte.
   wire sprtemp_we = ce && !state[1];
+  assign secondary_addr = sprtemp_ptr;
+  assign secondary_we = sprtemp_we;
+  assign secondary_din = oam_bus;
+  wire [7:0] sprtemp_data;
 `ifdef VERILATOR
   reg [7:0] sprtemp[0:31];
-  reg [7:0] sprtemp_data;
-  always @(posedge clk) if (sprtemp_we) sprtemp[sprtemp_ptr] <= oam_bus;
-  always @(negedge clk) sprtemp_data <= sprtemp[sprtemp_ptr];
-`else
-  wire [31:0] secondary_q;
-  wire [7:0] sprtemp_data = secondary_q[7:0];
-  wire [13:0] secondary_addr = {6'd0, sprtemp_ptr, 3'b000};
-  SDPB #(.READ_MODE(1'b0), .BIT_WIDTH_0(8), .BIT_WIDTH_1(8)) secondary_oam (
-    .CLKA(clk), .CLKB(~clk), .CEA(sprtemp_we), .CEB(1'b1), .OCE(1'b1),
-    .RESETA(1'b0), .RESETB(1'b0), .BLKSELA(3'b000), .BLKSELB(3'b000),
-    .ADA(secondary_addr), .ADB(secondary_addr), .DI({24'd0, oam_bus}), .DO(secondary_q));
 `endif
+  generate if (EXTERNAL_OAM) begin : external_ram
+    assign sprtemp_data = secondary_dout;
+  end else begin : local_ram
+`ifdef VERILATOR
+    reg [7:0] local_data;
+    always @(posedge clk) if (sprtemp_we) sprtemp[sprtemp_ptr] <= oam_bus;
+    always @(negedge clk) local_data <= sprtemp[sprtemp_ptr];
+    assign sprtemp_data = local_data;
+`else
+    wire [31:0] secondary_q;
+    assign sprtemp_data = secondary_q[7:0];
+    wire [13:0] addr = {6'd0, sprtemp_ptr, 3'b000};
+    SDPB #(.READ_MODE(1'b0), .BIT_WIDTH_0(8), .BIT_WIDTH_1(8)) secondary_oam (
+      .CLKA(clk), .CLKB(~clk), .CEA(sprtemp_we), .CEB(1'b1), .OCE(1'b1),
+      .RESETA(1'b0), .RESETB(1'b0), .BLKSELA(3'b000), .BLKSELB(3'b000),
+      .ADA(addr), .ADB(addr), .DI({24'd0, oam_bus}), .DO(secondary_q));
+`endif
+  end endgenerate
   always @*  begin
     // Compute address to read/write in temp sprite ram
     casez({cycle[8], cycle[2]}) 
@@ -513,7 +528,7 @@ endmodule  // PaletteRam
               parameter [8:0] SPRITE_WINDOW_START_X = 9'd60,
               parameter SPRITE_WINDOW_ROW_ROTATE = 1,
               parameter [3:0] SPRITE_WINDOW_FIXED_ROW = 4'd8,
-              parameter SPRITE_FRAME_COUNT_PROBE = 0)
+              parameter SPRITE_FRAME_COUNT_PROBE = 0, parameter EXTERNAL_OAM = 0)
           (input clk, input ce, input reset,   // input clock  21.48 MHz / 4. 1 clock cycle = 1 pixel
            output [5:0] color, // output color value, one pixel outputted every clock
            input [7:0] din,   // input data from bus
@@ -543,7 +558,9 @@ endmodule  // PaletteRam
            output reg sprite_in_target_window,
            output reg [3:0] sprite_probe_row,
            input frame_start,
-           output frame_line_start);
+           output frame_line_start,
+           output [4:0] secondary_addr, output secondary_we,
+           output [7:0] secondary_din, input [7:0] secondary_dout);
   // These are stored in control register 0
   reg obj_patt; // Object pattern table
   reg bg_patt;  // Background pattern table
@@ -621,7 +638,7 @@ endmodule  // PaletteRam
   wire obj0_on_line;                        // True if sprite#0 is included on the current line
   wire [1:0] sprite_eval_state_internal;
   wire [7:0] sprite_oam_ptr_internal;
-  SpriteRAM sprite_ram(clk, ce,
+  SpriteRAM #(.EXTERNAL_OAM(EXTERNAL_OAM)) sprite_ram(clk, ce,
                        before_line,         // Condition for resetting the sprite line state.
                        is_rendering,        // Condition for enabling sprite ram logic. Check so we're not on 
                        (exiting_vblank || frame_start),
@@ -634,7 +651,8 @@ endmodule  // PaletteRam
                        sprite_overflow,
                        obj0_on_line,
                        sprite_eval_state_internal,
-                       sprite_oam_ptr_internal);
+                       sprite_oam_ptr_internal,
+                       secondary_addr, secondary_we, secondary_din, secondary_dout);
   assign sprite_overflow_flag = sprite_overflow;
 `ifdef NES_4K_ENABLE_DIAGNOSTICS
   assign sprite_eval_state = sprite_eval_state_internal;

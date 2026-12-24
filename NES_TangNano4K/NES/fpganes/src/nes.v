@@ -129,7 +129,7 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
             parameter SPRITE_WINDOW_ROW_ROTATE = 1,
             parameter [3:0] SPRITE_WINDOW_FIXED_ROW = 4'd8,
             parameter SPRITE_FRAME_COUNT_PROBE = 0, parameter ENABLE_DMC = 1,
-            parameter ENABLE_UART = 1, parameter ENABLE_APU = 1)(input clk, input reset, input ce,
+            parameter ENABLE_UART = 1, parameter ENABLE_APU = 1, parameter SHARE_OAM_TND = 0)(input clk, input reset, input ce,
            input [31:0] mapper_flags,
            output [15:0] sample, // sample generated from APU
            output [5:0] color,  // pixel generated from PPU
@@ -209,7 +209,8 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
            output dbg_access_probe_response_ready,
            input ppu_frame_start,
            output ppu_frame_line_start,
-           output [15:0] debug_cpu_pc
+           output [15:0] debug_cpu_pc,
+           input ram_clk, input oam_slot
            );
   reg [7:0] from_data_bus;
   wire [7:0] cpu_dout;
@@ -420,8 +421,24 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
   wire apu_cs = addr >= 'h4000 && addr < 'h4018;
   wire [7:0] apu_dout;
   wire apu_irq;
+  localparam SHARED_RAM = SHARE_OAM_TND && ENABLE_APU && !ENABLE_DMC;
+  wire [6:0] tnd_index;
+  wire [15:0] tnd_value;
+  wire [4:0] secondary_addr;
+  wire [7:0] secondary_din, secondary_dout;
+  wire secondary_we;
+  generate if (SHARED_RAM) begin : shared
+    OamTndRam storage(
+        .clk(clk), .ram_clk(ram_clk), .oam_slot(oam_slot),
+        .oam_addr(secondary_addr), .oam_we(secondary_we),
+        .oam_din(secondary_din), .oam_dout(secondary_dout),
+        .tnd_index(tnd_index), .tnd_value(tnd_value));
+  end else begin : separate
+    assign secondary_dout = 8'd0;
+    assign tnd_value = 16'd0;
+  end endgenerate
   generate if (ENABLE_APU) begin : gen_apu
-  APU #(.ENABLE_DMC(ENABLE_DMC)) apu(clk, apu_ce, reset,
+  APU #(.ENABLE_DMC(ENABLE_DMC), .EXTERNAL_TND(SHARED_RAM)) apu(clk, apu_ce, reset,
           addr[4:0], dbus, apu_dout, 
           mw_int && apu_cs, mr_int && apu_cs,
           audio_channels,
@@ -431,7 +448,7 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
           apu_dma_addr,
           from_data_bus,
           odd_or_even,
-          apu_irq);
+          apu_irq, tnd_index, tnd_value);
   end else begin : gen_no_apu
     assign apu_dout = 8'h00, sample = 16'h0000;
     assign apu_dma_request = 1'b0, apu_dma_addr = 16'h0000, apu_irq = 1'b0;
@@ -620,7 +637,7 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
         .SPRITE_WINDOW_START_X(SPRITE_WINDOW_START_X),
         .SPRITE_WINDOW_ROW_ROTATE(SPRITE_WINDOW_ROW_ROTATE),
         .SPRITE_WINDOW_FIXED_ROW(SPRITE_WINDOW_FIXED_ROW),
-        .SPRITE_FRAME_COUNT_PROBE(SPRITE_FRAME_COUNT_PROBE)) ppu(clk, ce, reset, color, dbus, ppu_dout, addr[2:0],
+        .SPRITE_FRAME_COUNT_PROBE(SPRITE_FRAME_COUNT_PROBE), .EXTERNAL_OAM(SHARED_RAM)) ppu(clk, ce, reset, color, dbus, ppu_dout, addr[2:0],
           ppu_cs && mr_ppu, ppu_cs && mw_ppu,
           nmi,
           chr_read, ppu_chr_write, chr_addr, chr_to_ppu, chr_from_ppu,
@@ -630,7 +647,8 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
           ppu_sprite0_pixel_active_internal, ppu_sprite0_bg_overlap_internal,
           ppu_sprite_overflow_internal, ppu_sprite_eval_state_internal,
           ppu_sprite_oam_ptr_internal, ppu_sprite_in_target_window_internal,
-          ppu_sprite_probe_row_internal, ppu_frame_start, ppu_frame_line_start);
+          ppu_sprite_probe_row_internal, ppu_frame_start, ppu_frame_line_start,
+          secondary_addr, secondary_we, secondary_din, secondary_dout);
   assign sprite_pixel_count = ppu_sprite_pixel_count;
   assign ppu_render_enable = ppu_render_enable_internal;
   assign ppu_oam_write_count = ppu_oam_write_count_internal;
@@ -811,4 +829,29 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
     end
   end
   
+endmodule
+
+// Read the new secondary OAM address four user clocks after the PPU rise.
+// Read the four-channel TND table four user clocks after the PPU fall.
+// Each result has three user clocks to reach its original sampling edge.
+module OamTndRam(input clk, input ram_clk, input oam_slot,
+                 input [4:0] oam_addr, input oam_we, input [7:0] oam_din,
+                 output reg [7:0] oam_dout,
+                 input [6:0] tnd_index, output reg [15:0] tnd_value);
+  // Word 0..75 is read-only. The write port is hardwired to 128..159.
+  wire [7:0] read_addr = oam_slot ? {3'b100, oam_addr} : {1'b0, tnd_index};
+  wire [31:0] q;
+  SDPB #(.READ_MODE(1'b0), .BIT_WIDTH_0(16), .BIT_WIDTH_1(16),
+      .INIT_RAM_00(256'h185516CC154013B1121F108A0EF20D560BB70A15087006C7051A036A01B70000),
+      .INIT_RAM_01(256'h2F5A2DFE2C9F2B3E29DA2874270B259F243022BF214A1FD31E591CDD1B5D19DA),
+      .INIT_RAM_02(256'h43D6429F4166402B3EEE3DAF3C6D3B2939E2389A374F360134B23360320B30B4),
+      .INIT_RAM_03(256'h562E551753FE52E351C750A84F884E654D414C1B4AF349C8489C476E463D450B),
+      .INIT_RAM_04(256'h66B465B864BA63BB62BA61B860B45FAE5EA75D9E5C935B875A78596958575743)
+  ) ram (
+    .CLKA(clk), .CLKB(ram_clk), .CEA(oam_we), .CEB(1'b1), .OCE(1'b1),
+    .RESETA(1'b0), .RESETB(1'b0), .BLKSELA(3'b000), .BLKSELB(3'b000),
+    .ADA({5'b00100, oam_addr, 4'b0011}), .ADB({2'b00, read_addr, 4'b0000}),
+    .DI({24'd0, oam_din}), .DO(q));
+  always @(negedge clk) oam_dout <= q[7:0];
+  always @(posedge clk) tnd_value <= q[15:0];
 endmodule

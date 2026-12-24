@@ -1,4 +1,4 @@
-// Divide the 75 MHz LiteX PHY clock by 14 to produce a 5.357143 MHz
+// Divide the 75 MHz HyperRAM user clock by 14 to produce a 5.357143 MHz
 // PPU clock; the NES CPU advances once per three PPU rising edges.
 module NESClockGen(
   input  wire user_clk,
@@ -6,7 +6,9 @@ module NESClockGen(
   input  wire reset_request,
   output wire ppu_clk,
   output wire reset_nes,
-  output wire run_nes
+  output wire run_nes,
+  output reg ram_clk,
+  output reg oam_slot
 );
   reg [2:0] divide_count = 0;
   reg ppu_clk_reg = 0;
@@ -25,6 +27,16 @@ module NESClockGen(
       end
     end
   end
+
+  // Two read slots per dot, four user cycles after either PPU edge.
+  always @(posedge user_clk) begin
+    if (divider_reset) ram_clk <= 0;
+    else ram_clk <= (divide_count >= 3'd3 && divide_count < 3'd6);
+  end
+
+  // Launch the selector on the opposite user edge to keep it away from
+  // the RAM sampling edge, including after clock-tree skew.
+  always @(negedge user_clk) oam_slot <= ppu_clk_reg;
 
   always @(posedge ppu_clk_reg) begin
     if (reset_request)

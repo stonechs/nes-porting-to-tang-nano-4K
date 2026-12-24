@@ -58,11 +58,19 @@ report_timing -hold -to [get_pins {nes/gen_apu.apu/sweep/*/D}] -max_paths 16 -ma
 report_timing -setup -from [get_pins {nes/gen_apu.apu/sweep/*/Q}] -max_paths 16 -max_common_paths 1
 report_timing -hold -from [get_pins {nes/gen_apu.apu/sweep/*/Q}] -max_paths 16 -max_common_paths 1
 
-# Secondary OAM writes on rising edges and reads on falling edges.
+# Offset /7 clock. First rise at user edge 4, fall at 7, next rise at 11.
+create_generated_clock -name clk_oam_tnd -source [get_nets {clk_dram}] -edges {7 13 21} [get_pins {nes_clock_gen/ram_clk_s0/Q}]
+# The two read slots feed falling-edge OAM and rising-edge TND registers.
 # Only report the paths, keeping the original edge relationships.
-report_timing -setup -to [get_pins {nes/ppu/sprite_ram/secondary_oam/ADB[*]}] -max_paths 12 -max_common_paths 1
-report_timing -hold -to [get_pins {nes/ppu/sprite_ram/secondary_oam/ADB[*]}] -max_paths 12 -max_common_paths 1
-report_timing -setup -to [get_pins {nes/ppu/sprite_ram/secondary_oam/DI[*]}] -max_paths 12 -max_common_paths 1
-report_timing -hold -to [get_pins {nes/ppu/sprite_ram/secondary_oam/DI[*]}] -max_paths 12 -max_common_paths 1
-report_timing -setup -from [get_pins {nes/ppu/sprite_ram/secondary_oam/DO[*]}] -max_paths 12 -max_common_paths 1
-report_timing -hold -from [get_pins {nes/ppu/sprite_ram/secondary_oam/DO[*]}] -max_paths 12 -max_common_paths 1
+report_timing -setup -to [get_pins {nes/shared.storage/ram/ADB[*]}] -max_paths 12 -max_common_paths 1
+report_timing -hold -to [get_pins {nes/shared.storage/ram/ADB[*]}] -max_paths 12 -max_common_paths 1
+report_timing -setup -to [get_pins {nes/shared.storage/ram/DI[*]}] -max_paths 12 -max_common_paths 1
+report_timing -hold -to [get_pins {nes/shared.storage/ram/DI[*]}] -max_paths 12 -max_common_paths 1
+report_timing -setup -from [get_pins {nes/shared.storage/ram/DO[*]}] -max_paths 12 -max_common_paths 1
+report_timing -hold -from [get_pins {nes/shared.storage/ram/DO[*]}] -max_paths 12 -max_common_paths 1
+
+# Separate the dot-domain address cone from the registered slot selection.
+report_timing -setup -from_clock [get_clocks {clk_nes_ppu}] -to_clock [get_clocks {clk_oam_tnd}] -max_paths 12 -max_common_paths 1
+report_timing -hold -from_clock [get_clocks {clk_nes_ppu}] -to_clock [get_clocks {clk_oam_tnd}] -max_paths 12 -max_common_paths 1
+report_timing -setup -to [get_pins {nes_clock_gen/oam_slot_s0/D}] -max_paths 2
+report_timing -hold -to [get_pins {nes_clock_gen/oam_slot_s0/D}] -max_paths 2

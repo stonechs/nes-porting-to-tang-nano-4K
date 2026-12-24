@@ -37,7 +37,8 @@ module ppu_sprite_frame_count_tb;
     .selected_sprite_seen(selected_sprite_seen), .sprite0_hit(),
     .sprite0_pixel_active(), .sprite0_bg_overlap(), .sprite_overflow_flag(),
     .sprite_eval_state(), .sprite_oam_ptr(), .sprite_in_target_window(),
-    .sprite_probe_row(), .frame_line_start()
+    .sprite_probe_row(), .frame_line_start(),
+    .secondary_addr(), .secondary_we(), .secondary_din(), .secondary_dout(8'd0)
   );
 
   task automatic tick;

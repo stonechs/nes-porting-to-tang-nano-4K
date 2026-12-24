@@ -174,7 +174,7 @@ module NES_TN4K(
     if (breset) clk <= 1'b0;
     else clk <= ~clk;
   end
-  wire clk_nes, reset_nes, run_nes;
+  wire clk_nes, reset_nes, run_nes, ram_clk, oam_slot;
   // Assert immediately on loss of PLL lock. Release after two running
   // PPU edges so the synchronous USER1 and ROM bridge resets are observed.
   reg [1:0] jtag_reset_pipe = 2'b11;
@@ -195,7 +195,7 @@ reg show_nes = 0;
     .reset_request(reset || !load_ready || !ps_calib || !show_nes || !jtag_rom_valid || jtag_hold),
     .ppu_clk(clk_nes),
     .reset_nes(reset_nes),
-    .run_nes(run_nes)
+    .run_nes(run_nes), .ram_clk(ram_clk), .oam_slot(oam_slot)
   );
   NES4K_DisplayPLL memclk( .clkin(clk27M), .clkout(clk_126), .clkoutd(), .lock(pll_lock2) );
   Gowin_CLKDIV  u_div_5( .clkout(clk_25),   .hclkin(clk_126), .resetn(display_div_resetn) );
@@ -770,7 +770,8 @@ wire audio_strobe;
 NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
        .USE_CPU_PRG_WORD_CACHE(1), .BG_TILE_PROBE(0),
        .SPRITE_MAP_PROBE(0), .BG_TILE_ROW_PROBE(0), .SPRITE_WINDOW_PROBE(0),
-       .SPRITE_FRAME_COUNT_PROBE(0), .ENABLE_DMC(ENABLE_NES_DMC), .ENABLE_UART(0), .ENABLE_APU(ENABLE_NES_APU)) nes(clk_nes, reset_nes, run_nes,
+       .SPRITE_FRAME_COUNT_PROBE(0), .ENABLE_DMC(ENABLE_NES_DMC), .ENABLE_UART(0), .ENABLE_APU(ENABLE_NES_APU),
+       .SHARE_OAM_TND(ENABLE_NES_APU && !ENABLE_NES_DMC)) nes(clk_nes, reset_nes, run_nes,
           core_mapper_flags,
           sample, color,
           joypad_strobe, joypad_clock, {joypad_bits2[0], joypad_bits[0]},
@@ -805,7 +806,7 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
          cart_cpu_req_word, cart_cpu_req_word_mask,
          dbg_access_probe_cpu_req, dbg_access_probe_cpu_advance,
        dbg_access_probe_response_ready,
-       ppu_frame_start, ppu_frame_line_start, cpu_pc );
+       ppu_frame_start, ppu_frame_line_start, cpu_pc, ram_clk, oam_slot );
 
   // Single-port HyperRAM memory controller
   wire [23:0] cart_cpu_addr = {2'b00, prg_linaddr};

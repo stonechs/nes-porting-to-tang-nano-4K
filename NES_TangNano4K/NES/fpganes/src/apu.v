@@ -579,7 +579,7 @@ module DmcChan(input clk, input ce, input reset,
   end
 endmodule
 
-module ApuLookupTable #(parameter FOUR_CHANNEL = 0)(input clk, input [7:0] in_a, input [7:0] in_b, output [15:0] out);
+module ApuLookupTable #(parameter FOUR_CHANNEL = 0, parameter PULSE_ONLY = 0)(input clk, input [7:0] in_a, input [7:0] in_b, output [15:0] out);
   reg [15:0] pulse_q;
   reg [15:0] pulse_d;
   always @* begin
@@ -621,7 +621,9 @@ module ApuLookupTable #(parameter FOUR_CHANNEL = 0)(input clk, input [7:0] in_a,
   always @(posedge clk) pulse_q <= pulse_d;
   // With DMC disabled the TND index is 3 * triangle + 2 * noise (0..75).
   // Keep the same registered lookup latency and exact 16-bit mixer curve.
-  generate if (FOUR_CHANNEL) begin : compact_tnd
+  generate if (PULSE_ONLY) begin : pulse_only
+    assign out = pulse_q;
+  end else if (FOUR_CHANNEL) begin : compact_tnd
     // Five groups of 16 values keep the TND table out of block RAM.
     // Index zero is at the right of ROW0. Only 64..75 reach ROW4.
     localparam [255:0] ROW0 = {
@@ -753,7 +755,7 @@ module ApuLookupTableReference(input clk, input [7:0] in_a, input [7:0] in_b, ou
 endmodule
 
 
-module APU #(parameter ENABLE_DMC = 1)(input clk, input ce, input reset,
+module APU #(parameter ENABLE_DMC = 1, parameter EXTERNAL_TND = 0)(input clk, input ce, input reset,
            input [4:0] ADDR,  // APU Address Line
            input [7:0] DIN,   // Data to APU
            output [7:0] DOUT, // Data from APU
@@ -768,7 +770,9 @@ module APU #(parameter ENABLE_DMC = 1)(input clk, input ce, input reset,
            input [7:0] DmaData,    // Input data to DMC from memory.
 
            output odd_or_even,
-           output IRQ);       // IRQ asserted
+           output IRQ,        // IRQ asserted
+           output [6:0] tnd_index,
+           input [15:0] tnd_value);
 
 // Which channels are enabled?
 reg [3:0] Enabled;
@@ -935,13 +939,17 @@ end else if (ce) begin
 
 end
 
-ApuLookupTable #(.FOUR_CHANNEL(!ENABLE_DMC)) lookup(clk,
-                      (audio_channels[0] ? {4'b0, Sq1Sample} : 8'b0) + 
-                      (audio_channels[1] ? {4'b0, Sq2Sample} : 8'b0), 
-                      (audio_channels[2] ? {4'b0, TriSample} + {3'b0, TriSample, 1'b0} : 8'b0) + 
-                      (audio_channels[3] ? {3'b0, NoiSample, 1'b0} : 8'b0) +
-                      (audio_channels[4] ? {1'b0, DmcSample} : 8'b0),
-                      Sample);
+wire [7:0] pulse_sum = (audio_channels[0] ? {4'b0, Sq1Sample} : 8'b0) +
+                       (audio_channels[1] ? {4'b0, Sq2Sample} : 8'b0);
+wire [7:0] tnd_sum = (audio_channels[2] ? {4'b0, TriSample} + {3'b0, TriSample, 1'b0} : 8'b0) +
+                     (audio_channels[3] ? {3'b0, NoiSample, 1'b0} : 8'b0) +
+                     (audio_channels[4] ? {1'b0, DmcSample} : 8'b0);
+assign tnd_index = tnd_sum[6:0];
+localparam USE_EXTERNAL_TND = EXTERNAL_TND && !ENABLE_DMC;
+wire [15:0] lookup_sample;
+ApuLookupTable #(.FOUR_CHANNEL(!ENABLE_DMC), .PULSE_ONLY(USE_EXTERNAL_TND))
+    lookup(clk, pulse_sum, tnd_sum, lookup_sample);
+assign Sample = USE_EXTERNAL_TND ? lookup_sample + tnd_value : lookup_sample;
 
 wire frame_irq = FrameInterrupt && !DisableFrameInterrupt;
 

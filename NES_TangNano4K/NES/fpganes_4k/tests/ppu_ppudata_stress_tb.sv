@@ -16,7 +16,7 @@ module ppu_ppudata_stress_tb;
   NESClockGen ppu_clock_gen(
     .user_clk(user_clk), .divider_reset(ppu_divider_reset),
     .reset_request(reset), .ppu_clk(ppu_clk),
-    .reset_nes(reset_nes), .run_nes(run_nes)
+    .reset_nes(reset_nes), .run_nes(run_nes), .ram_clk(), .oam_slot()
   );
   initial begin
     void'($value$plusargs("PPU_START_OFFSET=%d", ppu_start_offset));
@@ -65,7 +65,8 @@ module ppu_ppudata_stress_tb;
     .sprite_overflow_flag(sprite_overflow_flag),
     .sprite_eval_state(sprite_eval_state), .sprite_oam_ptr(sprite_oam_ptr),
     .sprite_in_target_window(sprite_in_target_window),
-    .sprite_probe_row(sprite_probe_row), .frame_start(1'b0), .frame_line_start()
+    .sprite_probe_row(sprite_probe_row), .frame_start(1'b0), .frame_line_start(),
+    .secondary_addr(), .secondary_we(), .secondary_din(), .secondary_dout(8'd0)
   );
 
   // Model the nametable's falling-PPU-edge BSRAM port. The next PPU

@@ -1,5 +1,11 @@
 # Tang Nano 4K 已知构建问题
 
+## 2026-12-24 · V3.1.24 · GW1NSR-4C 不支持 RAM16S1，读时钟需要约束到驱动端
+
+基于 `83ecbb3`，Gowin V1.9.11.03 Education。运行 `powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1`。A 方案把调色板分为两组 16×6、逐位例化 RAM16S1。综合报 `RP0007: There is no SSRAM resource in current device`。同一器件无需再试这种映射。
+
+B 方案将生成时钟约束加在共享 SDPB 的 CLKB，虽能看到目标频率，仍有 TA1132 和 50 MHz 自动时钟。C 方案改在分频寄存器 Q 建钟，读地址选择信号出现 3 个 hold 违例，最差 −0.142 ns。D/E 方案改为 75 MHz 下降沿寄存选择信号，读地址 hold 余量恢复至 5.993 ns。详见[时序与复现记录](oam_tnd_v3.1.24.md)。
+
 ## 2026-12-23 · V3.1.23 · 二级 OAM 的 RAM 属性未实现预期映射
 
 基线 `dc7e5b7`，Gowin V1.9.11.03 Education，GW1NSR-4C。用 76 项 case 加输出寄存器描述 TND 表，给 32×8 的 sprtemp 增加 `ram_style = "block"` 和下降沿读寄存器。执行 `powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1` 后虽然构建成功，`NES4K_syn_rsc.xml` 中 lookup 仍占 1 BSRAM，sprite_ram 仍为 1 BSRAM 和 289 FF（基线 281）。空闲 CLS 降到 21。保留工作树 `build/A/` 对照，改用五组组合常量和显式 SDPB 后才确认二级 OAM 进入独立物理块。详见[资源对照](ppu_oam_area_v3.1.23.md)。
