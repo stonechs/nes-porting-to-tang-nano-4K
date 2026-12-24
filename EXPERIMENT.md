@@ -1,6 +1,6 @@
 # V3.1.26 · 精灵与显示资源优化
 
-2026-12-24 01:47:21 −05:00，从 `D:/2026work/hi631nes` 的 V3.1.25（`c0f0a4c75af1f84e095f30e82bcbf5cc4234061c`）建立 `D:/2026work/experiments/nes326-area`，本地分支 `exp/nes326-area`。本轮检查 PRG、DMA 和 HDMI 中重复保存的状态，并比较精灵计数器编码的收益。保留 PRG 缓存，选用 E，布线 Logic 3980 → 3860，FF 2297 → 2259，空闲 CLS 110 → 127。各候选的报告、位流和输入快照保存在工作树 `build/A` 至 `build/E`，复建和专项仿真分别见 `build/final`、`build/regression`。全局 STA 未签核，尚未上板。见[设计、复现命令和测试范围](NES_TangNano4K/docs/sprite_video_v3.1.26.md)。可用 `git log -1 --format=%H -- NES_TangNano4K/docs/sprite_video_v3.1.26.md` 查询归档提交。
+2026-12-24 01:47:21 −05:00，从 `D:/2026work/hi631nes` 的 V3.1.25（`c0f0a4c75af1f84e095f30e82bcbf5cc4234061c`）建立 `D:/2026work/experiments/nes326-area`，本地分支 `exp/nes326-area`。本轮检查 PRG、DMA 和 HDMI 中重复保存的状态，并比较精灵计数器编码的收益。保留 PRG 缓存，选用 E，布线 Logic 3980 → 3860，FF 2297 → 2259，空闲 CLS 110 → 127。各候选的报告、位流和输入快照保存在工作树 `build/A` 至 `build/E`，复建和专项仿真分别见 `build/final`、`build/regression`。全局 STA 未签核。2026-12-24，`ce41dd7` 的 E 复建位流通过易失 SRAM 校验，Pig 全量回读一致，CPU 暂停已解除，画面、声音和输入待确认。见[设计、复现命令和测试范围](NES_TangNano4K/docs/sprite_video_v3.1.26.md)。可用 `git log -1 --format=%H -- NES_TangNano4K/docs/sprite_video_v3.1.26.md` 查询归档提交。
 
 # V3.1.25 · 主 OAM 与调色板共享 BSRAM
 

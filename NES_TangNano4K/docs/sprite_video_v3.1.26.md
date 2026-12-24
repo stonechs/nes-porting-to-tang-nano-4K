@@ -96,4 +96,10 @@ E 连续两次布局布线的资源、域内 Fmax 和全局违例计数一致。
 | `build/E/NES4K.fs` | `E89A7FE562A11BB8ED58A14C4BC64678AF63B5E400A06A9550F85F894030918D` |
 | `build/final/NES4K.fs` 和 `NES_TangNano4K/NES/fpganes_4k/impl/pnr/NES4K.fs` | `987CBB374B9ADB6152835A874F17264150CBF3A3598AA1868BAE365ECD8A91E9` |
 
-本轮未下载单板。后续可先以同一份 Pig 验证画面、声音和按键，再观察 Mario 的精灵、分屏和右边界。V3.1.25 的实板结论只适用于原位流。
+## 2026-12-24 · 无头实板验证
+
+提交 `ce41dd7`，使用上表的 E 复建位流。FT2CH 通道 0、2.5 MHz 扫描发现一颗 GW1NSR-4C（ID `0x0100981B`）。Gowin Programmer 操作 4 写入易失 SRAM 并回读，均达到 100%，报告 `Verify success`。User Code `0x0000B532` 与位流头一致，Status Code `0x0003B020`。未写 Flash。
+
+沿用 V3.1.25 实测的 `pig.NES`（24,592 字节，SHA256 `56B50A3C7BED3F3E9BE61C8D330FA9733D948F3C39D735EE3BAABF064F77860E`）。由 `dist/V3.1.20/load_rom_user1.py` 直接读取 iNES，通道 0，标称 TCK 1 MHz。HOLD、WRITE、READBACK、RESUME 的 USER2 依次为 `0x10`、`0x30`、`0x10`、`0x00`。18,434 个 32 位字（73,736 字节）全量回读一致，加载用时 4.362 秒，CPU 暂停已解除。
+
+日志为 `build/scan_v3.1.26.log`、`build/program_v3.1.26.log`、`build/pig_v3.1.26.log`。本次检查覆盖 SRAM 配置、ROM 读写与解除暂停，尚未确认画面、音频、手柄或持续执行情况。
