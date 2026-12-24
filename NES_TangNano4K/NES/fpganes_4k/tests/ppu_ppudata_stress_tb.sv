@@ -66,7 +66,8 @@ module ppu_ppudata_stress_tb;
     .sprite_eval_state(sprite_eval_state), .sprite_oam_ptr(sprite_oam_ptr),
     .sprite_in_target_window(sprite_in_target_window),
     .sprite_probe_row(sprite_probe_row), .frame_start(1'b0), .frame_line_start(),
-    .secondary_addr(), .secondary_we(), .secondary_din(), .secondary_dout(8'd0)
+    .secondary_addr(), .secondary_we(), .secondary_din(), .secondary_dout(8'd0),
+    .ram_clk(1'b0), .oam_slot(1'b0)
   );
 
   // Model the nametable's falling-PPU-edge BSRAM port. The next PPU

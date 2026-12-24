@@ -1,5 +1,9 @@
 # Tang Nano 4K 已知构建问题
 
+## 2026-12-24 · V3.1.25 · 调色板共享后的读相位和时隙选择
+
+在 V3.1.24（`1a9f0ac`）上把调色板移到主 OAM 所在 SDPB 后，使用 Gowin V1.9.11.03 Education 执行 `powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1`。沿用第 4、11 拍读时，RAM 输出到 CHR 写数据路径最差 −6.122 ns。提前到第 3、10 拍并保留镜像译码节点后，输出与地址选择的最差 setup 分别为 +5.552 和 +4.814 ns。候选 D 将属性掩码移至读端，功能对照通过，但该次布线出现两条 HyperRAM 到 JTAG 的 hold 违例，未采用。没有证据表明属性掩码本身是 hold 违例的原因。后续重布线需复查这些端点。详见[方案与数据](ppu_palette_v3.1.25.md)。
+
 ## 2026-12-24 · V3.1.23 本地交付目录缺少加载器依赖
 
 在 `123728d` 工作树根目录执行 `py -3 .\NES_TangNano4K\dist\V3.1.23\load_rom_user1.py --help`，报 `ModuleNotFoundError: No module named 'tangnano4k_d2xx_user1_scan'`。该目录还缺少直接导入的 `tangnano4k_gpio_jtag_loopback.py`。V3.1.20 与 V3.1.23 的加载脚本 SHA256 一致。此次在 V3.1.24 位流上使用依赖齐全的 V3.1.20 目录加载 Pig 并通过全量回读。后续打包需带齐两个模块并在独立目录验证。

@@ -239,7 +239,7 @@ module SpriteSet(input clk, input ce,   // Input clock
   assign is_sprite0 = bits0[1:0] != 0;                             
 endmodule  // SpriteSet
 
-module SpriteRAM #(parameter EXTERNAL_OAM = 0)(input clk, input ce,
+module SpriteRAM #(parameter EXTERNAL_OAM = 0, parameter SHARED_PRIMARY = 0)(input clk, input ce,
                  input reset_line,          // OAM evaluator needs to be reset before processing is started.
                  input sprites_enabled,     // Set to 1 if evaluations are enabled
                  input exiting_vblank,      // Set to 1 when exiting vblank so spr_overflow can be reset
@@ -257,14 +257,14 @@ module SpriteRAM #(parameter EXTERNAL_OAM = 0)(input clk, input ce,
                  output [4:0] secondary_addr,
                  output secondary_we,
                  output [7:0] secondary_din,
-                 input [7:0] secondary_dout);
+                 input [7:0] secondary_dout, input [7:0] primary_dout);
   reg [7:0] oam[0:255];      // Sprite OAM. 256 bytes.
   reg [7:0] oam_ptr;         // Pointer into oam_ptr.
   reg [2:0] p;               // Upper 3 bits of pointer into temp, the lower bits are oam_ptr[1:0].
   reg [1:0] state;           // Current state machine state
   assign eval_state = state;
   assign eval_oam_ptr = oam_ptr;
-  wire [7:0] oam_data = oam[oam_ptr];
+  wire [7:0] oam_data = SHARED_PRIMARY ? primary_dout : oam[oam_ptr];
   // Compute the current address we read/write in sprtemp.
   reg [4:0] sprtemp_ptr;
   // Check if the current Y coordinate is inside.
@@ -344,7 +344,7 @@ module SpriteRAM #(parameter EXTERNAL_OAM = 0)(input clk, input ce,
   always @(posedge clk) if (ce) begin
      
     // Some bits of the OAM are hardwired to zero.
-    if (oam_load)
+    if (!SHARED_PRIMARY && oam_load)
       oam[oam_ptr] <= (oam_ptr & 3) == 2 ? data_in & 8'hE3: data_in;
     if (cycle[0] && sprites_enabled || oam_load || oam_ptr_load) begin
       oam_ptr <= oam_ptr_load ? data_in : new_oam_ptr;
@@ -522,13 +522,41 @@ module PaletteRam(input clk, input ce, input [4:0] addr, input [5:0] din, output
   end
 endmodule  // PaletteRam
  
+// $2004 and $2007 share a CPU write port. The evaluator's independent
+// secondary OAM store remains available on every dot.
+module OamPaletteRam(input clk, input ram_clk, input oam_slot, input ce, input [7:0] din,
+                     input [7:0] oam_addr, input oam_we, output reg [7:0] oam_dout,
+                     input [4:0] pal_addr, input pal_we, output [5:0] pal_dout);
+  // Preserve PaletteRam's backdrop aliases and ignored writes.
+  // Keep backdrop decoding before the fast slot mux.
+  (* syn_keep = 1 *) wire [4:0] pal_index = pal_addr[1:0] == 0 ? 5'd0 : pal_addr;
+  wire write_pal = pal_we && (pal_addr[1:0] != 0 || pal_addr[3:2] == 0);
+  wire [8:0] pal_word = {4'b1000, pal_index};
+  wire [8:0] wr_addr = oam_we ? {1'b0, oam_addr} : pal_word;
+  wire [8:0] rd_addr = oam_slot ? {1'b0, oam_addr} : pal_word;
+  wire [7:0] data = oam_we && oam_addr[1:0] == 2 ? din & 8'hE3 : din;
+  wire [31:0] q;
+  SDPB #(.READ_MODE(1'b0), .BIT_WIDTH_0(8), .BIT_WIDTH_1(8),
+         .INIT_RAM_08(256'h3C110F0F27150F0F38200F0F112C0F0F2C0F280F0716280F0727370F1C102C0F)
+  ) ram (
+    .CLKA(clk), .CLKB(ram_clk), .CEA(ce && (oam_we || write_pal)), .CEB(1'b1), .OCE(1'b1),
+    .RESETA(1'b0), .RESETB(1'b0), .BLKSELA(3'b000), .BLKSELB(3'b000),
+    .ADA({2'b00, wr_addr, 3'b000}), .ADB({2'b00, rd_addr, 3'b000}),
+    .DI({24'd0, data}), .DO(q));
+  // At user ticks 3 and 10 the read port samples OAM and palette,
+  // respectively. OAM is held at tick 7. Color is consumed at tick 14.
+  always @(negedge clk) oam_dout <= q[7:0];
+  assign pal_dout = q[5:0];
+endmodule
+
  module PPU #(parameter BG_TILE_PROBE = 0, parameter SPRITE_MAP_PROBE = 0,
               parameter BG_TILE_ROW_PROBE = 0, parameter SPRITE_WINDOW_PROBE = 0,
               parameter [8:0] SPRITE_WINDOW_START_Y = 9'd118,
               parameter [8:0] SPRITE_WINDOW_START_X = 9'd60,
               parameter SPRITE_WINDOW_ROW_ROTATE = 1,
               parameter [3:0] SPRITE_WINDOW_FIXED_ROW = 4'd8,
-              parameter SPRITE_FRAME_COUNT_PROBE = 0, parameter EXTERNAL_OAM = 0)
+              parameter SPRITE_FRAME_COUNT_PROBE = 0, parameter EXTERNAL_OAM = 0,
+              parameter SHARE_PALETTE = 0)
           (input clk, input ce, input reset,   // input clock  21.48 MHz / 4. 1 clock cycle = 1 pixel
            output [5:0] color, // output color value, one pixel outputted every clock
            input [7:0] din,   // input data from bus
@@ -560,7 +588,8 @@ endmodule  // PaletteRam
            input frame_start,
            output frame_line_start,
            output [4:0] secondary_addr, output secondary_we,
-           output [7:0] secondary_din, input [7:0] secondary_dout);
+           output [7:0] secondary_din, input [7:0] secondary_dout,
+           input ram_clk, input oam_slot);
   // These are stored in control register 0
   reg obj_patt; // Object pattern table
   reg bg_patt;  // Background pattern table
@@ -638,7 +667,8 @@ endmodule  // PaletteRam
   wire obj0_on_line;                        // True if sprite#0 is included on the current line
   wire [1:0] sprite_eval_state_internal;
   wire [7:0] sprite_oam_ptr_internal;
-  SpriteRAM #(.EXTERNAL_OAM(EXTERNAL_OAM)) sprite_ram(clk, ce,
+  wire [7:0] primary_dout;
+  SpriteRAM #(.EXTERNAL_OAM(EXTERNAL_OAM), .SHARED_PRIMARY(SHARE_PALETTE)) sprite_ram(clk, ce,
                        before_line,         // Condition for resetting the sprite line state.
                        is_rendering,        // Condition for enabling sprite ram logic. Check so we're not on 
                        (exiting_vblank || frame_start),
@@ -652,7 +682,7 @@ endmodule  // PaletteRam
                        obj0_on_line,
                        sprite_eval_state_internal,
                        sprite_oam_ptr_internal,
-                       secondary_addr, secondary_we, secondary_din, secondary_dout);
+                       secondary_addr, secondary_we, secondary_din, secondary_dout, primary_dout);
   assign sprite_overflow_flag = sprite_overflow;
 `ifdef NES_4K_ENABLE_DIAGNOSTICS
   assign sprite_eval_state = sprite_eval_state_internal;
@@ -892,11 +922,18 @@ endmodule  // PaletteRam
   assign vram_w = write && (ain == 7) && !is_pal_address && !is_rendering;
 
   wire [5:0] color2;
-  PaletteRam palette_ram(clk, ce, 
-                         is_rendering ? {pixel_is_obj, pixel[3:0]} : (is_pal_address ? loopy[4:0] : 5'b0000), // Read addr
-                         din[5:0], // Value to write
-                         color2,    // Output color
-                         write && (ain == 7) && is_pal_address); // Condition for writing
+  wire [4:0] pal_addr = is_rendering ? {pixel_is_obj, pixel} :
+                        (is_pal_address ? loopy[4:0] : 5'd0);
+  wire pal_write = write && ain == 7 && is_pal_address;
+  generate if (SHARE_PALETTE) begin : packed_ram
+    OamPaletteRam storage(
+      .clk(clk), .ram_clk(ram_clk), .oam_slot(oam_slot), .ce(ce), .din(din),
+      .oam_addr(sprite_oam_ptr_internal), .oam_we(write && ain == 4), .oam_dout(primary_dout),
+      .pal_addr(pal_addr), .pal_we(pal_write), .pal_dout(color2));
+  end else begin : separate_palette
+    assign primary_dout = 8'd0;
+    PaletteRam palette_ram(clk, ce, pal_addr, din[5:0], color2, pal_write);
+  end endgenerate
   assign color = grayscale ? {color2[5:4], 4'b0} : color2;
 //  always @(posedge clk)  
 //  if (scanline == 194 && cycle < 8 && color == 15) begin

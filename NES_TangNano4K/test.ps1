@@ -3,6 +3,7 @@ $tests = @(
     'run_hdmi_ecp5_tb.ps1',
     'run_nes_clock_gen_tb.ps1',
     'run_ppu_sprite_pipeline_tb.ps1',
+    'run_ppu_oam_palette_tb.ps1',
     'run_apu_rom_tb.ps1',
     'run_apu_dmc_trim_tb.ps1',
     'run_apu_timer_regression_tb.ps1',
@@ -37,4 +38,7 @@ foreach ($test in $tests) {
     & (Join-Path $PSScriptRoot "NES/fpganes_4k/tests/$test")
     if ($LASTEXITCODE -ne 0) { throw "$test failed ($LASTEXITCODE)" }
 }
-Write-Host 'V2 focused regressions passed.'
+Write-Host 'Running NROM startup with shared OAM and palette'
+& (Join-Path $PSScriptRoot 'NES/fpganes_4k/tests/run_nrom_prg_start_tb.ps1') -SharedPPU
+if ($LASTEXITCODE -ne 0) { throw "Shared PPU startup failed ($LASTEXITCODE)" }
+Write-Host '4K focused regressions passed.'

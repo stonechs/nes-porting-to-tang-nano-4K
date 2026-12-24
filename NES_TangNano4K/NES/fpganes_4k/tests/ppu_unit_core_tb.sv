@@ -129,7 +129,8 @@ module ppu_unit_core_tb;
     .sprite_eval_state(ppu_eval_state), .sprite_oam_ptr(ppu_oam_ptr),
     .sprite_in_target_window(ppu_window_sprite), .sprite_probe_row(ppu_probe_row),
     .frame_start(1'b0), .frame_line_start(),
-    .secondary_addr(), .secondary_we(), .secondary_din(), .secondary_dout(8'd0)
+    .secondary_addr(), .secondary_we(), .secondary_din(), .secondary_dout(8'd0),
+    .ram_clk(1'b0), .oam_slot(1'b0)
   );
 
   task automatic tick;

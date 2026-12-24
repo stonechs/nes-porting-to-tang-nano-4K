@@ -32,7 +32,7 @@ module nes_clock_gen_tb;
     if (divider_reset) half_dot = 0;
     else half_dot = (half_dot + 1) % 7;
     #1;
-    if (ram_clk !== (half_dot >= 4))
+    if (ram_clk !== (half_dot >= 3))
       $fatal(1, "shared RAM read phase mismatch at user phase %0d",half_dot);
     if (ram_clk && oam_slot !== ppu_clk)
       $fatal(1, "wrong OAM/TND slot for PPU phase %0d",ppu_clk);

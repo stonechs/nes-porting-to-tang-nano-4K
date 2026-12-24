@@ -637,7 +637,8 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
         .SPRITE_WINDOW_START_X(SPRITE_WINDOW_START_X),
         .SPRITE_WINDOW_ROW_ROTATE(SPRITE_WINDOW_ROW_ROTATE),
         .SPRITE_WINDOW_FIXED_ROW(SPRITE_WINDOW_FIXED_ROW),
-        .SPRITE_FRAME_COUNT_PROBE(SPRITE_FRAME_COUNT_PROBE), .EXTERNAL_OAM(SHARED_RAM)) ppu(clk, ce, reset, color, dbus, ppu_dout, addr[2:0],
+        .SPRITE_FRAME_COUNT_PROBE(SPRITE_FRAME_COUNT_PROBE), .EXTERNAL_OAM(SHARED_RAM),
+        .SHARE_PALETTE(SHARED_RAM)) ppu(clk, ce, reset, color, dbus, ppu_dout, addr[2:0],
           ppu_cs && mr_ppu, ppu_cs && mw_ppu,
           nmi,
           chr_read, ppu_chr_write, chr_addr, chr_to_ppu, chr_from_ppu,
@@ -648,7 +649,7 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
           ppu_sprite_overflow_internal, ppu_sprite_eval_state_internal,
           ppu_sprite_oam_ptr_internal, ppu_sprite_in_target_window_internal,
           ppu_sprite_probe_row_internal, ppu_frame_start, ppu_frame_line_start,
-          secondary_addr, secondary_we, secondary_din, secondary_dout);
+          secondary_addr, secondary_we, secondary_din, secondary_dout, ram_clk, oam_slot);
   assign sprite_pixel_count = ppu_sprite_pixel_count;
   assign ppu_render_enable = ppu_render_enable_internal;
   assign ppu_oam_write_count = ppu_oam_write_count_internal;
@@ -831,9 +832,9 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
   
 endmodule
 
-// Read the new secondary OAM address four user clocks after the PPU rise.
-// Read the four-channel TND table four user clocks after the PPU fall.
-// Each result has three user clocks to reach its original sampling edge.
+// Read the new secondary OAM address three user clocks after the PPU rise.
+// Read the four-channel TND table three user clocks after the PPU fall.
+// Each result has four user clocks to reach its original sampling edge.
 module OamTndRam(input clk, input ram_clk, input oam_slot,
                  input [4:0] oam_addr, input oam_we, input [7:0] oam_din,
                  output reg [7:0] oam_dout,

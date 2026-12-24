@@ -28,10 +28,10 @@ module NESClockGen(
     end
   end
 
-  // Two read slots per dot, four user cycles after either PPU edge.
+  // Two read slots per dot, three user cycles after either PPU edge.
   always @(posedge user_clk) begin
     if (divider_reset) ram_clk <= 0;
-    else ram_clk <= (divide_count >= 3'd3 && divide_count < 3'd6);
+    else ram_clk <= (divide_count >= 3'd2 && divide_count < 3'd6);
   end
 
   // Launch the selector on the opposite user edge to keep it away from

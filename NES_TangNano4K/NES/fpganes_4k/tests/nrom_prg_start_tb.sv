@@ -1,7 +1,19 @@
 `timescale 1ns/1ps
 module nrom_prg_start_tb;
-  reg clk=0, reset=1;
+  reg reset=1;
+`ifdef TEST_SHARED_PPU
+  localparam SHARED=1;
+  reg user_clk=0;
+  always #6.667 user_clk=~user_clk;
+  wire clk,ram_clk,oam_slot;
+  NESClockGen divider(.user_clk(user_clk),.divider_reset(1'b0),.reset_request(reset),
+    .ppu_clk(clk),.ram_clk(ram_clk),.oam_slot(oam_slot));
+`else
+  localparam SHARED=0;
+  wire ram_clk=0, oam_slot=0;
+  reg clk=0;
   always #5 clk=~clk;
+`endif
   wire req, we;
   wire [21:0] addr;
   wire [7:0] data;
@@ -13,7 +25,9 @@ module nrom_prg_start_tb;
   wire [7:0] data_q=word_q[addr[1:0]*8 +: 8];
 
   NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
-        .USE_CPU_PRG_WORD_CACHE(1), .ENABLE_DMC(0), .ENABLE_APU(1)) dut (
+        .USE_CPU_PRG_WORD_CACHE(1), .ENABLE_DMC(0), .ENABLE_APU(1),
+        .ENABLE_UART(!SHARED), .SHARE_OAM_TND(SHARED)) dut (
+    .ram_clk(ram_clk), .oam_slot(oam_slot),
     .clk(clk), .reset(reset), .ce(1'b1), .mapper_flags(32'd0),
     .audio_channels(5'b01111), .joypad_data(2'b0),
     .memory_din_cpu(data_q), .memory_din_ppu(8'd0),
@@ -43,13 +57,41 @@ module nrom_prg_start_tb;
     end
   end
 
+  // Emit LDA immediate / STA absolute to a PPU register.
+  integer pc=0;
+  task automatic put_ppu(input [7:0] portno, input [7:0] value);
+    rom[pc]=8'ha9; rom[pc+1]=value; rom[pc+2]=8'h8d;
+    rom[pc+3]=portno; rom[pc+4]=8'h20; pc=pc+5;
+  endtask
+  // LDA absolute / STA zero page. Check the CPU write bus, so a stale
+  // read at the CPU's sampling edge cannot pass on a later PPU value.
+  task automatic read_ppu(input [7:0] portno, input [7:0] dest);
+    rom[pc]=8'had; rom[pc+1]=portno; rom[pc+2]=8'h20;
+    rom[pc+3]=8'h85; rom[pc+4]=dest; pc=pc+5;
+  endtask
+  integer checked=0;
+  always @(posedge clk) begin
+    if (reset) checked<=0;
+    else if (SHARED && dut.cpu_cycle_counter==0 && dut.cpu_mw && dut.addr<2) begin
+      if (dut.addr!=checked || dut.cpu_dout !== (checked==0 ? 8'he3 : 8'h2a))
+        $fatal(1,"PPU round trip %0d addr=%h got=%h",checked,dut.addr,dut.cpu_dout);
+      checked<=checked+1;
+    end
+  end
   integer i, test_no;
   initial begin
     for (i=0;i<32768;i=i+1) rom[i]=8'hea;
-    // Reset vector, LDA #$1e, STA $2001, JMP $8005.
+    // Start at $8000, optionally check shared RAM, then enable rendering and loop.
     rom[15'h3ffc]=8'h00; rom[15'h3ffd]=8'h80;
-    rom[0]=8'ha9; rom[1]=8'h1e; rom[2]=8'h8d; rom[3]=8'h01;
-    rom[4]=8'h20; rom[5]=8'h4c; rom[6]=8'h05; rom[7]=8'h80;
+    if (SHARED) begin
+      put_ppu(1,0);
+      put_ppu(3,2); put_ppu(4,8'hff);
+      put_ppu(6,8'h3f); put_ppu(6,1); put_ppu(7,8'h2a);
+      put_ppu(3,2); read_ppu(4,0);
+      put_ppu(6,8'h3f); put_ppu(6,1); read_ppu(7,1);
+    end
+    put_ppu(1,8'h1e);
+    rom[pc]=8'h4c; rom[pc+1]=pc[7:0]; rom[pc+2]=8'h80;
     for (test_no=0;test_no<3;test_no=test_no+1) begin
       reset=1; latency=(test_no==0) ? 0 : (test_no==1) ? 7 : 30;
       repeat(5) @(negedge clk);
@@ -61,7 +103,8 @@ module nrom_prg_start_tb;
       @(negedge clk);
       if (render!=2'b11 || requests==0 || hits==0)
         $fatal(1,"Missing render enable, PRG request or cache hit");
-      $display("PASS NROM startup latency=%0d requests=%0d cache_hits=%0d",latency,requests,hits);
+      if (SHARED && checked!=2) $fatal(1,"Missing CPU readback checks");
+      $display("PASS NROM startup latency=%0d requests=%0d cache_hits=%0d shared_checks=%0d",latency,requests,hits,checked);
     end
     $finish;
   end

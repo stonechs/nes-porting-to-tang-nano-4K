@@ -37,6 +37,7 @@ module ppu_sprite_pipeline_tb;
     .tnd_index({1'b0,cycle[5:0]}), .tnd_value());
   SpriteRAM #(.EXTERNAL_OAM(1)) oam_and_evaluator(
     .secondary_addr(addr), .secondary_we(we), .secondary_din(wdata), .secondary_dout(rdata),
+    .primary_dout(8'd0),
     .clk(clk), .ce(ce), .reset_line(reset_line),
     .sprites_enabled(sprites_enabled), .exiting_vblank(exiting_vblank),
     .obj_size(obj_size), .scanline(scanline), .cycle(cycle),
