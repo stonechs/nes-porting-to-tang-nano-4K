@@ -1,28 +1,25 @@
 # Tang Nano 4K NES Port
 
-Play NES games with HDMI sound on the Sipeed Tang Nano 4K using **3,635 LUTs**. The original Tang Nano 9K project remains in this repository.
+Play NES games with HDMI sound on the Sipeed Tang Nano 4K. The original Tang Nano 9K project remains in this repository.
 
-## V3.1.26
+## V3.1.31
 
-- **Video and sound** — 640×480 at 60 Hz with 48 kHz HDMI audio. Two Pulse channels, Triangle and Noise are enabled. DMC is disabled.
-- **Resource use** — 3,635 LUTs and 225 ALUs, totaling 3,860/4,608 Logic. Compared with V3.1.23, this saves 351 Logic (8.3%) and 178 registers. The number of free CLS rose from 38 to 127.
-- **Memory** — PRG stays in HyperRAM. Primary OAM shares a BSRAM block with the palette, and secondary OAM shares another with the TND mixer table. CHR and nametables remain on chip.
-- **Verification** — 19 focused simulations passed. SRAM programming and verification passed on the board. All 73,736 bytes of the Pig payload matched on readback and CPU hold was released. Live video, sound and controls remain unconfirmed for this build.
+- **Video and sound** — HDMI video and 48 kHz audio with two Pulse channels, Triangle and Noise. DMC is disabled.
+- **CPU microcode** — Joint L+A+B LUT mapping with reachable-state don't-care optimization frees one BSRAM. Compared with V3.1.30, whole-design Logic increases from 2813 to 2972/4608 and BSRAM falls from 10 to 9.
+- **Verification** — Full regression and Gowin build passed. SRAM programming and verification passed, Mario was fully read back, and captured video showed changing scenes. Audio and controls were not independently verified for this build.
 
-[Download the complete V3.1.26 package](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.26/NES4K_V3.1.26.zip) · [GitHub Release](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.26) · [Delivery files](NES_TangNano4K/dist/V3.1.26/README.md) · [4K project guide](NES_TangNano4K/README.md) · [Optimization record](NES_TangNano4K/docs/sprite_video_v3.1.26.md)
+[Download the complete V3.1.31 package](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.31/NES4K_V3.1.31.zip) · [GitHub Release](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.31) · [Delivery files](NES_TangNano4K/dist/V3.1.31/README.md) · [4K project guide](NES_TangNano4K/README.md) · [Design record](NES_TangNano4K/docs/microcode_joint_v3.1.31.md)
 
 ## Run a game
 
-In Gowin Programmer, select **SRAM Program and Verify** and load `NES4K_V3.1.26.fs` from the complete package. From the repository root, load a Mapper 0 iNES ROM, then start the virtual controller.
+In Gowin Programmer, select **SRAM Program and Verify** and load NES4K_V3.1.31.fs. From the repository root, load a Mapper 0 iNES ROM, then start the virtual controller.
 
 ```powershell
-py -3 .\NES_TangNano4K\dist\V3.1.26\load_rom_user1.py D:\path\to\game.nes --channel 0
-py -3 .\NES_TangNano4K\dist\V3.1.26\virtual_controller.py --channel 0
+py -3 .\NES_TangNano4K\dist\V3.1.31\load_rom_user1.py D:\path\game.nes --channel 0
+py -3 .\NES_TangNano4K\dist\V3.1.31\virtual_controller.py --channel 0
 ```
 
-Arrow keys move, Z and X are A and B, Enter is Start and Space is Select. Close the controller before loading another ROM. Windows Python 3, Tkinter and Gowin's `ftd2xx.dll` are required.
-
-Build the 4K project and run its regression suite from the repository root.
+Arrow keys move, Z and X are A and B, Enter is Start and Space is Select. Close the controller before loading another ROM. Windows Python 3, Tkinter and Gowin's ftd2xx.dll are required.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1
