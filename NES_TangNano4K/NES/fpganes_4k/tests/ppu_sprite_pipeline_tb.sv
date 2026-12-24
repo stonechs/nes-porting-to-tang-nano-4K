@@ -105,6 +105,8 @@ module ppu_sprite_pipeline_tb;
     // Fetch the selected sprite's four secondary-OAM bytes and pattern data.
     for (int c = 256; c < 320; c++) begin
       cycle = c[8:0];
+      // Sample after the RAM read, still before the consuming rising edge.
+      @(negedge clk);
       #1;
       if (c == 256 && oam_bus !== 1)
         $fatal(1, "secondary OAM row byte mismatch: got %02x, expected 01", oam_bus);
@@ -154,6 +156,8 @@ module ppu_sprite_pipeline_tb;
 
     for (int c = 256; c < 320; c++) begin
       cycle = c[8:0];
+      // Sample after the RAM read, still before the consuming rising edge.
+      @(negedge clk);
       #1;
       if ((c & 7) == 0 && c < 320) begin
         if (oam_bus !== 1)

@@ -1,3 +1,9 @@
+# V3.1.23 · PPU 二级 OAM 存储优化
+
+2026-12-23 23:49:02 −05:00，仓库 D:/2026work/hi631nes，从 V3.1.22 的 `dc7e5b7d7404c16eced8e4702ff820381e55a4c4` 新建分支 `exp/nes323-ppu-area`，工作树 D:/2026work/experiments/nes323-ppu-area。将四通道混音表改为逻辑实现，尝试把释放的单块 BSRAM 分配给 32 字节精灵临时表，评估整机资源与时序。
+
+详见[方案、命令、测量与验证范围](NES_TangNano4K/docs/ppu_oam_area_v3.1.23.md)。候选、报告和位流保存在工作树的 `build/`。归档提交可用 `git log -1 --format=%H -- NES_TangNano4K/docs/ppu_oam_area_v3.1.23.md` 查询。
+
 # 双 Pulse 扫频复用 · V3.1.22
 
 2026-12-23 21:02:09 −05:00，从 `6a5b8cc0be3a464b844d1eaeb2d39858a62b91be` 新建分支 `exp/nes322-pulse`，工作树为 `D:/2026work/experiments/nes322-pulse`。比较移位器和算术单元在空闲拍及半周期复用的收益。采用 R，整机 4306 → 4281 Logic，空闲 CLS 30 → 31。各方案和最终复建结果保留在本工作树 `build/`。见[复现命令、方案取舍和验证边界](NES_TangNano4K/docs/pulse_sweep_v3.1.22.md)。归档提交可用 `git log -1 --format=%H -- NES_TangNano4K/docs/pulse_sweep_v3.1.22.md` 查询。

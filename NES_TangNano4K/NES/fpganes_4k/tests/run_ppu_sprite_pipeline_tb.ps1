@@ -17,11 +17,14 @@ if (-not (Test-Path $vsDevCmd)) { throw "VsDevCmd.bat not found: $vsDevCmd" }
 $buildDir = Join-Path $projectRoot 'impl\sim\ppu_sprite_pipeline'
 New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
 $env:VERILATOR_ROOT = $verilatorRoot
+$gowinSim = 'C:\Gowin\Gowin_V1.9.11.03_Education_x64\IDE\simlib\gw1n\prim_sim.v'
+if (-not (Test-Path $gowinSim)) { throw "Gowin simulation library not found: $gowinSim" }
 $rtl = @(
+    $gowinSim,
     (Join-Path $PSScriptRoot 'ppu_sprite_pipeline_tb.sv'),
     (Join-Path $repoRoot 'NES\fpganes\src\ppu.v')
 )
-& $verilator --cc --exe --main --timing -DNES_4K_ENABLE_DIAGNOSTICS -Wno-WIDTHEXPAND --top-module ppu_sprite_pipeline_tb --Mdir $buildDir @rtl
+& $verilator -UVERILATOR -Wno-fatal --cc --exe --main --timing -DNES_4K_ENABLE_DIAGNOSTICS -Wno-WIDTHEXPAND --top-module ppu_sprite_pipeline_tb --Mdir $buildDir @rtl
 if ($LASTEXITCODE -ne 0) { throw "Verilator elaboration failed ($LASTEXITCODE)" }
 
 $timeShim = Join-Path $buildDir 'sc_time_stamp.cpp'

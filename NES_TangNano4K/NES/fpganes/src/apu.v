@@ -579,13 +579,7 @@ module DmcChan(input clk, input ce, input reset,
   end
 endmodule
 
-module ApuLookupTable(input clk, input [7:0] in_a, input [7:0] in_b, output [15:0] out);
-  // TND table in one single-port BSRAM; the 31-entry pulse table is logic.
-`ifdef VERILATOR
-  ApuLookupTableReference reference_lut(clk, in_a, in_b, out);
-`elsif NES_APU_BEHAVIORAL
-  ApuLookupTableReference reference_lut(clk, in_a, in_b, out);
-`else
+module ApuLookupTable #(parameter FOUR_CHANNEL = 0)(input clk, input [7:0] in_a, input [7:0] in_b, output [15:0] out);
   reg [15:0] pulse_q;
   reg [15:0] pulse_d;
   always @* begin
@@ -625,26 +619,66 @@ module ApuLookupTable(input clk, input [7:0] in_a, input [7:0] in_b, output [15:
     endcase
   end
   always @(posedge clk) pulse_q <= pulse_d;
-  wire [31:0] rom_data;
-  SP #(.READ_MODE(1'b0), .BIT_WIDTH(16), .BLK_SEL(3'b000), .RESET_MODE("SYNC"),
-    .INIT_RAM_00(256'h185516CC154013B1121F108A0EF20D560BB70A15087006C7051A036A01B70000),
-    .INIT_RAM_01(256'h2F5A2DFE2C9F2B3E29DA2874270B259F243022BF214A1FD31E591CDD1B5D19DA),
-    .INIT_RAM_02(256'h43D6429F4166402B3EEE3DAF3C6D3B2939E2389A374F360134B23360320B30B4),
-    .INIT_RAM_03(256'h562E551753FE52E351C750A84F884E654D414C1B4AF349C8489C476E463D450B),
-    .INIT_RAM_04(256'h66B465B864BA63BB62BA61B860B45FAE5EA75D9E5C935B875A78596958575743),
-    .INIT_RAM_05(256'h75A974C573DF72F7720E712470396F4C6E5D6D6D6C7C6B896A94699F68A767AE),
-    .INIT_RAM_06(256'h8345827581A380D07FFC7F277E507D797CA07BC57AEA7A0D792F7850776F768D),
-    .INIT_RAM_07(256'h8FB48EF58E358D748CB28BEF8B2B8A6689A088D888108746867C85B084E38415),
-    .INIT_RAM_08(256'h9B1B9A6C99BB990A985897A596F1963C958694CF9418935F92A591EA912E9072),
-    .INIT_RAM_09(256'hA59AA4F8A456A3B2A30EA269A1C4A11DA0769FCD9F249E7A9DCF9D249C779BC9),
-    .INIT_RAM_0A(256'hAF4BAEB6AE1FAD88ACF1AC58ABBFAB25AA8BA9EFA953A8B6A818A77AA6DBA63B),
-    .INIT_RAM_0B(256'hB845B7BBB72FB6A4B617B58AB4FCB46DB3DEB34EB2BDB22CB19AB107B074AFE0),
-    .INIT_RAM_0C(256'h00000000000000000000BE12BD8EBD09BC84BBFFBB78BAF1BA6AB9E2B959B8D0)
-  ) tnd_rom (
-    .DO(rom_data), .CLK(clk), .OCE(1'b1), .CE(1'b1), .RESET(1'b0), .WRE(1'b0),
-    .BLKSEL(3'b000), .AD({2'b00, in_b, 4'b0000}), .DI(32'd0));
-  assign out = pulse_q + rom_data[15:0];
+  // With DMC disabled the TND index is 3 * triangle + 2 * noise (0..75).
+  // Keep the same registered lookup latency and exact 16-bit mixer curve.
+  generate if (FOUR_CHANNEL) begin : compact_tnd
+    // Five groups of 16 values keep the TND table out of block RAM.
+    // Index zero is at the right of ROW0. Only 64..75 reach ROW4.
+    localparam [255:0] ROW0 = {
+      16'd6229, 16'd5836, 16'd5440, 16'd5041, 16'd4639, 16'd4234, 16'd3826, 16'd3414,
+      16'd2999, 16'd2581, 16'd2160, 16'd1735, 16'd1306, 16'd874, 16'd439, 16'd0};
+    localparam [255:0] ROW1 = {
+      16'd12122, 16'd11774, 16'd11423, 16'd11070, 16'd10714, 16'd10356, 16'd9995, 16'd9631,
+      16'd9264, 16'd8895, 16'd8522, 16'd8147, 16'd7769, 16'd7389, 16'd7005, 16'd6618};
+    localparam [255:0] ROW2 = {
+      16'd17366, 16'd17055, 16'd16742, 16'd16427, 16'd16110, 16'd15791, 16'd15469, 16'd15145,
+      16'd14818, 16'd14490, 16'd14159, 16'd13825, 16'd13490, 16'd13152, 16'd12811, 16'd12468};
+    localparam [255:0] ROW3 = {
+      16'd22062, 16'd21783, 16'd21502, 16'd21219, 16'd20935, 16'd20648, 16'd20360, 16'd20069,
+      16'd19777, 16'd19483, 16'd19187, 16'd18888, 16'd18588, 16'd18286, 16'd17981, 16'd17675};
+    localparam [255:0] ROW4 = {
+      16'd0, 16'd0, 16'd0, 16'd0, 16'd25274, 16'd25016, 16'd24756, 16'd24494,
+      16'd24231, 16'd23966, 16'd23699, 16'd23431, 16'd23160, 16'd22889, 16'd22615, 16'd22339};
+    reg [15:0] tnd_q, tnd_d;
+    always @* begin
+      if (in_b[6])
+        tnd_d = ROW4[in_b[3:0]*16 +: 16];
+      else case (in_b[5:4])
+        2'd0: tnd_d = ROW0[in_b[3:0]*16 +: 16];
+        2'd1: tnd_d = ROW1[in_b[3:0]*16 +: 16];
+        2'd2: tnd_d = ROW2[in_b[3:0]*16 +: 16];
+        2'd3: tnd_d = ROW3[in_b[3:0]*16 +: 16];
+      endcase
+    end
+    always @(posedge clk) tnd_q <= tnd_d;
+    assign out = pulse_q + tnd_q;
+  end else begin : full_tnd
+`ifdef VERILATOR
+    ApuLookupTableReference reference_lut(clk, in_a, in_b, out);
+`elsif NES_APU_BEHAVIORAL
+    ApuLookupTableReference reference_lut(clk, in_a, in_b, out);
+`else
+    wire [31:0] rom_data;
+    SP #(.READ_MODE(1'b0), .BIT_WIDTH(16), .BLK_SEL(3'b000), .RESET_MODE("SYNC"),
+      .INIT_RAM_00(256'h185516CC154013B1121F108A0EF20D560BB70A15087006C7051A036A01B70000),
+      .INIT_RAM_01(256'h2F5A2DFE2C9F2B3E29DA2874270B259F243022BF214A1FD31E591CDD1B5D19DA),
+      .INIT_RAM_02(256'h43D6429F4166402B3EEE3DAF3C6D3B2939E2389A374F360134B23360320B30B4),
+      .INIT_RAM_03(256'h562E551753FE52E351C750A84F884E654D414C1B4AF349C8489C476E463D450B),
+      .INIT_RAM_04(256'h66B465B864BA63BB62BA61B860B45FAE5EA75D9E5C935B875A78596958575743),
+      .INIT_RAM_05(256'h75A974C573DF72F7720E712470396F4C6E5D6D6D6C7C6B896A94699F68A767AE),
+      .INIT_RAM_06(256'h8345827581A380D07FFC7F277E507D797CA07BC57AEA7A0D792F7850776F768D),
+      .INIT_RAM_07(256'h8FB48EF58E358D748CB28BEF8B2B8A6689A088D888108746867C85B084E38415),
+      .INIT_RAM_08(256'h9B1B9A6C99BB990A985897A596F1963C958694CF9418935F92A591EA912E9072),
+      .INIT_RAM_09(256'hA59AA4F8A456A3B2A30EA269A1C4A11DA0769FCD9F249E7A9DCF9D249C779BC9),
+      .INIT_RAM_0A(256'hAF4BAEB6AE1FAD88ACF1AC58ABBFAB25AA8BA9EFA953A8B6A818A77AA6DBA63B),
+      .INIT_RAM_0B(256'hB845B7BBB72FB6A4B617B58AB4FCB46DB3DEB34EB2BDB22CB19AB107B074AFE0),
+      .INIT_RAM_0C(256'h00000000000000000000BE12BD8EBD09BC84BBFFBB78BAF1BA6AB9E2B959B8D0)
+    ) tnd_rom (
+      .DO(rom_data), .CLK(clk), .OCE(1'b1), .CE(1'b1), .RESET(1'b0), .WRE(1'b0),
+      .BLKSEL(3'b000), .AD({2'b00, in_b, 4'b0000}), .DI(32'd0));
+    assign out = pulse_q + rom_data[15:0];
 `endif
+  end endgenerate
 endmodule
 
 module ApuLookupTableReference(input clk, input [7:0] in_a, input [7:0] in_b, output [15:0] out);
@@ -901,7 +935,7 @@ end else if (ce) begin
 
 end
 
-ApuLookupTable lookup(clk, 
+ApuLookupTable #(.FOUR_CHANNEL(!ENABLE_DMC)) lookup(clk,
                       (audio_channels[0] ? {4'b0, Sq1Sample} : 8'b0) + 
                       (audio_channels[1] ? {4'b0, Sq2Sample} : 8'b0), 
                       (audio_channels[2] ? {4'b0, TriSample} + {3'b0, TriSample, 1'b0} : 8'b0) + 

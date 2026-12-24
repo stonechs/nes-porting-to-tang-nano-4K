@@ -254,7 +254,6 @@ module SpriteRAM(input clk, input ce,
                  output reg sprite0,        // True if sprite#0 is included on the scan line currently being painted.
                  output [1:0] eval_state,
                  output [7:0] eval_oam_ptr);
-  reg [7:0] sprtemp[0:31];   // Sprite Temporary Memory. 32 bytes.
   reg [7:0] oam[0:255];      // Sprite OAM. 256 bytes.
   reg [7:0] oam_ptr;         // Pointer into oam_ptr.
   reg [2:0] p;               // Upper 3 bits of pointer into temp, the lower bits are oam_ptr[1:0].
@@ -272,7 +271,23 @@ module SpriteRAM(input clk, input ce,
   reg sprite0_curr;          // If sprite0 is included on the line being processed.
   reg oam_wrapped;           // [wire] if new_oam or new_p wrapped.
   
-  wire [7:0] sprtemp_data = sprtemp[sprtemp_ptr];
+  // Secondary OAM has its own write port. Read halfway through the dot
+  // so the following rising edge still samples the current sprite byte.
+  wire sprtemp_we = ce && !state[1];
+`ifdef VERILATOR
+  reg [7:0] sprtemp[0:31];
+  reg [7:0] sprtemp_data;
+  always @(posedge clk) if (sprtemp_we) sprtemp[sprtemp_ptr] <= oam_bus;
+  always @(negedge clk) sprtemp_data <= sprtemp[sprtemp_ptr];
+`else
+  wire [31:0] secondary_q;
+  wire [7:0] sprtemp_data = secondary_q[7:0];
+  wire [13:0] secondary_addr = {6'd0, sprtemp_ptr, 3'b000};
+  SDPB #(.READ_MODE(1'b0), .BIT_WIDTH_0(8), .BIT_WIDTH_1(8)) secondary_oam (
+    .CLKA(clk), .CLKB(~clk), .CEA(sprtemp_we), .CEB(1'b1), .OCE(1'b1),
+    .RESETA(1'b0), .RESETB(1'b0), .BLKSELA(3'b000), .BLKSELB(3'b000),
+    .ADA(secondary_addr), .ADB(secondary_addr), .DI({24'd0, oam_bus}), .DO(secondary_q));
+`endif
   always @*  begin
     // Compute address to read/write in temp sprite ram
     casez({cycle[8], cycle[2]}) 
@@ -329,8 +344,6 @@ module SpriteRAM(input clk, input ce,
 //      $write("Drawing sprite %d/%d. bus=%d oam_ptr=%X->%X oam_data=%X p=%d (%d %d %d)\n", scanline, cycle, oam_bus, oam_ptr, new_oam_ptr, oam_data, p,
 //         cycle[0] && sprites_enabled, oam_load, oam_ptr_load);
     
-    // Always writing to temp ram while we're in state 0 or 1.
-    if (!state[1]) sprtemp[sprtemp_ptr] <= oam_bus;
     // Update state machine on every second cycle.
     if (cycle[0]) begin
       // Increment p whenever oam_ptr carries in state 0 or 1.

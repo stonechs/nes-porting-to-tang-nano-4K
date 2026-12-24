@@ -57,3 +57,12 @@ report_timing -setup -to [get_pins {nes/gen_apu.apu/sweep/*/D}] -max_paths 16 -m
 report_timing -hold -to [get_pins {nes/gen_apu.apu/sweep/*/D}] -max_paths 16 -max_common_paths 1
 report_timing -setup -from [get_pins {nes/gen_apu.apu/sweep/*/Q}] -max_paths 16 -max_common_paths 1
 report_timing -hold -from [get_pins {nes/gen_apu.apu/sweep/*/Q}] -max_paths 16 -max_common_paths 1
+
+# Secondary OAM writes on rising edges and reads on falling edges.
+# Only report the paths, keeping the original edge relationships.
+report_timing -setup -to [get_pins {nes/ppu/sprite_ram/secondary_oam/ADB[*]}] -max_paths 12 -max_common_paths 1
+report_timing -hold -to [get_pins {nes/ppu/sprite_ram/secondary_oam/ADB[*]}] -max_paths 12 -max_common_paths 1
+report_timing -setup -to [get_pins {nes/ppu/sprite_ram/secondary_oam/DI[*]}] -max_paths 12 -max_common_paths 1
+report_timing -hold -to [get_pins {nes/ppu/sprite_ram/secondary_oam/DI[*]}] -max_paths 12 -max_common_paths 1
+report_timing -setup -from [get_pins {nes/ppu/sprite_ram/secondary_oam/DO[*]}] -max_paths 12 -max_common_paths 1
+report_timing -hold -from [get_pins {nes/ppu/sprite_ram/secondary_oam/DO[*]}] -max_paths 12 -max_common_paths 1
