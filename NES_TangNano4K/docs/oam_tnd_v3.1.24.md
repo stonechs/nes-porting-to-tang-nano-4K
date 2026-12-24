@@ -93,6 +93,14 @@ powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1
 - 共享 RAM 精灵流水线覆盖 8 个精灵的评估、取数、绘制和第 9 个溢出。另测 PPU 读写、Sprite 0、帧计数、窗口探针和 PPUDATA 的 14 种起始相位。每种相位检查 2072 次事务。
 - 分频与重启检查覆盖 100 万个用户时钟周期。APU 基线对照运行 1411798 拍。DMC 关闭、HDMI 和帧重对齐专项通过。
 - 另用本机 `powershell -ExecutionPolicy Bypass -File .\build\nrom_shared.ps1` 启用 NES 共享 RAM 参数、实际分频器及高云 SDPB 模型，运行 NROM 启动用例。模拟 0、7、30 拍 PRG 响应等待，检查复位向量、缓存命中和 $2001 渲染使能。临时脚本仅在本工作树保留。
-- 最终 E 版重跑共享精灵流水、时钟、混音及 NES 启动专项。部分外围用例在移除端口初始值前完成，本地 PPU 测试走独立存储路径。未执行整个 `test.ps1`，未下载单板。厂商仿真库等仍有位宽告警。上板建议复核 Pig 的标题精灵和 HDMI 音频。
+- 最终 E 版重跑共享精灵流水、时钟、混音及 NES 启动专项。部分外围用例在移除端口初始值前完成，本地 PPU 测试走独立存储路径。未执行整个 `test.ps1`。厂商仿真库等仍有位宽告警。
 
 基线报告保存在同级工作树 `../nes323-ppu-area/build/C/`。本轮实验日志和原始报告位于 `build/`，选定的 `build/E/NES4K.fs` 与工程 `NES_TangNano4K/NES/fpganes_4k/impl/pnr/NES4K.fs` 已对照，SHA256 为 `15E9DF7EAECAD121CC9A0F11021BD3EDDE7445C612A6BDB3033BA42474068EBE`。
+
+## 2026-12-24 · E 版无头实板验证
+
+本地提交 `123728d`。Gowin Programmer 以 2.5 MHz 扫描到一颗 GW1NSR-4C（ID `0x0100981B`）。对以上 `build/E/NES4K.fs` 执行 SRAM Program and Verify，写入与读回均达 100%，报告 `Verify success`。User Code 为 `0x00000944`，与位流头一致，Status Code 为 `0x0003B020`。未写 Flash。
+
+使用与 V3.1.23 板测相同的 `pig.NES`，ROM SHA256 为 `56B50A3C7BED3F3E9BE61C8D330FA9733D948F3C39D735EE3BAABF064F77860E`。沿用依赖齐全的 `dist/V3.1.20/load_rom_user1.py`，通道 0，标称 TCK 1 MHz。USER2 在 HOLD、WRITE、READBACK、RESUME 四阶段依次为 `0x10`、`0x30`、`0x10`、`0x00`。18434 个 32 位字（73736 字节）全量回读一致，CPU 暂停解除。
+
+日志在本机 `build/scan_v3.1.24.log`、`build/program_v3.1.24.log` 和 `build/pig_v3.1.24.log`。本次只验证位流、加载和回读，未采集 HDMI 图像或音频，仍待确认游戏运行、标题精灵与声音。

@@ -1,6 +1,6 @@
 # V3.1.24 · 二级 OAM 与 TND 混音共享 BSRAM
 
-2026-12-24 00:53:34 −05:00，从主线 `83ecbb32805581d88ffd19925b3b3021f3f06109` 在 `D:/2026work/experiments/nes324-area` 建立 `exp/nes324-area`。验证二级 OAM 的空余空间能否存放四通道混音表，并保持原有取数时刻。选用 E，4211 → 4130 Logic，空闲 CLS 38 → 50，BSRAM 仍为 10/10。保留本机 `build/` 下的日志、候选和位流。详见[方案、测试和时序对照](NES_TangNano4K/docs/oam_tnd_v3.1.24.md)。归档提交可通过 `git log -1 --format=%H -- NES_TangNano4K/docs/oam_tnd_v3.1.24.md` 查询。尚未上板。
+2026-12-24 00:53:34 −05:00，从主线 `83ecbb32805581d88ffd19925b3b3021f3f06109` 在 `D:/2026work/experiments/nes324-area` 建立 `exp/nes324-area`。验证二级 OAM 的空余空间能否存放四通道混音表，并保持原有取数时刻。选用 E，4211 → 4130 Logic，空闲 CLS 38 → 50，BSRAM 仍为 10/10。保留本机 `build/` 下的日志、候选和位流。详见[方案、测试和时序对照](NES_TangNano4K/docs/oam_tnd_v3.1.24.md)。归档提交可通过 `git log -1 --format=%H -- NES_TangNano4K/docs/oam_tnd_v3.1.24.md` 查询。2026-12-24，提交 `123728d` 的 E 版通过实板 SRAM 校验和 Pig 全量回读，尚未确认画面与音频。
 
 # V3.1.23 · PPU 二级 OAM 存储优化
 

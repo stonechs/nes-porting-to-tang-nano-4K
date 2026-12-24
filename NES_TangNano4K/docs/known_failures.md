@@ -1,5 +1,9 @@
 # Tang Nano 4K 已知构建问题
 
+## 2026-12-24 · V3.1.23 本地交付目录缺少加载器依赖
+
+在 `123728d` 工作树根目录执行 `py -3 .\NES_TangNano4K\dist\V3.1.23\load_rom_user1.py --help`，报 `ModuleNotFoundError: No module named 'tangnano4k_d2xx_user1_scan'`。该目录还缺少直接导入的 `tangnano4k_gpio_jtag_loopback.py`。V3.1.20 与 V3.1.23 的加载脚本 SHA256 一致。此次在 V3.1.24 位流上使用依赖齐全的 V3.1.20 目录加载 Pig 并通过全量回读。后续打包需带齐两个模块并在独立目录验证。
+
 ## 2026-12-24 · V3.1.24 · GW1NSR-4C 不支持 RAM16S1，读时钟需要约束到驱动端
 
 基于 `83ecbb3`，Gowin V1.9.11.03 Education。运行 `powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1`。A 方案把调色板分为两组 16×6、逐位例化 RAM16S1。综合报 `RP0007: There is no SSRAM resource in current device`。同一器件无需再试这种映射。
