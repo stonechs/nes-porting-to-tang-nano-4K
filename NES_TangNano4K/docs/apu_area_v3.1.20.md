@@ -1,4 +1,4 @@
-# V3.1.20 APU 面积优化记录
+# V3.1.21 APU 板测验收与 V3.1.20 面积优化记录
 
 2026-12-23，分支 `exp/nes320-apu-area`，基线为第二轮 HDMI 的 `722e1be`。目标器件 GW1NSR-LV4CQN48PC6/I5，Gowin EDA V1.9.11.03 Education。保持双脉冲、三角波、噪声、原混音曲线、16 位 PCM 和 HDMI 音频。DMC 沿用基线的关闭配置。时钟、SDC、CPU、PPU、HyperRAM、JTAG 和 HDMI 均未修改。
 
@@ -50,7 +50,7 @@ APU 少 18 LUT（3.15%），多 1 FF。整机布线由 4080 LUT + 238 ALU 降到
 
 三个域的域内 setup 和 hold 违例端点均为 0。HyperRAM 用户域余量仅 0.081 MHz。全局 965 个 setup、0 个 hold 违例端点，TCK 未约束和时钟关系告警仍在，STA 未签核。最终 `NES4K_tr_content.html` 展示的 setup 路径中，30 条负裕量记录涉及 APU，均从 HyperRAM 用户域到 NES 域。最差一条从 `memory/gowin_bridge/rword_16_s0/Q` 到 `nes/gen_apu.apu/Sq1/LenCtr_2_s0/D`，关系 13.333 ns，数据延迟 45.133 ns，slack −31.109 ns。基线也有同类路径，最差为 −33.063 ns。这里统计的是报告列出的路径，不能据此推断所有违例端点的构成。本轮未添加例外或改变这条数据通路。
 
-基线留在同级工作树 `../nes320-hdmi-area2/build/FHJK-full/`。本轮各方案的源码、日志和报告保存在本机 `build/<方案>/`。BC 补充注释后复建至 `build/final/`，两次位流共 784 行，仅第 19 行生成时间不同。最终 `build/final/NES4K.fs` 与工程输出 SHA256 相同，均为 `C97546D20CCBD690E19DFCAD9879A3FFF02AEE621F2B7E53702D5781198B74CE`。该 APU 位流尚未上板，之前的 HDMI 板测不能替代本轮验收。
+基线留在同级工作树 `../nes320-hdmi-area2/build/FHJK-full/`。本轮各方案的源码、日志和报告保存在本机 `build/<方案>/`。BC 补充注释后复建至 `build/final/`，两次位流共 784 行，仅第 19 行生成时间不同。最终 `build/final/NES4K.fs` 与工程输出 SHA256 相同，均为 `C97546D20CCBD690E19DFCAD9879A3FFF02AEE621F2B7E53702D5781198B74CE`。该 APU 位流已于 2026-12-23 写入 Tang Nano 4K 易失 SRAM 并完成 Gowin Program/Verify。复用 JTAG USER1 加载 Pig 后，18434 个 32 位字逐字节回读一致。屏幕显示 Pig 标题菜单，用户确认运行正常。未写 Flash。位流 SHA256 为 `C97546D20CCBD690E19DFCAD9879A3FFF02AEE621F2B7E53702D5781198B74CE`，Pig ROM SHA256 为 `56B50A3C7BED3F3E9BE61C8D330FA9733D948F3C39D735EE3BAABF064F77860E`。USER1 工具请求 1 MHz TCK，实测频率未记录。原始下载日志保存在本地 `build/apu_board_20261224/`。
 
 ## 复现
 
@@ -68,4 +68,4 @@ powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1
 
 新版逐拍对照通过 887510 拍，含 8505 次四分之一帧使能、8461 次半帧使能、8 次 IRQ 上升沿。覆盖四步和五步模式、32 个长度索引、复位、CE 停顿、随机寄存器访问，以及五个帧事件各自前一拍、同拍和后一拍写 `$4017`。逐拍比较四路输出、噪声波形寄存器、PCM、状态、IRQ、奇偶相位和帧脉冲。行为混音表与高云原语另行对照。该测试以基线行为为标准，不能证明原版 APU 与真实主机所有边界行为一致。
 
-最终五项回归均通过，日志在 `build/regression/`。定时器专项覆盖双脉冲、静音边界、扫频溢出及 16 档噪声的两种反馈模式。高云 SP 混音原语通过 6293 组输入对照，DMC 裁剪回归通过 35038 拍，HDMI 光栅、音频包、ACR、AVI、48 kHz 及 PCM 邮箱检查通过。HDMI 仿真仍有位宽告警。未执行全仓库测试或板测。
+最终五项回归均通过，日志在 `build/regression/`。定时器专项覆盖双脉冲、静音边界、扫频溢出及 16 档噪声的两种反馈模式。高云 SP 混音原语通过 6293 组输入对照，DMC 裁剪回归通过 35038 拍，HDMI 光栅、音频包、ACR、AVI、48 kHz 及 PCM 邮箱检查通过。HDMI 仿真仍有位宽告警。全仓库回归未执行。
