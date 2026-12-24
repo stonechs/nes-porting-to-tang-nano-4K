@@ -1,1 +1,6 @@
 *.fs -text -diff
+
+# Preserve the byte representation verified by the release manifest.
+dist/V3.1.26/*.py text eol=lf
+dist/V3.1.26/*.md text eol=lf
+dist/V3.1.26/*.txt text eol=lf
