@@ -1,16 +1,30 @@
-# Tang Nano 4K NES V3.1.22 实验版
+# Tang Nano 4K NES V3.1.23
 
-4K 工程使用高云 HyperRAM IP，物理时钟 150 MHz，用户接口 75 MHz，突发长度 16 字节。NROM 的 PRG 由 JTAG 按 32 位字加载，CPU 和 DMA 只读。读数据和 ACK 同拍寄存，保留 CPU 字缓存。HDMI 输出双 Pulse、Triangle 和 Noise 四声道音频，DMC 关闭。
+在 Tang Nano 4K 上实现带声音的 NES 游戏播放。通过多轮资源优化，整机使用 **3986 LUT、225 ALU**，布线 Logic 为 **4211/4608**。HDMI 输出双 Pulse、Triangle 和 Noise 四通道音频，DMC 关闭。
 
-[V3.1.20 交付件](dist/V3.1.20/README.md) · [HyperRAM 改动与验证](docs/hyperram_v3.1.20.md) · [V3.1.19 交付件](dist/V3.1.19/README.md)
+## 资源优化
 
-两路 Pulse 共享移位器和加法器。当前构建使用 4281/4608 Logic，剩余 31 个 CLS，尚未上板。全局仍有 970 个 setup 违例端点。见[扫频方案和验证记录](docs/pulse_sweep_v3.1.22.md)。
+- HDMI 优化音频缓冲、数据包和编码逻辑。
+- APU 复用双 Pulse 扫频移位器和加法器，精简四通道混音表。
+- PPU 将二级 OAM 从寄存器迁入 BSRAM，减少精灵评估逻辑和寄存器。
+- 从 V3.1.20 的 4497 Logic 降至 4211，节省 286。V3.1.23 使用 2437 FF、10/10 BSRAM。
 
-V3.1.20 发布构建使用 4497/4608 Logic，SRAM 校验及三轮 CPU 读取 PRG、经 PPU 写入 CHR 的板测通过。全局仍有 967 个 setup 违例端点，时序未签核。详见[验证记录](docs/hyperram_v3.1.20.md)。
+工程使用高云 HyperRAM IP，物理时钟 150 MHz，用户接口 75 MHz。PRG 存于 HyperRAM，CHR、名称表和二级 OAM 使用片内 BSRAM。
 
-从仓库根目录加载 ROM
+## 下载和运行
 
-    py -3 .\NES_TangNano4K\dist\V3.1.20\load_rom_user1.py D:\path\to\game.nes --channel 0
+[V3.1.23 GitHub Release](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.23) · [本地交付件及使用说明](dist/V3.1.23/README.md)
+
+使用 Gowin Programmer 将 `NES4K_V3.1.23.fs` 通过 SRAM Program and Verify 写入板卡。然后从仓库根目录加载 Mapper 0 ROM，启动虚拟手柄。
+
+```powershell
+py -3 .\NES_TangNano4K\dist\V3.1.23\load_rom_user1.py D:\path\to\game.nes --channel 0
+py -3 .\NES_TangNano4K\dist\V3.1.23\virtual_controller.py --channel 0
+```
+
+方向键移动，Z/X 对应 A/B，Enter 对应 Start，空格对应 Select。加载 ROM 前关闭手柄窗口。Pig 全量回读及用户实板运行确认均已通过。
+
+[二级 OAM 和混音表优化记录](docs/ppu_oam_area_v3.1.23.md) · [双 Pulse 扫频优化](docs/pulse_sweep_v3.1.22.md) · [HDMI 优化](docs/hdmi_area_v3.1.20.md)
 
 ## 历史版本
 

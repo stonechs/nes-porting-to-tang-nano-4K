@@ -1,45 +1,35 @@
-## Tang Nano 4K NES Port
+# Tang Nano 4K NES Port
 
-This repository also contains a separate NES port for the Sipeed Tang Nano 4K. The original Tang Nano 9K project remains in the repository root.
+An audio-enabled NES implementation on the Sipeed Tang Nano 4K, using approximately 4K LUTs. The original Tang Nano 9K project remains in this repository.
 
-- Project directory: [`NES_TangNano4K/`](NES_TangNano4K/README.md)
-- FPGA target: Gowin GW1NSR-4C.
-- V2 architecture: PRG data is stored in onboard HyperRAM; CHR and nametable memory use on-chip BSRAM. The NES PPU clock is derived from the 75 MHz HyperRAM user clock by an integer divide-by-14 (about 5.357 MHz). Nametable BSRAM is sampled on the falling PPU edge and read by the PPU on the rising edge.
-## Load a ROM
+## V3.1.23
 
-First program `NES4K_V2.0.7.fs` to FPGA SRAM with Gowin Programmer using **SRAM Program and Verify** (operation index 4). The ROM loader does not program FPGA configuration Flash.
+- **Video and sound** — HDMI output with two Pulse channels, Triangle and Noise. DMC is disabled.
+- **Resource optimization** — The routed design uses 3,986 LUTs and 225 ALUs, for 4,211/4,608 Logic. The V3.1.20 build used 4,497 Logic. Successive HDMI, APU and PPU optimizations reduced usage by 286 Logic.
+- **Memory** — PRG resides in the onboard HyperRAM. CHR, nametables and secondary OAM use on-chip BSRAM. The four-channel mixer uses logic lookup tables to free a block for secondary OAM.
+- **Board validation** — SRAM Program and Verify and full Pig ROM readback passed. The user confirmed normal operation.
 
-The V2.0.8 USER1 loader accepts standard Mapper 0 `.nes` files or prepared `.bin` payloads. From the repository root, run:
+[GitHub Release](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.23) · [Delivery files](NES_TangNano4K/dist/V3.1.23/README.md) · [4K project guide](NES_TangNano4K/README.md) · [Optimization record](NES_TangNano4K/docs/ppu_oam_area_v3.1.23.md)
 
-```powershell
-py -3 .\NES_TangNano4K\dist\V2.0.8\load_rom_user1.py D:\path\to\game.nes --channel 0
-```
+## Run a game
 
-Replace the example path with your iNES ROM. Mapper 0 supports 16/32 KiB PRG and 0/8 KiB CHR. NES 2.0, trainers and four-screen mirroring are unsupported. On success, the script reports a full USER1 readback comparison. Use `--ftd2xx <path>` if the default Gowin Programmer `ftd2xx.dll` path is not available.
-
-V2.0.8 is a PC-side tool update. It uses the unchanged V2.0.7 FPGA bitstream. Download the [V2.0.8 tool bundle](NES_TangNano4K/dist/V2.0.8/NES4K_V2.0.8_bundle.zip) or see the [tool guide](NES_TangNano4K/dist/V2.0.8/README.md).
-
-The loader checks the iNES header and file length before connecting, builds the USER1 PRG/CHR layout and valid marker, then writes and verifies the payload. Load the ROM before opening the controller window.
-
-## Use the keyboard virtual controller
-
-Run the controller from the repository root:
+Download `NES4K_V3.1.23.fs` from the release and program the board with Gowin Programmer using **SRAM Program and Verify**. From the repository root, load a Mapper 0 iNES ROM, then start the virtual controller.
 
 ```powershell
-py -3 .\NES_TangNano4K\dist\V2.0.8\virtual_controller.py --channel 0
+py -3 .\NES_TangNano4K\dist\V3.1.23\load_rom_user1.py D:\path\to\game.nes --channel 0
+py -3 .\NES_TangNano4K\dist\V3.1.23\virtual_controller.py --channel 0
 ```
 
-With the window focused, arrow keys control directions, Z is A, X is B, Enter is Start, and Space is Select. Losing focus or closing the window sends all buttons released. The loader and controller share the JTAG channel, so close the controller before loading another ROM. Windows Python 3 with Tkinter and Gowin Programmer `ftd2xx.dll` are required.
-- Latest candidate: [Tang Nano 4K NES V2.0.7 release](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V2.0.7). The release includes the `.fs` bitstream and a ZIP bundle of the loader, virtual controller, and support modules.
+Arrow keys move, Z and X are A and B, Enter is Start and Space is Select. Close the controller before loading another ROM. Windows Python 3, Tkinter and Gowin's `ftd2xx.dll` are required.
 
-Build and run the focused regression suite from the repository root with Gowin EDA V1.9.11.03 Education and the project's Verilator toolchain:
+Build the 4K project and run its regression suite from the repository root.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1
 powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\test.ps1
 ```
 
-V2.0.7 passed SRAM Program and Verify on a Tang Nano 4K, and the Mario USER1 payload passed full readback. The display check for the final columns is pending. Static timing is not signed off; the report still lists 985 setup and 19 hold violated endpoints. See [`NES_TangNano4K/BUILD_VERIFICATION.md`](NES_TangNano4K/BUILD_VERIFICATION.md) for the detailed validation record.
+## Tang Nano 9K project
 
 I tried various things that can be done with Tang-Nano-9K
 <br>
