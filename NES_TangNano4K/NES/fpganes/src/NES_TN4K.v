@@ -589,6 +589,8 @@ wire hdmi_vsync0 = vga_vsync0;
 // Convert the HDMI core's active-first raster into the signed,
  // blanking-first coordinates used by the existing line-buffer synchronizer.
  wire [11:0] hdmi_cx, hdmi_cy;
+ assign hdmi_cx[11:10] = 2'b00;
+ assign hdmi_cy[11:10] = 2'b00;
  wire [11:0] next_hdmi_y = (hdmi_cy == 12'd524) ? 12'd0 : hdmi_cy + 1'b1;
  wire [11:0] mapped_y = (hdmi_cx >= 12'd640) ? next_hdmi_y : hdmi_cy;
  wire signed [10:0] sample_x = (hdmi_cx < 12'd640) ?
@@ -616,12 +618,13 @@ wire audio_strobe;
  wire hdmi_clock;
  wire [3:0] hdmi_unused_p, hdmi_unused_n;
  hdmi #(.VIDEO_ID_CODE(1), .DVI_OUTPUT(0), .AUDIO_RATE(48000),
-        .AUDIO_BIT_WIDTH(16), .COMPACT_AUDIO(1), .FRAME_WIDTH(800), .FRAME_HEIGHT(525),
+        .AUDIO_BIT_WIDTH(16), .COMPACT_AUDIO(1), .RGB444_BARS(1),
+        .COUNTER_WIDTH(10), .FRAME_WIDTH(800), .FRAME_HEIGHT(525),
         .SCREEN_WIDTH(640), .SCREEN_HEIGHT(480)) sample_tx(
    .clk_pixel(clk_pixel), .clk_pixel_x5(clk_126), .reset(reset),
    .sample_strobe(audio_strobe), .rgb(hdmi_rgb),
    .audio_sample_word_0(hdmi_pcm), .audio_sample_word_1(hdmi_pcm),
-   .frame_height_i(12'd0), .cx(hdmi_cx), .cy(hdmi_cy),
+   .frame_height_i(10'd0), .cx(hdmi_cx[9:0]), .cy(hdmi_cy[9:0]),
    .frame_width(), .frame_height(), .screen_width(), .screen_height(),
    .tmds(hdmi_tmds), .tmds_clock(hdmi_clock),
    .tmds_p(hdmi_unused_p), .tmds_n(hdmi_unused_n));

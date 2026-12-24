@@ -1,4 +1,4 @@
-param([switch]$CompareBaseline)
+param([switch]$CompareBaseline, [switch]$Generic)
 $ErrorActionPreference = 'Stop'
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
@@ -17,21 +17,24 @@ if (-not (Test-Path $vsDevCmd)) { throw "VsDevCmd.bat not found: $vsDevCmd" }
 
 $buildDir = Join-Path $projectRoot 'impl\sim\hdmi_ecp5'
 if ($CompareBaseline) { $buildDir += '_compare' }
+if ($Generic) { $buildDir += '_generic' }
 New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
 $env:VERILATOR_ROOT = $verilatorRoot
 $src = Join-Path $repoRoot 'NES\fpganes\src'
 $rtl = @((Join-Path $PSScriptRoot 'hdmi_ecp5_tb.sv'), (Join-Path $src 'NES4KHdmiAudio.v'))
 $rtl += @(Get-ChildItem (Join-Path $src 'hdmi_ecp5') -Filter '*.v' | ForEach-Object { $_.FullName })
 
+if ($Generic) { $rtl += '-DHDMI_GENERIC' }
 if ($CompareBaseline) {
     # Use the immutable V3.1.20 source, even after the experiment is committed.
     $base = '3fb858c9e5c446d28f76a8e390682313b8816513'
     $dir = 'NES_TangNano4K/NES/fpganes/src/hdmi_ecp5'
-    foreach ($name in 'ecp5_hdmi_fixed.v','ecp5_picker_fixed.v','hdmi_packet_assembler.v') {
+    foreach ($name in 'ecp5_hdmi_fixed.v','ecp5_picker_fixed.v','hdmi_packet_assembler.v',
+                      'hdmi_tmds_channel.v','hdmi_audio_sample_packet.v') {
         $original = git -C $repoRoot show "$($base):$dir/$name"
         if ($LASTEXITCODE) { throw "Cannot read $name at $base" }
         $reference = Join-Path $buildDir "reference_$name"
-        $original -replace '\b(hdmi|hdmi_packet_picker|hdmi_packet_assembler)\b', 'reference_$1' |
+        $original -replace '\b(hdmi|hdmi_packet_picker|hdmi_packet_assembler|hdmi_tmds_channel|hdmi_audio_sample_packet)\b', 'reference_$1' |
             Set-Content -LiteralPath $reference -Encoding ascii
         $rtl += $reference
     }

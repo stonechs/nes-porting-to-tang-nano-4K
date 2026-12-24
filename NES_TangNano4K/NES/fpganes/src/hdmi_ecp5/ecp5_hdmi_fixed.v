@@ -25,7 +25,8 @@ module hdmi #(
     parameter INVERT_POLARITY = 1,
     parameter COUNTER_WIDTH = 12,
     // Only enable with four packet slots per 800 pixels and 525 clocks/sample.
-    parameter COMPACT_AUDIO = 0
+    parameter COMPACT_AUDIO = 0,
+    parameter RGB444_BARS = 0
 ) (
     input  wire        clk_pixel_x5,
     input  wire        clk_pixel,
@@ -248,17 +249,17 @@ module hdmi #(
         end
     endgenerate
 
-    hdmi_tmds_channel #(.CN(0)) u_tmds_b (
+    hdmi_tmds_channel #(.RGB444_BARS(RGB444_BARS), .CN(0)) u_tmds_b (
         .clk_pixel(clk_pixel), .video_data(video_data[7:0]),
         .data_island_data(data_island_data[3:0]),
         .control_data(control_data[1:0]), .mode(mode), .tmds(tmds_internal_0)
     );
-    hdmi_tmds_channel #(.CN(1)) u_tmds_g (
+    hdmi_tmds_channel #(.RGB444_BARS(RGB444_BARS), .CN(1)) u_tmds_g (
         .clk_pixel(clk_pixel), .video_data(video_data[15:8]),
         .data_island_data(data_island_data[7:4]),
         .control_data(control_data[3:2]), .mode(mode), .tmds(tmds_internal_1)
     );
-    hdmi_tmds_channel #(.CN(2)) u_tmds_r (
+    hdmi_tmds_channel #(.RGB444_BARS(RGB444_BARS), .CN(2)) u_tmds_r (
         .clk_pixel(clk_pixel), .video_data(video_data[23:16]),
         .data_island_data(data_island_data[11:8]),
         .control_data(control_data[5:4]), .mode(mode), .tmds(tmds_internal_2)

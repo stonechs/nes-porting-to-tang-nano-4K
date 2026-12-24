@@ -43,13 +43,14 @@ module hdmi_packet_picker #(
     reg [1:0] samples_remaining;
     wire [23:0] pcm_left = {audio_sample_word_0, 8'd0};
     wire [23:0] pcm_right = {audio_sample_word_1, 8'd0};
-    wire [47:0] pcm_pair = {pcm_right, pcm_left};
-    wire [47:0] selected [0:3];
+    // Compute PCM parity once at capture instead of reducing each stored word.
+    wire [49:0] pcm_pair = {^pcm_right, ^pcm_left, pcm_right, pcm_left};
+    wire [49:0] selected [0:3];
     wire [23:0] asp_00, asp_01, asp_10, asp_11, asp_20, asp_21, asp_30, asp_31;
-    assign {asp_01, asp_00} = selected[0];
-    assign {asp_11, asp_10} = selected[1];
-    assign {asp_21, asp_20} = selected[2];
-    assign {asp_31, asp_30} = selected[3];
+    assign {asp_01, asp_00} = selected[0][47:0];
+    assign {asp_11, asp_10} = selected[1][47:0];
+    assign {asp_21, asp_20} = selected[2][47:0];
+    assign {asp_31, asp_30} = selected[3][47:0];
 
     reg sample_buffer_used;
     reg sample_buffer_ready;
@@ -83,6 +84,8 @@ module hdmi_packet_picker #(
         .WORD_LENGTH(WORD_LENGTH)
     ) asp (
         .frame_counter(frame_counter),
+        .pcm_parity({selected[3][49:48], selected[2][49:48],
+                     selected[1][49:48], selected[0][49:48]}),
         .header(header_asp),
         .sub_0(sub_asp_0), .sub_1(sub_asp_1), .sub_2(sub_asp_2), .sub_3(sub_asp_3),
         .audio_sample_word_00(asp_00), .audio_sample_word_01(asp_01),
@@ -178,8 +181,8 @@ module hdmi_packet_picker #(
             // with ACR first, a complete packet drains in <= 768 clocks.
             // Sample 0 of the next group may arrive at +525, so park it.
             // Sample 1 arrives at +1050, when all four slots are safe.
-            reg [47:0] first_sample;
-            reg [47:0] words [0:3];
+            reg [49:0] first_sample;
+            reg [49:0] words [0:3];
             always @(posedge clk_pixel) begin
                 if (!reset && sample_strobe) begin
                     case (samples_remaining)
@@ -196,7 +199,7 @@ module hdmi_packet_picker #(
             for (i = 0; i < 4; i = i + 1)
                 assign selected[i] = words[i];
         end else begin : double_buffer
-            reg [47:0] bank_a [0:3], bank_b [0:3];
+            reg [49:0] bank_a [0:3], bank_b [0:3];
             reg write_bank, read_bank;
             always @(posedge clk_pixel) begin
                 if (reset)
@@ -236,8 +239,9 @@ module hdmi_packet_picker #(
         if (reset)
             frame_counter <= 8'd0;
         else if (packet_pixel_counter == 5'd31 && packet_type == 8'd2) begin
-            if (frame_counter >= 8'd192)
-                frame_counter <= frame_counter - 8'd192 + 8'd4;
+            // Each packet carries four frames. Wrap before the next block.
+            if (frame_counter == 8'd188)
+                frame_counter <= 8'd0;
             else
                 frame_counter <= frame_counter + 8'd4;
         end

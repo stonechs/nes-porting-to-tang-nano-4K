@@ -1,5 +1,9 @@
 # 4K NES 项目状态
 
+## 2026-12-23 · V3.1.20 HDMI 第二轮面积优化
+
+基于上轮实板版 `0183c92`，分支 `exp/nes320-hdmi-area2`。HDMI 454 → 407 LUT，布线 Logic 4367 → 4318，空闲 CLS 25 → 20。像素域 Fmax 52.495 MHz，域内 setup / hold 均无违例。两种配置的逐拍对照、默认 HDMI、Simple2x 和帧重对齐通过。整机仍有 973 个 setup 违例端点，0 个 hold。实验位流尚待上板。见 [第二轮设计、调试和未采用组合](hdmi_area_round2_v3.1.20.md)。
+
 ## 2026-12-23 · V3.1.20 HDMI 面积优化实验
 
 独立分支 `exp/nes320-hdmi-area` 基于 `3fb858c`。HDMI 由 587 降至 454 LUT，整机布线由 4497 降至 4367 Logic，空闲 CLS 从 7 增至 25。两帧 840000 拍的三路 TMDS 及数据岛比对通过，已生成实验位流。全局 967 个 setup 违例端点，0 个 hold 违例端点。`cb9617f` 位流通过 SRAM 校验、三轮 PRG 到 CHR 板测及 Pig 全量回读，用户确认运行正常。后续面积优化先查 [HDMI 设计、调试和已排除方案](hdmi_area_v3.1.20.md)。

@@ -6,6 +6,7 @@ module hdmi_audio_sample_packet #(
     parameter [3:0] WORD_LENGTH = 4'b0010
 ) (
     input  wire [7:0]  frame_counter,
+    input  wire [7:0]  pcm_parity,
     output wire [23:0] header,
     output wire [55:0] sub_0,
     output wire [55:0] sub_1,
@@ -92,14 +93,14 @@ module hdmi_audio_sample_packet #(
     assign header[11] = audio_sample_word_present[3];
 
     // Even parity over the whole subframe: V, U, C, and all 24 sample bits.
-    assign p00 = ^{channel_status_left[afc0], 1'b0, 1'b0, audio_sample_word_00};
-    assign p01 = ^{channel_status_right[afc0], 1'b0, 1'b0, audio_sample_word_01};
-    assign p10 = ^{channel_status_left[afc1], 1'b0, 1'b0, audio_sample_word_10};
-    assign p11 = ^{channel_status_right[afc1], 1'b0, 1'b0, audio_sample_word_11};
-    assign p20 = ^{channel_status_left[afc2], 1'b0, 1'b0, audio_sample_word_20};
-    assign p21 = ^{channel_status_right[afc2], 1'b0, 1'b0, audio_sample_word_21};
-    assign p30 = ^{channel_status_left[afc3], 1'b0, 1'b0, audio_sample_word_30};
-    assign p31 = ^{channel_status_right[afc3], 1'b0, 1'b0, audio_sample_word_31};
+    assign p00 = ^{channel_status_left[afc0], pcm_parity[0]};
+    assign p01 = ^{channel_status_right[afc0], pcm_parity[1]};
+    assign p10 = ^{channel_status_left[afc1], pcm_parity[2]};
+    assign p11 = ^{channel_status_right[afc1], pcm_parity[3]};
+    assign p20 = ^{channel_status_left[afc2], pcm_parity[4]};
+    assign p21 = ^{channel_status_right[afc2], pcm_parity[5]};
+    assign p30 = ^{channel_status_left[afc3], pcm_parity[6]};
+    assign p31 = ^{channel_status_right[afc3], pcm_parity[7]};
 
     assign sub_0 = audio_sample_word_present[0] ?
         {p01, channel_status_right[afc0], 1'b0, 1'b0,

@@ -1,6 +1,13 @@
 # HDMI 面积优化实验 · nes320-hdmi-area
 
-## 目标与基线
+## 第二轮 · 2026-12-23
+
+- 实验仓库为 `D:\2026work\hi631nes`，本轮工作树为 `D:\2026work\experiments\nes320-hdmi-area2`，本地分支为 `exp/nes320-hdmi-area2`。
+- 起点为 `exp/nes320-hdmi-area` 的 `0183c92e1a75598ebfc2f28a7b9a7b9beebf1338`，开始时间为 19:39:52 −05:00。目标是在保持逐拍编码和封包内容的前提下减少整机面积。
+- 设计、对照组合、复现命令、调试记录、报告位置和位流校验值见 [HDMI 第二轮优化记录](NES_TangNano4K/docs/hdmi_area_round2_v3.1.20.md)。实验输出保留在本工作树的 `build/`，用 `git log -1 --format=%H -- EXPERIMENT.md` 查询归档提交。
+- 选用 FHJK。整机综合 HDMI 从 454 降至 407 LUT，布线 Logic 从 4367 降至 4318，CLS 从 2279 增至 2284。双配置逐拍对照、默认 HDMI、Simple2x、帧重对齐和整机构建通过。全局 973 个 setup 违例端点，0 个 hold，未上板。未合入主线或推送。
+
+## 第一轮目标与基线
 
 验证音频缓冲复用、BCH 顺序移出和 TMDS 算术简化能够节省多少整机资源，并保持基线的三路输出码字。
 

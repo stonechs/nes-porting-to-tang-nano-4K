@@ -2,7 +2,8 @@
 // Ported from hdl-util/hdmi tmds_channel.sv (Verilog-2001)
 
 module hdmi_tmds_channel #(
-    parameter CN = 0
+    parameter CN = 0,
+    parameter RGB444_BARS = 0
 ) (
     input  wire       clk_pixel,
     input  wire [7:0] video_data,
@@ -44,55 +45,84 @@ module hdmi_tmds_channel #(
 
     assign video_coding = q_out;
 
-    assign N1D = video_data[0] + video_data[1] + video_data[2] + video_data[3] +
-                 video_data[4] + video_data[5] + video_data[6] + video_data[7];
-
-    assign N1q_comb = q_m[0] + q_m[1] + q_m[2] + q_m[3] +
-                      q_m[4] + q_m[5] + q_m[6] + q_m[7];
-    assign d_comb = N1q_comb - 4'd4;
-
-    // Stage 1: transition-minimized word and its balanced-disparity term.
-    always @(*) begin
-        if (N1D > 4'd4 || (N1D == 4'd4 && video_data[0] == 1'b0)) begin
-            q_m[0] = video_data[0];
-            for (i = 0; i < 7; i = i + 1)
-                q_m[i + 1] = q_m[i] ~^ video_data[i + 1];
-            q_m[8] = 1'b0;
-        end else begin
-            q_m[0] = video_data[0];
-            for (i = 0; i < 7; i = i + 1)
-                q_m[i + 1] = q_m[i] ^ video_data[i + 1];
-            q_m[8] = 1'b1;
-        end
-    end
-
     always @(posedge clk_pixel) begin
-        q_m_r <= q_m;
-        d_r <= d_comb;
         mode_r <= mode;
         data_island_data_r <= data_island_data;
         control_data_r <= control_data;
     end
 
-    // Stage 2: DC balance and output coding using registered q_m/d.
-    always @(*) begin
-        if (acc_h == 4'sd0 || d_r == 4'sd0) begin
-            if (q_m_r[8]) begin
-                val = d_r;
-                q_out = {2'b01, q_m_r[7:0]};
-            end else begin
-                val = -d_r;
-                q_out = {2'b10, ~q_m_r[7:0]};
-            end
-        end else if ((acc_h > 4'sd0 && d_r > 4'sd0) ||
-                     (acc_h < 4'sd0 && d_r < 4'sd0)) begin
-            val = -d_r + (q_m_r[8] ? 4'sd1 : 4'sd0);
-            q_out = {1'b1, q_m_r[8], ~q_m_r[7:0]};
-        end else begin
-            val = q_m_r[8] ? d_r : (d_r - 4'sd1);
-            q_out = {1'b0, q_m_r[8], q_m_r[7:0]};
+    generate
+    if (RGB444_BARS) begin : nes_pixel
+        // Each lane is x0 (NES palette) or FF (bars/diagnostics).
+        // Store the natural output, complemented for XNOR. Its disparity
+        // is always <= 0. Only a negative accumulator can reverse it.
+        wire [3:0] c = video_data[7:4];
+        wire xnor_mode = &c;
+        wire f0 = xnor_mode && !video_data[0];
+        wire [3:0] upper = xnor_mode ? 4'd0 :
+            {^c, ^c[2:0], ^c[1:0], c[0]};
+        wire [3:0] ones = f0 ? 4'd2 :
+            upper[0] + upper[1] + upper[2] + upper[3];
+        wire reverse_word = acc_h[3] && d_r != 0;
+        always @(posedge clk_pixel) begin
+            q_m_r <= {!xnor_mode, upper, 1'b0, f0, 1'b0, f0};
+            d_r <= ones - 4'd4;
         end
+        always @(*) begin
+            q_out = {~q_m_r[8] ^ reverse_word, q_m_r[8],
+                     q_m_r[7:0] ^ {8{reverse_word}}};
+            val = reverse_word ? ((q_m_r[8] ? 4'sd1 : -4'sd1) - d_r) : d_r;
+        end
+    end else begin : full_pixel
+        assign N1D = video_data[0] + video_data[1] + video_data[2] + video_data[3] +
+                     video_data[4] + video_data[5] + video_data[6] + video_data[7];
+
+        assign N1q_comb = q_m[0] + q_m[1] + q_m[2] + q_m[3] +
+                          q_m[4] + q_m[5] + q_m[6] + q_m[7];
+        assign d_comb = N1q_comb - 4'd4;
+
+        // Stage 1: transition-minimized word and its balanced-disparity term.
+        always @(*) begin
+            if (N1D > 4'd4 || (N1D == 4'd4 && video_data[0] == 1'b0)) begin
+                q_m[0] = video_data[0];
+                for (i = 0; i < 7; i = i + 1)
+                    q_m[i + 1] = q_m[i] ~^ video_data[i + 1];
+                q_m[8] = 1'b0;
+            end else begin
+                q_m[0] = video_data[0];
+                for (i = 0; i < 7; i = i + 1)
+                    q_m[i + 1] = q_m[i] ^ video_data[i + 1];
+                q_m[8] = 1'b1;
+            end
+        end
+
+        always @(posedge clk_pixel) begin
+            q_m_r <= q_m;
+            d_r <= d_comb;
+        end
+
+        // Stage 2: DC balance and output coding using registered q_m/d.
+        always @(*) begin
+            if (acc_h == 4'sd0 || d_r == 4'sd0) begin
+                if (q_m_r[8]) begin
+                    val = d_r;
+                    q_out = {2'b01, q_m_r[7:0]};
+                end else begin
+                    val = -d_r;
+                    q_out = {2'b10, ~q_m_r[7:0]};
+                end
+            end else if ((acc_h > 4'sd0 && d_r > 4'sd0) ||
+                         (acc_h < 4'sd0 && d_r < 4'sd0)) begin
+                val = -d_r + (q_m_r[8] ? 4'sd1 : 4'sd0);
+                q_out = {1'b1, q_m_r[8], ~q_m_r[7:0]};
+            end else begin
+                val = q_m_r[8] ? d_r : (d_r - 4'sd1);
+                q_out = {1'b0, q_m_r[8], q_m_r[7:0]};
+            end
+        end
+
     end
+    endgenerate
 
     always @(posedge clk_pixel)
         acc_h <= (mode_r != 3'd1) ? 4'sd0 : acc_h + val;
