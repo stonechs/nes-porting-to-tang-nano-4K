@@ -4,7 +4,8 @@
 module hdmi_packet_picker #(
     parameter [6:0] VIDEO_ID_CODE = 7'd1,
     parameter IT_CONTENT = 1'b1,
-    parameter AUDIO_BIT_WIDTH = 16
+    parameter AUDIO_BIT_WIDTH = 16,
+    parameter COMPACT_AUDIO = 0
 ) (
     input  wire        clk_pixel,
     input  wire        sample_strobe,
@@ -39,23 +40,16 @@ module hdmi_packet_picker #(
     wire [23:0] header_aif;
     wire [55:0] sub_aif_0, sub_aif_1, sub_aif_2, sub_aif_3;
 
-    reg sample_buffer_current;
     reg [1:0] samples_remaining;
-
-    reg [23:0] buf_0_0, buf_0_1, buf_1_0, buf_1_1, buf_2_0, buf_2_1, buf_3_0, buf_3_1;
-    reg [23:0] buf_b0_0, buf_b0_1, buf_b1_0, buf_b1_1, buf_b2_0, buf_b2_1, buf_b3_0, buf_b3_1;
-
-    // The completed bank stays unchanged throughout the 32-pixel packet.
-    // Select it directly instead of copying all four samples a third time.
-    reg asp_bank;
-    wire [23:0] asp_00 = asp_bank ? buf_0_0 : buf_b0_0;
-    wire [23:0] asp_01 = asp_bank ? buf_0_1 : buf_b0_1;
-    wire [23:0] asp_10 = asp_bank ? buf_1_0 : buf_b1_0;
-    wire [23:0] asp_11 = asp_bank ? buf_1_1 : buf_b1_1;
-    wire [23:0] asp_20 = asp_bank ? buf_2_0 : buf_b2_0;
-    wire [23:0] asp_21 = asp_bank ? buf_2_1 : buf_b2_1;
-    wire [23:0] asp_30 = asp_bank ? buf_3_0 : buf_b3_0;
-    wire [23:0] asp_31 = asp_bank ? buf_3_1 : buf_b3_1;
+    wire [23:0] pcm_left = {audio_sample_word_0, 8'd0};
+    wire [23:0] pcm_right = {audio_sample_word_1, 8'd0};
+    wire [47:0] pcm_pair = {pcm_right, pcm_left};
+    wire [47:0] selected [0:3];
+    wire [23:0] asp_00, asp_01, asp_10, asp_11, asp_20, asp_21, asp_30, asp_31;
+    assign {asp_01, asp_00} = selected[0];
+    assign {asp_11, asp_10} = selected[1];
+    assign {asp_21, asp_20} = selected[2];
+    assign {asp_31, asp_30} = selected[3];
 
     reg sample_buffer_used;
     reg sample_buffer_ready;
@@ -66,8 +60,6 @@ module hdmi_packet_picker #(
     reg audio_info_frame_sent;
     reg avi_info_frame_sent;
     reg spd_info_frame_sent;
-
-    reg [3:0] audio_sample_word_present;
 
     // IEC 60958 word-length field, LSB first. 16-bit audio -> 4'b0010.
     localparam [2:0] WL_SUB =
@@ -97,7 +89,8 @@ module hdmi_packet_picker #(
         .audio_sample_word_10(asp_10), .audio_sample_word_11(asp_11),
         .audio_sample_word_20(asp_20), .audio_sample_word_21(asp_21),
         .audio_sample_word_30(asp_30), .audio_sample_word_31(asp_31),
-        .audio_sample_word_present(audio_sample_word_present)
+        // An ASP is selected only when the entire group of four is ready.
+        .audio_sample_word_present(4'b1111)
     );
 
     hdmi_auxiliary_video_information_info_frame #(
@@ -178,47 +171,64 @@ module hdmi_packet_picker #(
                           s3_bits[0], s2_bits[0], s1_bits[0], s0_bits[0],
                           s3_bits[1], s2_bits[1], s1_bits[1], s0_bits[1]};
 
+    genvar i;
+    generate
+        if (COMPACT_AUDIO) begin : compact
+            // At 800 pixels/line the largest slot gap is 704 clocks. Even
+            // with ACR first, a complete packet drains in <= 768 clocks.
+            // Sample 0 of the next group may arrive at +525, so park it.
+            // Sample 1 arrives at +1050, when all four slots are safe.
+            reg [47:0] first_sample;
+            reg [47:0] words [0:3];
+            always @(posedge clk_pixel) begin
+                if (!reset && sample_strobe) begin
+                    case (samples_remaining)
+                        2'd0: first_sample <= pcm_pair;
+                        2'd1: begin
+                            words[0] <= first_sample;
+                            words[1] <= pcm_pair;
+                        end
+                        2'd2: words[2] <= pcm_pair;
+                        2'd3: words[3] <= pcm_pair;
+                    endcase
+                end
+            end
+            for (i = 0; i < 4; i = i + 1)
+                assign selected[i] = words[i];
+        end else begin : double_buffer
+            reg [47:0] bank_a [0:3], bank_b [0:3];
+            reg write_bank, read_bank;
+            always @(posedge clk_pixel) begin
+                if (reset)
+                    write_bank <= 0;
+                else if (sample_strobe) begin
+                    if (write_bank)
+                        bank_b[samples_remaining] <= pcm_pair;
+                    else
+                        bank_a[samples_remaining] <= pcm_pair;
+                    if (samples_remaining == 2'd3)
+                        write_bank <= ~write_bank;
+                end
+                if (packet_enable && sample_buffer_ready)
+                    read_bank <= ~write_bank;
+            end
+            for (i = 0; i < 4; i = i + 1)
+                assign selected[i] = read_bank ? bank_b[i] : bank_a[i];
+        end
+    endgenerate
+
     always @(posedge clk_pixel) begin
         if (reset) begin
-            sample_buffer_current <= 1'b0;
             samples_remaining <= 2'd0;
             sample_buffer_ready <= 1'b0;
         end else begin
-        if (sample_buffer_used)
-            sample_buffer_ready <= 1'b0;
-
-        if (sample_strobe) begin
-            if (sample_buffer_current) begin
-                case (samples_remaining)
-                    2'd0: begin buf_b0_0 <= {audio_sample_word_0, 8'd0};
-                            buf_b0_1 <= {audio_sample_word_1, 8'd0}; end
-                    2'd1: begin buf_b1_0 <= {audio_sample_word_0, 8'd0};
-                            buf_b1_1 <= {audio_sample_word_1, 8'd0}; end
-                    2'd2: begin buf_b2_0 <= {audio_sample_word_0, 8'd0};
-                            buf_b2_1 <= {audio_sample_word_1, 8'd0}; end
-                    2'd3: begin buf_b3_0 <= {audio_sample_word_0, 8'd0};
-                            buf_b3_1 <= {audio_sample_word_1, 8'd0}; end
-                endcase
-            end else begin
-                case (samples_remaining)
-                    2'd0: begin buf_0_0 <= {audio_sample_word_0, 8'd0};
-                            buf_0_1 <= {audio_sample_word_1, 8'd0}; end
-                    2'd1: begin buf_1_0 <= {audio_sample_word_0, 8'd0};
-                            buf_1_1 <= {audio_sample_word_1, 8'd0}; end
-                    2'd2: begin buf_2_0 <= {audio_sample_word_0, 8'd0};
-                            buf_2_1 <= {audio_sample_word_1, 8'd0}; end
-                    2'd3: begin buf_3_0 <= {audio_sample_word_0, 8'd0};
-                            buf_3_1 <= {audio_sample_word_1, 8'd0}; end
-                endcase
-            end
-
-            if (samples_remaining == 2'd3) begin
-                samples_remaining <= 2'd0;
-                sample_buffer_ready <= 1'b1;
-                sample_buffer_current <= ~sample_buffer_current;
-            end else
+            if (sample_buffer_used)
+                sample_buffer_ready <= 1'b0;
+            if (sample_strobe) begin
                 samples_remaining <= samples_remaining + 2'd1;
-        end
+                if (samples_remaining == 2'd3)
+                    sample_buffer_ready <= 1'b1;
+            end
         end
     end
 
@@ -241,7 +251,6 @@ module hdmi_packet_picker #(
             if (reset) begin
                 sample_buffer_used <= 1'b0;
                 last_clk_audio_counter_wrap <= 1'b0;
-                audio_sample_word_present <= 4'd0;
             end
             audio_info_frame_sent <= 1'b0;
             avi_info_frame_sent <= 1'b0;
@@ -253,8 +262,6 @@ module hdmi_packet_picker #(
                 last_clk_audio_counter_wrap <= clk_audio_counter_wrap;
             end else if (sample_buffer_ready) begin
                 packet_type <= 8'd2;
-                audio_sample_word_present <= 4'b1111;
-                asp_bank <= sample_buffer_current;
                 sample_buffer_used <= 1'b1;
             end else if (!audio_info_frame_sent) begin
                 packet_type <= 8'h84;

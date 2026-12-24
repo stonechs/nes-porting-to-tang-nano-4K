@@ -616,7 +616,7 @@ wire audio_strobe;
  wire hdmi_clock;
  wire [3:0] hdmi_unused_p, hdmi_unused_n;
  hdmi #(.VIDEO_ID_CODE(1), .DVI_OUTPUT(0), .AUDIO_RATE(48000),
-        .AUDIO_BIT_WIDTH(16), .FRAME_WIDTH(800), .FRAME_HEIGHT(525),
+        .AUDIO_BIT_WIDTH(16), .COMPACT_AUDIO(1), .FRAME_WIDTH(800), .FRAME_HEIGHT(525),
         .SCREEN_WIDTH(640), .SCREEN_HEIGHT(480)) sample_tx(
    .clk_pixel(clk_pixel), .clk_pixel_x5(clk_126), .reset(reset),
    .sample_strobe(audio_strobe), .rgb(hdmi_rgb),

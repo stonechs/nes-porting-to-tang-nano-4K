@@ -13,14 +13,33 @@ module hdmi_ecp5_tb;
   NES4KHdmiAudio audio(.nes_clk(nes_clk),.pixel_clk(pixel_clk),.reset(reset),
       .nes_sample(nes_sample),.sample_strobe(strobe),.pcm(pcm));
   wire [11:0] cx,cy;
+  reg [31:0] pattern = 32'h9163cafe;
+  always @(posedge pixel_clk)
+    pattern <= {pattern[30:0], pattern[31]^pattern[21]^pattern[1]^pattern[0]};
+  wire [15:0] right_pcm = pcm ^ 16'ha3c5;
   wire [2:0] tmds;
   wire tmds_clock;
-  hdmi #(.VIDEO_ID_CODE(1),.DVI_OUTPUT(0)) dut(
+  hdmi #(.VIDEO_ID_CODE(1),.DVI_OUTPUT(0),.COMPACT_AUDIO(1)) dut(
     .clk_pixel(pixel_clk),.clk_pixel_x5(pixel_clk),.reset(reset),
-    .sample_strobe(strobe),.rgb(24'h123456),
-    .audio_sample_word_0(pcm),.audio_sample_word_1(pcm),
+    .sample_strobe(strobe),.rgb(pattern[23:0]),
+    .audio_sample_word_0(pcm),.audio_sample_word_1(right_pcm),
     .frame_height_i(12'd0),.cx(cx),.cy(cy),.tmds(tmds),.tmds_clock(tmds_clock),
     .frame_width(),.frame_height(),.screen_width(),.screen_height(),.tmds_p(),.tmds_n());
+  `ifdef HDMI_COMPARE_BASELINE
+  reference_hdmi golden(
+    .clk_pixel(pixel_clk),.clk_pixel_x5(pixel_clk),.reset(reset),
+    .sample_strobe(strobe),.rgb(pattern[23:0]),
+    .audio_sample_word_0(pcm),.audio_sample_word_1(right_pcm),
+    .frame_height_i(12'd0),.cx(),.cy(),.tmds(),.tmds_clock(),
+    .frame_width(),.frame_height(),.screen_width(),.screen_height(),.tmds_p(),.tmds_n());
+  always @(negedge pixel_clk) if (!reset) begin
+    if ({dut.tmds_internal_0,dut.tmds_internal_1,dut.tmds_internal_2} !==
+        {golden.tmds_internal_0,golden.tmds_internal_1,golden.tmds_internal_2})
+      $fatal(1,"V3.1.20 TMDS mismatch at (%0d,%0d)", cx, cy);
+    if (dut.data_island_period && dut.packet_data !== golden.packet_data)
+      $fatal(1,"V3.1.20 packet mismatch at (%0d,%0d)", cx, cy);
+  end
+  `endif
   integer ticks=0, last_strobe=-1, samples=0;
   reg saw_audio=0, saw_acr=0, saw_avi=0, saw_mailbox=0;
   reg [11:0] prev_x,prev_y;
@@ -51,6 +70,9 @@ module hdmi_ecp5_tb;
         if (!saw_audio || !saw_acr || !saw_avi || !saw_mailbox || samples<1599)
           $fatal(1,"missing packets/mailbox: audio=%d acr=%d avi=%d mailbox=%d samples=%d",
              saw_audio,saw_acr,saw_avi,saw_mailbox,samples);
+        `ifdef HDMI_COMPARE_BASELINE
+        $display("PASS: V3.1.20 packet and three-lane TMDS comparison, %0d pixels, %0d ASPs",ticks,checked_packets);
+        `endif
         $display("PASS: 640x480 raster, HDMI audio/ACR/AVI packets, 48 kHz cadence and PCM mailbox");
         $finish;
       end
@@ -81,8 +103,10 @@ module hdmi_ecp5_tb;
               dut.hdmi_aux.u_packet_picker.asp_10 !== {completed[1],8'd0} ||
               dut.hdmi_aux.u_packet_picker.asp_20 !== {completed[2],8'd0} ||
               dut.hdmi_aux.u_packet_picker.asp_30 !== {completed[3],8'd0} ||
-              dut.hdmi_aux.u_packet_picker.asp_01 !== {completed[0],8'd0} ||
-              dut.hdmi_aux.u_packet_picker.asp_31 !== {completed[3],8'd0})
+              dut.hdmi_aux.u_packet_picker.asp_01 !== {completed[0]^16'ha3c5,8'd0} ||
+              dut.hdmi_aux.u_packet_picker.asp_11 !== {completed[1]^16'ha3c5,8'd0} ||
+              dut.hdmi_aux.u_packet_picker.asp_21 !== {completed[2]^16'ha3c5,8'd0} ||
+              dut.hdmi_aux.u_packet_picker.asp_31 !== {completed[3]^16'ha3c5,8'd0})
             $fatal(1,"HDMI PCM packet contents");
           checked_packets <= checked_packets+1;
         end

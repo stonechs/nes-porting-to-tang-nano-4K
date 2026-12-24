@@ -1,3 +1,4 @@
+param([switch]$CompareBaseline)
 $ErrorActionPreference = 'Stop'
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
@@ -15,11 +16,27 @@ $vsDevCmd = Join-Path $vsPath 'Common7\Tools\VsDevCmd.bat'
 if (-not (Test-Path $vsDevCmd)) { throw "VsDevCmd.bat not found: $vsDevCmd" }
 
 $buildDir = Join-Path $projectRoot 'impl\sim\hdmi_ecp5'
+if ($CompareBaseline) { $buildDir += '_compare' }
 New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
 $env:VERILATOR_ROOT = $verilatorRoot
 $src = Join-Path $repoRoot 'NES\fpganes\src'
 $rtl = @((Join-Path $PSScriptRoot 'hdmi_ecp5_tb.sv'), (Join-Path $src 'NES4KHdmiAudio.v'))
 $rtl += @(Get-ChildItem (Join-Path $src 'hdmi_ecp5') -Filter '*.v' | ForEach-Object { $_.FullName })
+
+if ($CompareBaseline) {
+    # Use the immutable V3.1.20 source, even after the experiment is committed.
+    $base = '3fb858c9e5c446d28f76a8e390682313b8816513'
+    $dir = 'NES_TangNano4K/NES/fpganes/src/hdmi_ecp5'
+    foreach ($name in 'ecp5_hdmi_fixed.v','ecp5_picker_fixed.v','hdmi_packet_assembler.v') {
+        $original = git -C $repoRoot show "$($base):$dir/$name"
+        if ($LASTEXITCODE) { throw "Cannot read $name at $base" }
+        $reference = Join-Path $buildDir "reference_$name"
+        $original -replace '\b(hdmi|hdmi_packet_picker|hdmi_packet_assembler)\b', 'reference_$1' |
+            Set-Content -LiteralPath $reference -Encoding ascii
+        $rtl += $reference
+    }
+    $rtl += '-DHDMI_COMPARE_BASELINE'
+}
 
 & $verilator --cc --exe --main --timing -Wno-fatal -Wno-WIDTHEXPAND --top-module hdmi_ecp5_tb --Mdir $buildDir @rtl
 if ($LASTEXITCODE -ne 0) { throw "Verilator elaboration failed ($LASTEXITCODE)" }

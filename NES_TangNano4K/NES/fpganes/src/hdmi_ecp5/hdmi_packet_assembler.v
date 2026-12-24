@@ -24,37 +24,14 @@ module hdmi_packet_assembler (
     wire [3:0] s_bit = packet_bits[7:4];
     wire [3:0] s_bit_n = packet_bits[3:0];
 
-    // In the parity phase (counter >= 28) the packet bit comes from the local
-    // parity byte instead of the sidebar. counter*2 - 56 == 2*(counter-28),
-    // so the index is just a shift of the low counter bits.
-    wire [2:0] p_idx  = {counter[1:0], 1'b0};
-    wire [2:0] p_idx_n = p_idx + 3'd1;
-
-    wire h_sel = (counter >= 5'd24) ? parity_4[counter[2:0]] : h_bit;
-    wire p0    = (counter >= 5'd28) ? parity_0[p_idx]   : s_bit[0];
-    wire p1    = (counter >= 5'd28) ? parity_1[p_idx]   : s_bit[1];
-    wire p2    = (counter >= 5'd28) ? parity_2[p_idx]   : s_bit[2];
-    wire p3    = (counter >= 5'd28) ? parity_3[p_idx]   : s_bit[3];
-    wire p0_n  = (counter >= 5'd28) ? parity_0[p_idx_n] : s_bit_n[0];
-    wire p1_n  = (counter >= 5'd28) ? parity_1[p_idx_n] : s_bit_n[1];
-    wire p2_n  = (counter >= 5'd28) ? parity_2[p_idx_n] : s_bit_n[2];
-    wire p3_n  = (counter >= 5'd28) ? parity_3[p_idx_n] : s_bit_n[3];
-
-    wire [7:0] parity_next_0;
-    wire [7:0] parity_next_1;
-    wire [7:0] parity_next_2;
-    wire [7:0] parity_next_3;
-    wire [7:0] parity_next_4;
-    wire [7:0] parity_next_next_0;
-    wire [7:0] parity_next_next_1;
-    wire [7:0] parity_next_next_2;
-    wire [7:0] parity_next_next_3;
-
-    assign packet_data = {
-        p3_n, p2_n, p1_n, p0_n,
-        p3,   p2,   p1,   p0,
-        h_sel
-    };
+    // Shift out the low bits of the BCH registers during the check byte.
+    // Feeding the outgoing bit back as data cancels the XOR feedback.
+    wire header_ecc = counter >= 5'd24;
+    wire sub_ecc = counter >= 5'd28;
+    wire [3:0] lo = sub_ecc ? {parity_3[0], parity_2[0], parity_1[0], parity_0[0]} : s_bit;
+    wire [3:0] hi = sub_ecc ? {parity_3[1], parity_2[1], parity_1[1], parity_0[1]} : s_bit_n;
+    wire header_out = header_ecc ? parity_4[0] : h_bit;
+    assign packet_data = {hi, lo, header_out};
 
     function [7:0] next_ecc;
         input [7:0] ecc;
@@ -64,17 +41,6 @@ module hdmi_packet_assembler (
         end
     endfunction
 
-    assign parity_next_0 = next_ecc(parity_0, s_bit[0]);
-    assign parity_next_1 = next_ecc(parity_1, s_bit[1]);
-    assign parity_next_2 = next_ecc(parity_2, s_bit[2]);
-    assign parity_next_3 = next_ecc(parity_3, s_bit[3]);
-    assign parity_next_4 = next_ecc(parity_4, h_bit);
-
-    assign parity_next_next_0 = next_ecc(parity_next_0, s_bit_n[0]);
-    assign parity_next_next_1 = next_ecc(parity_next_1, s_bit_n[1]);
-    assign parity_next_next_2 = next_ecc(parity_next_2, s_bit_n[2]);
-    assign parity_next_next_3 = next_ecc(parity_next_3, s_bit_n[3]);
-
     always @(posedge clk_pixel) begin
         if (reset)
             counter <= 5'd0;
@@ -83,34 +49,20 @@ module hdmi_packet_assembler (
     end
 
     always @(posedge clk_pixel) begin
-        if (reset) begin
+        if (reset || !data_island_period) begin
             parity_0 <= 8'd0;
             parity_1 <= 8'd0;
             parity_2 <= 8'd0;
             parity_3 <= 8'd0;
             parity_4 <= 8'd0;
-        end else if (data_island_period) begin
-            if (counter < 5'd28) begin
-                parity_0 <= parity_next_next_0;
-                parity_1 <= parity_next_next_1;
-                parity_2 <= parity_next_next_2;
-                parity_3 <= parity_next_next_3;
-                if (counter < 5'd24)
-                    parity_4 <= parity_next_4;
-            end else if (counter == 5'd31) begin
-                parity_0 <= 8'd0;
-                parity_1 <= 8'd0;
-                parity_2 <= 8'd0;
-                parity_3 <= 8'd0;
-                parity_4 <= 8'd0;
-            end
         end else begin
-            parity_0 <= 8'd0;
-            parity_1 <= 8'd0;
-            parity_2 <= 8'd0;
-            parity_3 <= 8'd0;
-            parity_4 <= 8'd0;
+            // The final check bits shift out at count 31, leaving all
+            // registers zero for a back-to-back packet without a reset mux.
+            parity_0 <= next_ecc(next_ecc(parity_0, lo[0]), hi[0]);
+            parity_1 <= next_ecc(next_ecc(parity_1, lo[1]), hi[1]);
+            parity_2 <= next_ecc(next_ecc(parity_2, lo[2]), hi[2]);
+            parity_3 <= next_ecc(next_ecc(parity_3, lo[3]), hi[3]);
+            parity_4 <= next_ecc(parity_4, header_out);
         end
     end
-
 endmodule

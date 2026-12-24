@@ -23,7 +23,9 @@ module hdmi #(
     parameter VSYNC_PULSE_START = 10,
     parameter VSYNC_PULSE_SIZE = 2,
     parameter INVERT_POLARITY = 1,
-    parameter COUNTER_WIDTH = 12
+    parameter COUNTER_WIDTH = 12,
+    // Only enable with four packet slots per 800 pixels and 525 clocks/sample.
+    parameter COMPACT_AUDIO = 0
 ) (
     input  wire        clk_pixel_x5,
     input  wire        clk_pixel,
@@ -180,7 +182,9 @@ module hdmi #(
             hdmi_packet_picker #(
                 .VIDEO_ID_CODE(VIDEO_ID_CODE),
                 .IT_CONTENT(IT_CONTENT),
-                .AUDIO_BIT_WIDTH(AUDIO_BIT_WIDTH)
+                .AUDIO_BIT_WIDTH(AUDIO_BIT_WIDTH),
+                .COMPACT_AUDIO(COMPACT_AUDIO && FRAME_WIDTH == 800 &&
+                               SCREEN_WIDTH == 640 && AUDIO_RATE == 48000)
             ) u_packet_picker (
                 .clk_pixel(clk_pixel),
                 .sample_strobe(sample_strobe),
