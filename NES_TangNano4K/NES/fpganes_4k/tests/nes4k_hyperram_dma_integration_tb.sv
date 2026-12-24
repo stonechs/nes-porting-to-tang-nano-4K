@@ -3,6 +3,7 @@
 module nes4k_hyperram_dma_integration_tb #(
   parameter bit USE_BOARD_CPU_DMA_ROM = 1'b0,
   parameter bit EXPECT_EARLY_REQ = 1'b1,
+  parameter bit ENABLE_DMC = 1'b1,
   parameter bit ENABLE_APU = 1'b1
 );
   logic ref_clk=0, memory_clk=0;
@@ -158,7 +159,7 @@ module nes4k_hyperram_dma_integration_tb #(
   end
 
   NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
-        .USE_CPU_PRG_WORD_CACHE(1), .ENABLE_APU(ENABLE_APU)) dut(
+        .USE_CPU_PRG_WORD_CACHE(1), .ENABLE_DMC(ENABLE_DMC), .ENABLE_APU(ENABLE_APU)) dut(
     .clk(ppu_clk), .reset(reset_nes), .ce(run_nes), .ppu_frame_start(1'b0),
     .mapper_flags(32'h00008100), .sample(sample), .color(color),
     .joypad_strobe(joypad_strobe), .joypad_clock(joypad_clock),
@@ -200,6 +201,17 @@ module nes4k_hyperram_dma_integration_tb #(
     .hyperram_word_mask(controller_cpu_word_mask)
   );
   wire cpu_transfer_commit = dut.apu_ce && !dut.pause_cpu && !dut.hyperram_wait;
+
+  // Reconstruct the old address latch independently. Cover every pending
+  // PPU edge, even an odd ACK phase before the DMA can retire its read.
+  logic [15:0] captured_dma_addr;
+  always @(posedge ppu_clk) if (!reset_nes) begin
+    if (run_nes && dut.cpu_cycle_counter==0 && !dut.hyperram_busy &&
+        dut.external_cpu_request && dut.dma_aout_enable && dut.dma_read)
+      captured_dma_addr <= dut.dma_aout;
+    if (dut.dma_hyper_read_pending && (!dut.dma_bus_read || addr!==captured_dma_addr))
+      $fatal(1,"pending DMA address changed: %04x expected %04x",addr,captured_dma_addr);
+  end
 
   // Check the V1.0.96 launch boundary on the real NES mailbox-capture edge.
   // Address/data/direction must be captured together; idle ACK launches REQ

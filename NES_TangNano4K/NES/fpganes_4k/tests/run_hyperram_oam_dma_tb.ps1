@@ -1,3 +1,4 @@
+param([switch]$NoDmc)
 $ErrorActionPreference = 'Stop'
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
@@ -29,7 +30,9 @@ $rtl = @(
     (Join-Path $repoRoot 'NES\fpganes\src\MicroCode.v'),
     (Join-Path $repoRoot 'NES\fpganes\src\rs232c_tx_rx.v')
 )
-& $verilator --cc --exe --main --timing -DNES_4K_ENABLE_DIAGNOSTICS -Wno-fatal -Wno-WIDTHEXPAND --top-module hyperram_oam_dma_tb --Mdir $buildDir @rtl
+$options = @()
+if ($NoDmc) { $options += '-GENABLE_DMC=0' }
+& $verilator @options --cc --exe --main --timing -DNES_4K_ENABLE_DIAGNOSTICS -Wno-fatal -Wno-WIDTHEXPAND --top-module hyperram_oam_dma_tb --Mdir $buildDir @rtl
 if ($LASTEXITCODE -ne 0) { throw "Verilator elaboration failed ($LASTEXITCODE)" }
 
 $timeShim = Join-Path $buildDir 'sc_time_stamp.cpp'

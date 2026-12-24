@@ -18,7 +18,7 @@ module simple2x_scaler_tb;
   Simple2x dut(
     .clk(clk), .clk_pixel(clk_pixel), .inputpixel(inputpixel),
     .reset_frame(reset_frame), .reset_line(reset_line),
-    .read_x(read_x), .line_start(line_start),
+    .read_active(read_x[9:0]<10'd640), .line_start(line_start),
     .frame_available(frame_available), .outpixel(outpixel)
   );
 

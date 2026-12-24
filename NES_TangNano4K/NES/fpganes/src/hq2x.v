@@ -279,7 +279,7 @@ module Simple2x(input clk, input clk_pixel,
                 input [14:0] inputpixel,
                 input reset_frame,
                 input reset_line,
-                input [10:0] read_x, input line_start,
+                input read_active, input line_start,
                 output frame_available,
                 output reg [14:0] outpixel);
 reg [14:0] linebuf[0:511];
@@ -291,9 +291,8 @@ reg first_pixel;
 wire curbuf = y[0];
 reg completed_bank, completed_meta, completed_sync, read_bank;
 reg [7:0] read_source_x;
-reg [5:0] read_phase;
-wire [6:0] phase_sum = {1'b0, read_phase} + 7'd2;
-wire [6:0] phase_reduced = phase_sum - 7'd5;
+// Five output pixels consume two source columns: A A A B B.
+reg [2:0] read_phase;
 wire selected_bank = completed_sync;
 wire write_active = (offs < 9'd256);
 initial last_reset_line = 0;
@@ -341,17 +340,14 @@ always @(posedge clk_pixel) begin
   if (line_start) begin
     read_bank <= completed_sync;
     read_source_x <= 0;
-    // Map 640 output columns to 256 source columns using a 2/5 phase step.
+    // Restart the five-pixel sequence at the line prefetch.
     read_phase <= 0;
     outpixel <= linebuf[{selected_bank, 8'd0}];
-  end else if (read_x[9:0] < 10'd640) begin
+  end else if (read_active) begin
     outpixel <= linebuf[{read_bank, read_source_x}];
-    if (phase_sum >= 7'd5) begin
+    if (read_phase == 3'd2 || read_phase == 3'd4)
       read_source_x <= read_source_x + 8'd1;
-      read_phase <= phase_reduced[5:0];
-    end else begin
-      read_phase <= phase_sum[5:0];
-    end
+    read_phase <= (read_phase == 3'd4) ? 3'd0 : read_phase + 3'd1;
   end else begin
     outpixel <= linebuf[{read_bank, read_source_x}];
   end

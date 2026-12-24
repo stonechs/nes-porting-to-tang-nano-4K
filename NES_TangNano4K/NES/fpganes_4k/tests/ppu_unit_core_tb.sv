@@ -483,6 +483,38 @@ module ppu_unit_core_tb;
     check(ppu_dout[4:0] == 5'h0A, "$2002 unused bits must reflect the PPU I/O latch");
     ppu_read = 0;
 
+    // Check the externally visible pixel against the binary X position.
+    // Rotate the sole opaque sprite through all slots at every X, including
+    // sprites that would normally be clipped at the right edge.
+    for (int x=0; x<256; x++) begin
+      for (int slot=0; slot<8; slot++) begin
+        sprites_enable=0;
+        sprites_load=4'hf;
+        for (int k=0; k<8; k++) begin
+          sprites_load_in={k==slot ? 8'ha5 : 8'h00, k==slot ? 8'h5a : 8'h00,
+                           x[7:0], k[1:0], k[2]};
+          tick();
+        end
+        sprites_load=0;
+        for (int dot=0; dot<=x+8; dot++) begin
+          logic [1:0] pattern;
+          pattern=0;
+          if (dot>=x && dot<x+8)
+            pattern=((8'ha5 >> (dot-x)) & 8'h01) != 0 ? 2'b01 : 2'b10;
+          if (sprites_pixel[1:0]!==pattern ||
+              sprites_is_sprite0!==(slot==0 && pattern!=0) ||
+              (pattern!=0 && sprites_pixel[4:2]!=={slot[2],slot[1:0]}))
+            $fatal(1,"sprite X=%0d slot=%0d dot=%0d got=%h expected=%h",x,slot,dot,sprites_pixel,pattern);
+          if (dot==x || dot+1==x) begin
+            sprites_enable=0; tick();
+            sprites_enable=1; ce=0; tick(); ce=1;
+            check(sprites_pixel[1:0]===pattern, "sprite advanced while disabled");
+          end
+          sprites_enable=1; tick();
+        end
+      end
+    end
+    $display("PASS: all 256 sprite X positions in all eight slots, enable and CE stalls");
     $display("PASS: LoopyGen, ClockGen, BgPainter, PaletteRam, PixelMuxer, SpriteAddressGen, PPUDATA read buffer, PPU I/O latch and register/NMI paths");
     $finish;
   end

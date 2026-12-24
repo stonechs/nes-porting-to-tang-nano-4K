@@ -95,7 +95,7 @@ module ppu_top_sprite_tb;
       tick();
     end
 
-    $display("PPU row20=%064h enable=%b render=%b vblank=%b oam=%02x,%02x,%02x,%02x state=%b ptr=%02x temp0=%02x,%02x,%02x,%02x sprite0_x=%02x pix=%02x/%02x",
+    $display("PPU row20=%064h enable=%b render=%b vblank=%b oam=%02x,%02x,%02x,%02x state=%b ptr=%02x temp0=%02x,%02x,%02x,%02x sprite0_x_code=%02x pix=%02x/%02x",
       observed_pixels, dut.enable_objects, dut.is_rendering, dut.is_in_vblank,
       dut.sprite_ram.oam[0], dut.sprite_ram.oam[1], dut.sprite_ram.oam[2], dut.sprite_ram.oam[3],
       dut.sprite_ram.state, dut.sprite_ram.oam_ptr,

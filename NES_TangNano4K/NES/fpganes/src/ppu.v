@@ -183,15 +183,25 @@ module Sprite(input clk, input ce,
               output [26:0] load_out,
               output [4:0] bits); // Low 4 bits = pixel, high bit = prio
   reg [1:0] upper_color; // Upper 2 bits of color
-  reg [7:0] x_coord;     // X coordinate where we want things
+  reg [7:0] x_coord;     // Two encoded hex digits, zero still means active
   reg [7:0] pix1, pix2;  // Shift registers, output when x_coord == 0
   reg aprio;             // Current prio
+  // Each digit uses the cyclic code in SpriteSet. A decrement shifts
+  // right with one 4-input feedback function. Zero wraps to encoded 15.
+  function [3:0] prev_digit(input [3:0] d);
+    begin
+      case (d)
+        0, 14, 13, 10, 5, 6, 9, 2: prev_digit = {1'b1, d[3:1]};
+        default:                    prev_digit = {1'b0, d[3:1]};
+      endcase
+    end
+  endfunction
   wire active = (x_coord == 0);
   always @(posedge clk) if (ce) begin
     if (enable) begin
       if (!active) begin
-        // Decrease until x_coord is zero.
-        x_coord <= x_coord - 8'h01;
+        x_coord[3:0] <= prev_digit(x_coord[3:0]);
+        if (x_coord[3:0] == 0) x_coord[7:4] <= prev_digit(x_coord[7:4]);
       end else begin
         pix1 <= pix1 >> 1;
         pix2 <= pix2 >> 1;
@@ -209,7 +219,6 @@ endmodule  // SpriteGen
 // This contains all 8 sprites. Will return the pixel value of the highest prioritized sprite.
 // When load is set, and clocked, load_in is loaded into sprite 7 and all others are shifted down.
 // Sprite 0 has highest prio.
-// 226 LUTs, 68 Slices
 module SpriteSet(input clk, input ce,   // Input clock
                  input enable,          // Enable pixel generation
                  input [3:0] load,      // Which parts of the state to load/shift.
@@ -219,7 +228,18 @@ module SpriteSet(input clk, input ce,   // Input clock
 
   wire [26:0] load_out7, load_out6, load_out5, load_out4, load_out3, load_out2, load_out1, load_out0; 
   wire [4:0] bits7, bits6, bits5, bits4, bits3, bits2, bits1, bits0;
-  Sprite sprite7(clk, ce, enable, load, load_in,   load_out7, bits7);
+  // Encode X once at the chain input. Consecutive digits in this
+  // de Bruijn sequence overlap in three bits, including the wrap.
+  function [3:0] encode_digit(input [3:0] d);
+    reg [63:0] codes;
+    begin
+      codes = 64'h8429_C6B5_ADEF_7310;
+      encode_digit = codes[d*4 +: 4];
+    end
+  endfunction
+  wire [26:0] encoded_in = {load_in[26:11], encode_digit(load_in[10:7]),
+                            encode_digit(load_in[6:3]), load_in[2:0]};
+  Sprite sprite7(clk, ce, enable, load, encoded_in, load_out7, bits7);
   Sprite sprite6(clk, ce, enable, load, load_out7, load_out6, bits6);
   Sprite sprite5(clk, ce, enable, load, load_out6, load_out5, bits5);
   Sprite sprite4(clk, ce, enable, load, load_out5, load_out4, bits4);

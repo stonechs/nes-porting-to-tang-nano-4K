@@ -21,7 +21,8 @@ if ($Generic) { $buildDir += '_generic' }
 New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
 $env:VERILATOR_ROOT = $verilatorRoot
 $src = Join-Path $repoRoot 'NES\fpganes\src'
-$rtl = @((Join-Path $PSScriptRoot 'hdmi_ecp5_tb.sv'), (Join-Path $src 'NES4KHdmiAudio.v'))
+$rtl = @((Join-Path $PSScriptRoot 'hdmi_ecp5_tb.sv'), (Join-Path $src 'NES4KHdmiAudio.v'),
+         (Join-Path $src 'NES_TN4K.v'))
 $rtl += @(Get-ChildItem (Join-Path $src 'hdmi_ecp5') -Filter '*.v' | ForEach-Object { $_.FullName })
 
 if ($Generic) { $rtl += '-DHDMI_GENERIC' }

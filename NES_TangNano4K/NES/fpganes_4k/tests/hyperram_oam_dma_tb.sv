@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 
-module hyperram_oam_dma_tb;
+module hyperram_oam_dma_tb #(parameter bit ENABLE_DMC=1);
   logic user_clk = 0;
   always #6.289308 user_clk = ~user_clk;
 
@@ -146,7 +146,7 @@ module hyperram_oam_dma_tb;
     end
   end
 
-  NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1)) dut(
+  NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1), .ENABLE_DMC(ENABLE_DMC)) dut(
     .clk(ppu_clk), .reset(reset_nes), .ce(run_nes), .ppu_frame_start(1'b0),
     .mapper_flags(32'h00008100), .sample(sample), .color(color),
     .joypad_strobe(joypad_strobe), .joypad_clock(joypad_clock),

@@ -1,3 +1,7 @@
+# V3.1.26 · 精灵与显示资源优化
+
+2026-12-24 01:47:21 −05:00，从 `D:/2026work/hi631nes` 的 V3.1.25（`c0f0a4c75af1f84e095f30e82bcbf5cc4234061c`）建立 `D:/2026work/experiments/nes326-area`，本地分支 `exp/nes326-area`。本轮检查 PRG、DMA 和 HDMI 中重复保存的状态，并比较精灵计数器编码的收益。保留 PRG 缓存，选用 E，布线 Logic 3980 → 3860，FF 2297 → 2259，空闲 CLS 110 → 127。各候选的报告、位流和输入快照保存在工作树 `build/A` 至 `build/E`，复建和专项仿真分别见 `build/final`、`build/regression`。全局 STA 未签核，尚未上板。见[设计、复现命令和测试范围](NES_TangNano4K/docs/sprite_video_v3.1.26.md)。可用 `git log -1 --format=%H -- NES_TangNano4K/docs/sprite_video_v3.1.26.md` 查询归档提交。
+
 # V3.1.25 · 主 OAM 与调色板共享 BSRAM
 
 2026-12-24 01:21:08 −05:00，仓库 `D:/2026work/hi631nes`，基于实板确认后的 V3.1.24 `1a9f0acd6817ef9c1de103ea8591d38fa681e34b`，在独立工作树 `D:/2026work/experiments/nes325-area` 创建 `exp/nes325-area`。利用 $2004、$2007 互斥写和每像素两个读时隙，验证能否消除调色板寄存器及读选择器。选用 C，布线 Logic 4130 → 3980，FF 2448 → 2297，空闲 CLS 50 → 110，BSRAM 10/10。全局时序未签核。2026-12-24，`3a3656f` 的 C 复建位流通过 SRAM 校验和 Pig 全量回读，CPU 暂停已解除。用户随后确认 Pig 显示正常，声音尚未确认。工作树 `build/A` 至 `build/D` 和 `build/final` 保留本地报告、候选位流和输入快照。详见[复现命令、测量和验证记录](NES_TangNano4K/docs/ppu_palette_v3.1.25.md)。归档提交可用 `git log -1 --format=%H -- NES_TangNano4K/docs/ppu_palette_v3.1.25.md` 查询。

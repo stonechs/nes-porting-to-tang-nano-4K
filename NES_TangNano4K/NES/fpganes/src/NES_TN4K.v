@@ -56,7 +56,6 @@ module NES_TN4K(
   wire reset  =  breset || ~ps_calib;
   wire [15:0] SW = 16'b1111111111111111;
   wire [9:0] vga_h, vga_v;
-  wire vga_hsync0, vga_vsync0;
   wire [6:0] SSEG_CA; wire [7:0] SSEG_AN;
   wire SD_DAT0=1'b1; wire SD_CS, SD_SCK, SD_CMD;
   wire chr_write, prg_read, prg_write;
@@ -266,15 +265,13 @@ always @(posedge clk_pixel)
   rgb <= {cx == 0 ? ~8'd0 : 8'd0, cy == 0 ? ~8'd0 : 8'd0, cx == screen_width - 1'd1 || cy == screen_width - 1'd1 ? ~8'd0 : 8'd0};
 
 // 640x480 @ 60Hz
+wire frame_release, last_visible;
 wire [23:0] rgb_dd = {vga_r,4'h0,vga_g,4'h0,vga_b,4'h0};
 `ifdef NES_4K_HDMI_TEST_PATTERN
 wire [23:0] hdmi_rgb = 24'h00ff00;
-wire hdmi_reset = 1'b0;
-wire hdmi_hsync0 = 1'b0;
-wire hdmi_vsync0 = 1'b0;
 `else
 always @(posedge clk_pixel) begin
-  if (!boot_ready && sample_x == 639 && sample_y == 479) begin
+  if (!boot_ready && last_visible) begin
     if (boot_frame == 239) boot_ready <= 1;
     else boot_frame <= boot_frame + 1'b1;
   end
@@ -283,16 +280,13 @@ always @(posedge clk_pixel) begin
   // crosses FrameToggleSync and is consumed by ClockGen.
   if (reset || !load_ready || !ps_calib || !jtag_rom_valid || jtag_hold)
     show_nes <= 0;
-  else if (boot_ready && sample_x == -11'sd65 && sample_y == -10'sd4)
+  else if (boot_ready && frame_release)
     show_nes <= 1;
 end
-wire [23:0] boot_bars = sample_de ? (sample_x < 92 ? 24'hffffff : sample_x < 183 ? 24'hffff00 : sample_x < 275 ? 24'h00ffff : sample_x < 366 ? 24'h00ff00 : sample_x < 458 ? 24'hff00ff : sample_x < 549 ? 24'hff0000 : 24'h0000ff) : 24'h000000;
+wire [23:0] boot_bars = sample_de ? (hdmi_cx < 92 ? 24'hffffff : hdmi_cx < 183 ? 24'hffff00 : hdmi_cx < 275 ? 24'h00ffff : hdmi_cx < 366 ? 24'h00ff00 : hdmi_cx < 458 ? 24'hff00ff : hdmi_cx < 549 ? 24'hff0000 : 24'h0000ff) : 24'h000000;
 // Runtime diagnostics are intentionally excluded from the compact 4K build.
 `ifndef NES_4K_ENABLE_DIAGNOSTICS
 wire [23:0] hdmi_rgb = show_nes ? rgb_dd : boot_bars;
-wire hdmi_reset = reset;
-wire hdmi_hsync0 = vga_hsync0;
-wire hdmi_vsync0 = vga_vsync0;
 `endif
 `ifdef NES_4K_ENABLE_DIAGNOSTICS
 reg [15:0] cpu_addr_snapshot = 16'h0000;
@@ -581,13 +575,10 @@ wire diag_bit = diag_row_data[15 - diag_bit_index];
 wire [23:0] debug_status_rgb = diag_bit ? 24'h00ff00 : 24'hff0000;
 wire [23:0] hdmi_rgb = marker_window ? debug_status_rgb :
                        (show_nes ? rgb_dd : boot_bars);
-wire hdmi_reset = reset;
-wire hdmi_hsync0 = vga_hsync0;
-wire hdmi_vsync0 = vga_vsync0;
 `endif
 `endif
 // Convert the HDMI core's active-first raster into the signed,
- // blanking-first coordinates used by the existing line-buffer synchronizer.
+ // blanking-first coordinates used by diagnostics and the legacy HQ2x path.
  wire [11:0] hdmi_cx, hdmi_cy;
  assign hdmi_cx[11:10] = 2'b00;
  assign hdmi_cy[11:10] = 2'b00;
@@ -645,12 +636,20 @@ wire audio_strobe;
     // Start four HDMI rows before active video. At the /14 PPU clock this
     // gives one pre-render row and completes visible row 0 at HDMI row 0,
     // without allowing row 1 to replace it before the duplicated row-1 read.
-    .src_pulse((sample_x == -11'sd65) && (sample_y == -10'sd4)),
+    .src_pulse(frame_release),
     .dst_pulse(ppu_frame_start));
+`ifdef NES_4K_SIMPLE_DOUBLER
+  wire read_line_start, read_active;
+  NES4KVideoTiming timing_480p(
+      .clk_pixel(clk_pixel), .x(hdmi_cx[9:0]), .y(hdmi_cy[9:0]),
+      .pixel(doubler_pixel), .rgb({vga_r, vga_g, vga_b}),
+      .line_start(read_line_start), .read_active(read_active),
+      .last_visible(last_visible), .frame_release(frame_release));
+`else
+  assign frame_release = (sample_x == -11'sd65) && (sample_y == -10'sd4);
+  assign last_visible = (sample_x == 639) && (sample_y == 479);
   wire [9:0] vga_hcounter;
   wire [10:0] doubler_x;
-  // next_pixel_x is look-ahead; hcounter 63 corresponds to the next line's x=0.
-  wire read_line_start = (vga_hcounter == 63);
   wire [9:0] vga_vcounter, vga_ch, vga_cv;
 
   VgaDriver vga(
@@ -660,8 +659,9 @@ wire audio_strobe;
     .vga_hcounter(vga_hcounter), .vga_vcounter(vga_vcounter),
     .next_pixel_x(doubler_x), .hblnk(hblnk), .vblnk(vblnk),
     .pixel(doubler_pixel), .sync(raster_sync),
-    .hsync0(vga_hsync0), .vsync0(vga_vsync0),
+    .hsync0(), .vsync0(),
     .border(1'b0));
+`endif
 
   // ROM contents are loaded through JTAG USER1. The UART ROM loader and its
   // HyperRAM write queue are removed from this 4K build.
@@ -884,7 +884,7 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
   Simple2x simple2x(clk_nes, clk_pixel, pixel_in,
             ppu_frame_line_start, // reset writer at visible line 0 after pre-render fetch
             (cycle[8:3] == 42), // reset_line
-            doubler_x,
+            read_active,
             read_line_start,
             doubler_sync_nes,
             doubler_pixel);
@@ -1042,6 +1042,21 @@ sd_controller	sd1 (
       .joypad_clock(joypad_clock), .controller1_buttons(controller1_live_buttons),
       .joypad_bits(joypad_bits), .joypad_bits2(joypad_bits2),
       .last_joypad_clock(last_joypad_clock));
+endmodule
+
+// Fixed 800 x 525, active-first HDMI raster. The old VGA counter origin
+// was at x=736, so h=63 is x=799. The signed (-65,-4) frame event
+// precedes the next line by 65 clocks, on HDMI line 520.
+module NES4KVideoTiming(input clk_pixel, input [9:0] x, y,
+                        input [14:0] pixel, output reg [11:0] rgb,
+                        output line_start, read_active, last_visible, frame_release);
+  assign line_start = (x == 10'd799);
+  assign read_active = (x < 10'd639) || line_start;
+  assign last_visible = (x == 10'd639) && (y == 10'd479);
+  assign frame_release = (x == 10'd735) && (y == 10'd520);
+  // Match the original registered RGB and the HDMI video_data_period delay.
+  always @(posedge clk_pixel)
+    rgb <= (x < 10'd640 && y < 10'd480) ? {pixel[4:1],pixel[9:6],pixel[14:11]} : 12'd0;
 endmodule
 
 

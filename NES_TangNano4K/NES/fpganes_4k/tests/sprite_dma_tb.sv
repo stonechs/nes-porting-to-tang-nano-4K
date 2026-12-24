@@ -42,7 +42,7 @@ module sprite_dma_tb;
     .sprite_trigger(trigger), .dmc_trigger(1'b0), .cpu_read(1'b1),
     .data_from_cpu(8'h02), .data_from_ram(extra_read_q), .dmc_dma_addr(16'h0000),
     .aout(old_addr), .aout_enable(old_enable), .read(old_read),
-    .data_to_ram(old_write_data), .dmc_ack(old_ack), .pause_cpu(old_pause)
+    .data_to_ram(old_write_data), .dmc_ack(old_ack), .pause_cpu(old_pause), .sprite_dma_addr()
   );
 
   DmaController fixed_dma(
@@ -50,7 +50,7 @@ module sprite_dma_tb;
     .sprite_trigger(trigger), .dmc_trigger(1'b0), .cpu_read(1'b1),
     .data_from_cpu(8'h02), .data_from_ram(cpu_ram_q), .dmc_dma_addr(16'h0000),
     .aout(fixed_addr), .aout_enable(fixed_enable), .read(fixed_read),
-    .data_to_ram(fixed_write_data), .dmc_ack(fixed_ack), .pause_cpu(fixed_pause)
+    .data_to_ram(fixed_write_data), .dmc_ack(fixed_ack), .pause_cpu(fixed_pause), .sprite_dma_addr()
   );
 
   initial begin

@@ -56,11 +56,11 @@ module DmaController(input clk, input ce, input reset,
                      output read,                   // 1 = read, 0 = write
                      output [7:0] data_to_ram,      // Value to write to RAM
                      output dmc_ack,                // ACK the DMC DMA
-                     output pause_cpu);             // CPU is paused
+                     output pause_cpu,              // CPU is paused
+                     output reg [15:0] sprite_dma_addr);
   reg dmc_state;
   reg [1:0] spr_state;
   reg [7:0] sprite_dma_lastval;
-  reg [15:0] sprite_dma_addr;     // sprite dma source addr
   wire [8:0] new_sprite_dma_addr = sprite_dma_addr[7:0] + 8'h01;
   always @(posedge clk) if (reset) begin
     dmc_state <= 0;
@@ -241,7 +241,11 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
   reg hyperram_ack_seen;
   reg hyperram_busy;
   reg dma_hyper_read_pending;
-  reg [15:0] dma_hyper_read_addr;
+  // Only DMC can supply a second DMA source. With it disabled the sprite
+  // counter already holds the requested byte until the $2004 write phase.
+  wire [15:0] sprite_dma_addr;
+  reg [15:0] saved_dma_addr;
+  wire [15:0] dma_hyper_read_addr = ENABLE_DMC ? saved_dma_addr : sprite_dma_addr;
   reg [31:0] cpu_prg_word_cache;
   reg [19:0] cpu_prg_word_tag;
   reg [3:0] cpu_prg_word_valid;
@@ -291,7 +295,7 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
   always @(posedge clk) begin
     if (reset || !USE_HYPERRAM_HANDSHAKE) begin
       hyperram_req<=0; hyperram_busy<=0; hyperram_we<=0;
-      dma_hyper_read_pending<=0; dma_hyper_read_addr<=0;
+      dma_hyper_read_pending<=0; saved_dma_addr<=0;
     end else begin
       // Keep the CPU request pending while the previous level ACK returns low.
       // The memory controller clears ACK only after it observes REQ low, so a
@@ -307,7 +311,7 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
         hyperram_busy<=1;
         if (dma_aout_enable && dma_read) begin
           dma_hyper_read_pending<=1;
-          dma_hyper_read_addr<=dma_aout;
+          saved_dma_addr<=dma_aout;
         end
       end
       else if (hyperram_busy && !hyperram_req && !hyperram_ack)
@@ -355,8 +359,10 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
 
   // Determine the values on the bus outgoing from the CPU chip (after DMA / APU)
   wire dma_bus_active = dma_aout_enable || dma_hyper_read_pending;
-  wire [15:0] dma_bus_addr = dma_hyper_read_pending ? dma_hyper_read_addr : dma_aout;
   wire dma_bus_read = dma_hyper_read_pending ? 1'b1 : dma_read;
+  wire [15:0] dma_bus_addr = ENABLE_DMC ?
+      (dma_hyper_read_pending ? dma_hyper_read_addr : dma_aout) :
+      (dma_bus_read ? sprite_dma_addr : 16'h2004);
   assign addr = dma_bus_active ? dma_bus_addr : cpu_addr;
   wire [7:0]  dbus = dma_bus_active ? dma_data_to_ram : cpu_dout;
   wire mr_int      = dma_bus_active ? dma_bus_read : cpu_mr;
@@ -377,7 +383,7 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
                     dma_read,
                     dma_data_to_ram,
                     apu_dma_ack,
-                    pause_cpu);
+                    pause_cpu, sprite_dma_addr);
 
   // Focused board probe: page $06 entry 52 is the mirror of the balloon
   // source entry captured in page $07 entry 0 by the prior probe version.

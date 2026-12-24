@@ -114,7 +114,7 @@ module frame_reanchor_end_to_end_tb;
   Simple2x scaler(
     .clk(ppu_clk), .clk_pixel(clk_pixel), .inputpixel(diagnostic_pixel),
     .reset_frame(ppu_frame_line_start), .reset_line(cycle[8:3] == 6'd42),
-    .read_x(next_pixel_x), .line_start(line_start),
+    .read_active(next_pixel_x[9:0]<10'd640), .line_start(line_start),
     .frame_available(frame_available), .outpixel(scaler_pixel)
   );
 

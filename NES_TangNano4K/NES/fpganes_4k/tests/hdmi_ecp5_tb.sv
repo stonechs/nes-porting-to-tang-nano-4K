@@ -75,6 +75,38 @@ module hdmi_ecp5_tb;
       $fatal(1,"V3.1.20 packet mismatch at (%0d,%0d)", cx, cy);
   end
   `endif
+  // The original VgaDriver starts h=0 at HDMI x=736. Model its two
+  // free-running counters, signed frame anchor and one-cycle RGB stage
+  // independently of the compact decoder, starting at the first active dot.
+  wire [11:0] decoded_rgb;
+  wire line_start, read_active, last_visible, frame_release;
+  NES4KVideoTiming timing_480p(.clk_pixel(pixel_clk), .x(cx[9:0]), .y(cy[9:0]),
+    .pixel(pattern[14:0]), .rgb(decoded_rgb), .line_start(line_start),
+    .read_active(read_active), .last_visible(last_visible), .frame_release(frame_release));
+  reg [9:0] h=64, v=0;
+  reg [11:0] old_rgb=0;
+  reg rgb_valid=0;
+  wire [9:0] old_next_x = ((h==799) ? 10'd0 : h+10'd1) - 10'd64;
+  wire signed [10:0] old_x = cx<640 ? $signed(cx[10:0]) : $signed(cx[10:0])-11'sd800;
+  wire [9:0] line_y = cx<640 ? cy[9:0] : (cy==524 ? 10'd0 : cy[9:0]+10'd1);
+  wire signed [9:0] old_y = line_y<480 ? line_y : line_y-10'd525;
+  always @(posedge pixel_clk) if (!reset) begin
+    if (line_start !== (h==63) || read_active !== (old_next_x<640) ||
+        last_visible !== (old_x==639 && old_y==479) ||
+        frame_release !== (old_x==-65 && old_y==-4) ||
+        (rgb_valid && decoded_rgb!==old_rgb))
+      $fatal(1,"4K video timing mismatch at x=%0d y=%0d h=%0d v=%0d",cx,cy,h,v);
+    rgb_valid <= 1;
+    if (old_x==-65 && old_y==0) begin
+      h <= 0;
+      v <= 0;
+    end else begin
+      h <= (h==799) ? 10'd0 : h+10'd1;
+      if (h==799) v <= (v==524) ? 10'd0 : v+10'd1;
+      old_rgb <= (h>=64 && h<704 && v<480) ?
+                 {pattern[4:1],pattern[9:6],pattern[14:11]} : 12'd0;
+    end
+  end
   integer ticks=0, last_strobe=-1, samples=0;
   reg saw_audio=0, saw_acr=0, saw_avi=0, saw_mailbox=0;
   reg [11:0] prev_x,prev_y;
@@ -114,6 +146,7 @@ module hdmi_ecp5_tb;
         end
         $display("PASS: V3.1.20 packet and three-lane TMDS comparison, %0d pixels, %0d ASPs",ticks,checked_packets);
         `endif
+        $display("PASS: %0d HDMI pixels against VGA look-ahead, frame events and registered RGB",ticks);
         $display("PASS: 640x480 raster, HDMI audio/ACR/AVI packets, 48 kHz cadence and PCM mailbox");
         $finish;
       end
