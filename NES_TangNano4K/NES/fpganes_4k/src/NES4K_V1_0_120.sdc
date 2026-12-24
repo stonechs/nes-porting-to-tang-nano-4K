@@ -51,3 +51,9 @@ report_timing -setup -from_clock [get_clocks {clk_hyperram_ref}] -to_clock [get_
 # Inspect the PPU-clocked USER1 bridge separately.
 report_timing -setup -from_clock [get_clocks {clk_nes_ppu}] -to [get_pins {jtag_rom_bridge/*/D}] -max_paths 20 -max_common_paths 1
 report_timing -setup -from [get_pins {jtag_rom_bridge/*/Q}] -to_clock [get_clocks {clk_nes_ppu}] -max_paths 20 -max_common_paths 1
+
+# Both halves of the shared Pulse sweep datapath. Reports only.
+report_timing -setup -to [get_pins {nes/gen_apu.apu/sweep/*/D}] -max_paths 16 -max_common_paths 1
+report_timing -hold -to [get_pins {nes/gen_apu.apu/sweep/*/D}] -max_paths 16 -max_common_paths 1
+report_timing -setup -from [get_pins {nes/gen_apu.apu/sweep/*/Q}] -max_paths 16 -max_common_paths 1
+report_timing -hold -from [get_pins {nes/gen_apu.apu/sweep/*/Q}] -max_paths 16 -max_common_paths 1

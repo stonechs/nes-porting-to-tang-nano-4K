@@ -6,12 +6,19 @@ module apu_timer_regression_tb;
   reg [7:0] din=0;
   reg mw1=0,mw2=0,mwn=0;
   wire [3:0] s1,s2,sn;
-  SquareChan p1(.clk(clk),.ce(ce),.reset(reset),.sq2(1'b0),.Addr(addr),
+  wire [10:0] period1,period2;
+  wire [2:0] shift1,shift2;
+  wire neg1,neg2;
+  wire [11:0] target1,target2;
+  PulseSweep sweep(clk,reset,period1,period2,shift1,shift2,neg1,neg2,target1,target2);
+  SquareChan p1(.clk(clk),.ce(ce),.reset(reset),.Addr(addr),
     .DIN(din),.MW(mw1),.LenCtr_Clock(1'b0),.Env_Clock(1'b0),
-    .Enabled(1'b1),.LenCtr_In(8'd10),.Sample(s1),.IsNonZero());
-  SquareChan p2(.clk(clk),.ce(ce),.reset(reset),.sq2(1'b1),.Addr(addr),
+    .Enabled(1'b1),.LenCtr_In(8'd10),.Sample(s1),.IsNonZero(),
+    .Period(period1),.SweepShift(shift1),.SweepNegate(neg1),.NewSweepPeriod(target1));
+  SquareChan p2(.clk(clk),.ce(ce),.reset(reset),.Addr(addr),
     .DIN(din),.MW(mw2),.LenCtr_Clock(1'b0),.Env_Clock(1'b0),
-    .Enabled(1'b1),.LenCtr_In(8'd10),.Sample(s2),.IsNonZero());
+    .Enabled(1'b1),.LenCtr_In(8'd10),.Sample(s2),.IsNonZero(),
+    .Period(period2),.SweepShift(shift2),.SweepNegate(neg2),.NewSweepPeriod(target2));
   NoiseChan noise(.clk(clk),.ce(ce),.reset(reset),.Addr(addr),
     .DIN(din),.MW(mwn),.LenCtr_Clock(1'b0),.Env_Clock(1'b0),
     .Enabled(1'b1),.LenCtr_In(8'd10),.Sample(sn),.IsNonZero());

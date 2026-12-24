@@ -15,12 +15,21 @@ module apu_equivalence_tb;
   reg last_irq=0;
   task automatic tick;
     begin
-      #5 clk=1; #1;
+      // Check the mixer inputs and sweep targets immediately before
+      // the rising edge where the mixer and channel registers use them.
+      #4;
+      if (!reset && {dut.Sq1Sample,dut.Sq2Sample,dut.Sq1.ValidFreq,dut.Sq2.ValidFreq,
+                     dut.Sq1.NewSweepPeriod[10:0],dut.Sq2.NewSweepPeriod[10:0]} !==
+                    {gold.Sq1Sample,gold.Sq2Sample,gold.Sq1.ValidFreq,gold.Sq2.ValidFreq,
+                     gold.Sq1.NewSweepPeriod[10:0],gold.Sq2.NewSweepPeriod[10:0]})
+        $fatal(1,"Pulse target/sample mismatch tick=%0d periods=%d/%d shift=%d/%d",
+               ticks,gold.Sq1.Period,gold.Sq2.Period,gold.Sq1.SweepShift,gold.Sq2.SweepShift);
+      #1 clk=1; #1;
       ticks=ticks+1;
       if ({status,pcm,parity,irq,dut.ClkE,dut.ClkL,dut.Noi.Shift,
-           dut.Sq1Sample,dut.Sq2Sample,dut.TriSample,dut.NoiSample} !==
+           dut.Sq1.Period,dut.Sq2.Period,dut.TriSample,dut.NoiSample} !==
           {ref_status,ref_pcm,ref_parity,ref_irq,gold.ClkE,gold.ClkL,gold.Noi.Shift,
-           gold.Sq1Sample,gold.Sq2Sample,gold.TriSample,gold.NoiSample})
+           gold.Sq1.Period,gold.Sq2.Period,gold.TriSample,gold.NoiSample})
         $fatal(1,"APU mismatch tick=%0d phase=%0d status=%h/%h pcm=%h/%h irq=%b/%b",
           ticks,gold.Cycles,status,ref_status,pcm,ref_pcm,irq,ref_irq);
       if (ce && dut.ClkE) quarter=quarter+1;
@@ -44,6 +53,30 @@ module apu_equivalence_tb;
       ce=0; tick(); ce=1;
       wr(5'h17, five_step ? 8'h00 : 8'h80);
       repeat(5) tick();
+    end
+  endtask
+  // Cover both channels simultaneously, with different periods, shifts
+  // and directions. Every channel sees all 2048 x 8 x 2 combinations.
+  task automatic sweep_matrix;
+    integer k;
+    reg [10:0] a,b;
+    reg [3:0] mode;
+    begin
+      ce=1; mr=0; mw=0;
+      for (k=0;k<32768;k=k+1) begin
+        a=k[10:0]; b=~a; mode=k[14:11];
+        reset=1; tick(); reset=0;
+        wr(5'h15,3); wr(0,8'hdf); wr(4,8'hdb); tick();
+        wr(1,{4'h8,mode}); wr(5,{4'h8,mode ^ {k[0],3'b111}});
+        wr(2,a[7:0]); wr(6,b[7:0]);
+        wr(3,{5'd1,a[10:8]}); wr(7,{5'd1,b[10:8]});
+        wr(5'h17,8'h80);
+        if (!gold.ClkL) $fatal(1,"half-frame not armed");
+        // Pause, then race both channels' sweep with a CPU write.
+        ce=0; tick(); tick(); ce=1;
+        wr({2'b00,k[2:0]},k[10:3]);
+        tick();
+      end
     end
   endtask
   integer i,j;
@@ -94,7 +127,8 @@ module apu_equivalence_tb;
       tick();
     end
     if (quarter<16 || half<8 || irq_edges<2) $fatal(1,"insufficient coverage");
-    $display("PASS: APU baseline ticks=%0d quarter=%0d half=%0d IRQ rises=%0d lengths=32",
+    sweep_matrix();
+    $display("PASS: APU baseline sweep=32768/channel ticks=%0d quarter=%0d half=%0d IRQ rises=%0d lengths=32",
              ticks,quarter,half,irq_edges);
     $finish;
   end

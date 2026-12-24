@@ -1,3 +1,7 @@
+# 双 Pulse 扫频复用 · V3.1.22
+
+2026-12-23 21:02:09 −05:00，从 `6a5b8cc0be3a464b844d1eaeb2d39858a62b91be` 新建分支 `exp/nes322-pulse`，工作树为 `D:/2026work/experiments/nes322-pulse`。比较移位器和算术单元在空闲拍及半周期复用的收益。采用 R，整机 4306 → 4281 Logic，空闲 CLS 30 → 31。各方案和最终复建结果保留在本工作树 `build/`。见[复现命令、方案取舍和验证边界](NES_TangNano4K/docs/pulse_sweep_v3.1.22.md)。归档提交可用 `git log -1 --format=%H -- NES_TangNano4K/docs/pulse_sweep_v3.1.22.md` 查询。
+
 # APU 面积优化实验 · nes320-apu-area
 
 - 2026-12-23 20:22:56 −05:00 从第二轮 HDMI 的 `722e1be308f222449e5663781ab0692bb18514eb` 开始。仓库为 `D:\2026work\hi631nes`，独立工作树为 `D:\2026work\experiments\nes320-apu-area`，分支为 `exp/nes320-apu-area`。

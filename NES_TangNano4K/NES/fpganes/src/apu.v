@@ -43,7 +43,32 @@ end
 assign Yout = {Y, 1'b0};
 endmodule
 
-module SquareChan(input clk, input ce, input reset, input sq2,
+module PulseSweep(input clk, input reset,
+                  input [10:0] period1, period2,
+                  input [2:0] shift1, shift2,
+                  input neg1, neg2,
+                  output [11:0] target1, target2);
+// Share the shifter and adder. A rising edge starts Pulse 1. The
+// falling edge saves its target and selects Pulse 2 for the next
+// rising edge. Only registered signals drive the data selector.
+reg start_phase, saved_phase;
+always @(posedge clk) start_phase <= reset ? 1'b0 : !start_phase;
+always @(negedge clk) saved_phase <= start_phase;
+wire second = (start_phase == saved_phase);
+wire [10:0] sweep_period = second ? period2 : period1;
+wire [2:0] sweep_shift = second ? shift2 : shift1;
+wire sweep_negate = second ? neg2 : neg1;
+wire [10:0] delta = sweep_period >> sweep_shift;
+wire [10:0] rhs = delta ^ {11{sweep_negate}};
+// Pulse 1 subtracts delta + 1. Pulse 2 subtracts delta.
+wire [11:0] result = {1'b0,sweep_period} + {1'b0,rhs} + {11'b0,second && sweep_negate};
+reg [11:0] saved_target;
+always @(negedge clk) saved_target <= result;
+assign target1 = saved_target;
+assign target2 = result;
+endmodule
+
+module SquareChan(input clk, input ce, input reset,
                   input [1:0] Addr,
                   input [7:0] DIN,
                   input MW,
@@ -52,7 +77,11 @@ module SquareChan(input clk, input ce, input reset, input sq2,
                   input Enabled,
                   input [7:0] LenCtr_In,
                   output reg [3:0] Sample,
-                  output IsNonZero);
+                  output IsNonZero,
+                  output reg [10:0] Period,
+                  output reg [2:0] SweepShift,
+                  output reg SweepNegate,
+                  input [11:0] NewSweepPeriod);
 reg [7:0] LenCtr;
 
 // Register 1
@@ -62,15 +91,11 @@ reg [3:0] Volume, Envelope, EnvDivider;
 wire LenCtrHalt = EnvLoop; // Aliased bit
 assign IsNonZero = (LenCtr != 0);
 // Register 2
-reg SweepEnable, SweepNegate, SweepReset;
-reg [2:0] SweepPeriod, SweepDivider, SweepShift;
+reg SweepEnable, SweepReset;
+reg [2:0] SweepPeriod, SweepDivider;
 
-reg [10:0] Period;
 reg [11:0] TimerCtr;
 reg [2:0] SeqPos;
-wire [10:0] ShiftedPeriod = (Period >> SweepShift);
-wire [10:0] PeriodRhs = (SweepNegate ? (~ShiftedPeriod + {10'b0, sq2}) : ShiftedPeriod);
-wire [11:0] NewSweepPeriod = Period + PeriodRhs;
 wire ValidFreq = Period[10:3] != 0 && (SweepNegate || !NewSweepPeriod[11]);
 
 always @(posedge clk) if (reset) begin
@@ -753,8 +778,16 @@ assign odd_or_even = InternalClock;
 
 
 // Generate each channel
-SquareChan   Sq1(clk, ce, reset, 0, ADDR[1:0], DIN, ApuMW0, ClkL, ClkE, Enabled[0], LenCtr_In, Sq1Sample, Sq1NonZero);
-SquareChan   Sq2(clk, ce, reset, 1, ADDR[1:0], DIN, ApuMW1, ClkL, ClkE, Enabled[1], LenCtr_In, Sq2Sample, Sq2NonZero);
+wire [10:0] period1, period2;
+wire [2:0] shift1, shift2;
+wire neg1, neg2;
+wire [11:0] target1, target2;
+PulseSweep sweep(clk, reset, period1, period2, shift1, shift2,
+                 neg1, neg2, target1, target2);
+SquareChan Sq1(clk, ce, reset, ADDR[1:0], DIN, ApuMW0, ClkL, ClkE, Enabled[0], LenCtr_In, Sq1Sample, Sq1NonZero,
+               period1, shift1, neg1, target1);
+SquareChan Sq2(clk, ce, reset, ADDR[1:0], DIN, ApuMW1, ClkL, ClkE, Enabled[1], LenCtr_In, Sq2Sample, Sq2NonZero,
+               period2, shift2, neg2, target2);
 TriangleChan Tri(clk, ce, reset, ADDR[1:0], DIN, ApuMW2, ClkL, ClkE, Enabled[2], LenCtr_In, TriSample, TriNonZero);
 NoiseChan    Noi(clk, ce, reset, ADDR[1:0], DIN, ApuMW3, ClkL, ClkE, Enabled[3], LenCtr_In, NoiSample, NoiNonZero);
 generate

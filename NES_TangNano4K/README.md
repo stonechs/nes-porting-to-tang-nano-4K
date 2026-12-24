@@ -1,10 +1,12 @@
-# Tang Nano 4K NES V3.1.20
+# Tang Nano 4K NES V3.1.22 实验版
 
 4K 工程使用高云 HyperRAM IP，物理时钟 150 MHz，用户接口 75 MHz，突发长度 16 字节。NROM 的 PRG 由 JTAG 按 32 位字加载，CPU 和 DMA 只读。读数据和 ACK 同拍寄存，保留 CPU 字缓存。HDMI 输出双 Pulse、Triangle 和 Noise 四声道音频，DMC 关闭。
 
 [V3.1.20 交付件](dist/V3.1.20/README.md) · [HyperRAM 改动与验证](docs/hyperram_v3.1.20.md) · [V3.1.19 交付件](dist/V3.1.19/README.md)
 
-当前构建使用 4497/4608 Logic，SRAM 校验及三轮 CPU 读取 PRG、经 PPU 写入 CHR 的板测通过。全局仍有 967 个 setup 违例端点，时序未签核。详见[验证记录](docs/hyperram_v3.1.20.md)。
+两路 Pulse 共享移位器和加法器。当前构建使用 4281/4608 Logic，剩余 31 个 CLS，尚未上板。全局仍有 970 个 setup 违例端点。见[扫频方案和验证记录](docs/pulse_sweep_v3.1.22.md)。
+
+V3.1.20 发布构建使用 4497/4608 Logic，SRAM 校验及三轮 CPU 读取 PRG、经 PPU 写入 CHR 的板测通过。全局仍有 967 个 setup 违例端点，时序未签核。详见[验证记录](docs/hyperram_v3.1.20.md)。
 
 从仓库根目录加载 ROM
 
