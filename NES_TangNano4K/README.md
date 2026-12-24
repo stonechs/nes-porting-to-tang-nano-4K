@@ -1,30 +1,17 @@
-# Tang Nano 4K NES V3.1.26
+# Tang Nano 4K NES V3.1.28
 
-在 Tang Nano 4K 上实现带声音的 NES 游戏播放。通过多轮资源优化，整机使用 **3635 LUT、225 ALU**，布线 Logic 为 **3860/4608**。HDMI 输出双 Pulse、Triangle 和 Noise 四通道音频，DMC 关闭。
+在 Tang Nano 4K 上实现带声音的 NES 播放。专用 HyperRAM 控制器将整机布线 Logic 降至 **3142/4608**，相比 V3.1.27 减少 **17.08%**。支持 HDMI 画面、双 Pulse、Triangle 和 Noise 四通道音频及虚拟手柄。DMC 关闭。
 
-## 资源优化
+[GitHub Release](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.28) · [本地交付件](dist/V3.1.28/README.md) · [资源与验证记录](docs/compact_hyperram_v3.1.28.md)
 
-- HDMI 行列计数器直接驱动缩放器，省去重复的 VGA 计数逻辑。
-- APU 复用双 Pulse 扫频移位器和加法器，精简四通道混音表。
-- PPU 主 OAM 与调色板共享存储，二级 OAM 与 TND 混音表共享存储。精灵 DMA 复用源地址，八个精灵槽共用 X 坐标编码器。
-- 相比 V3.1.23，Logic 从 4211 降至 3860，节省 351（8.3%）。FF 从 2437 降至 2259，空闲 CLS 从 38 增至 127，BSRAM 保持 10/10。
-
-工程使用高云 HyperRAM IP，物理时钟 150 MHz，用户接口 75 MHz。PRG 存于 HyperRAM，CHR、名称表和二级 OAM 使用片内 BSRAM。
-
-## 下载和运行
-
-[V3.1.26 GitHub Release](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.26) · [本地交付件及使用说明](dist/V3.1.26/README.md)
-
-使用 Gowin Programmer 将 `NES4K_V3.1.26.fs` 通过 SRAM Program and Verify 写入板卡。然后从仓库根目录加载 Mapper 0 ROM，启动虚拟手柄。
+使用 Gowin Programmer 对 `dist/V3.1.28/NES4K_V3.1.28.fs` 执行 SRAM Program and Verify。然后从仓库根目录运行
 
 ```powershell
-py -3 .\NES_TangNano4K\dist\V3.1.26\load_rom_user1.py D:\path\to\game.nes --channel 0
-py -3 .\NES_TangNano4K\dist\V3.1.26\virtual_controller.py --channel 0
+py -3 .\NES_TangNano4K\dist\V3.1.28\load_rom_user1.py D:\path\game.nes --channel 0
+py -3 .\NES_TangNano4K\dist\V3.1.28\virtual_controller.py --channel 0
 ```
 
-方向键移动，Z/X 对应 A/B，Enter 对应 Start，空格对应 Select。加载 ROM 前关闭手柄窗口。本版 19 组专项仿真通过，实板 SRAM 校验和 Pig 全量回读通过，CPU 暂停已解除。画面、声音及手柄尚未确认。
-
-[精灵与显示优化](docs/sprite_video_v3.1.26.md) · [主 OAM 和调色板](docs/ppu_palette_v3.1.25.md) · [二级 OAM 和混音表](docs/oam_tnd_v3.1.24.md) · [双 Pulse 扫频优化](docs/pulse_sweep_v3.1.22.md) · [HDMI 优化](docs/hdmi_area_v3.1.20.md)
+方向键移动，Z/X 对应 A/B，Enter 对应 Start，空格对应 Select。加载 ROM 前关闭手柄窗口。
 
 ## 历史版本
 

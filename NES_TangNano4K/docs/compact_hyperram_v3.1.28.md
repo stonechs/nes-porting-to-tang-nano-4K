@@ -86,3 +86,7 @@ powershell -ExecutionPolicy Bypass -File "$t\run_compact_hyperram_tb.ps1"
 3. 本次验证了该板在当前条件下的初始化、JTAG 读写及解除暂停。USER2 只能显示加载器状态，无法证明 CPU 在持续执行。未做断电冷启或温度、电压、采样相位扫描，未观察游戏画面、音频或手柄。
 
 本地记录在 `build/` 下的 `scan_v3.1.28.log`、`program_v3.1.28.log`、`probe328.py`、`probe328.log`、`pig_v3.1.28.log` 和 `run_v3.1.28.log`。
+
+## Mario 实板补充
+
+使用项目原有 mario.NES 加载，18,434 字全量回读一致，USER2 恢复为 0x00。用户确认游戏运行成功。音频和手柄未单独确认。日志为本地 build/mario_v3.1.28.log。
