@@ -66,3 +66,9 @@ powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1
 最终逐拍对照在上升沿之前检查两路目标低 11 位、有效频率和混音输入，上升沿后检查周期寄存器、PCM、帧中断及其他通道。每路遍历 2048 个周期、8 档移位和两种方向共 32768 组，包含 CE 停顿及半帧使能与 CPU 写同拍。对照基线通过不代表与物理 NES 在所有边界上等价。
 
 本机对照基线保存在同级工作树 `../nes320-apu-area/build/final/`。候选、日志和报告保存在本工作树 `build/<方案>/`。最终复建位流 `build/Rfinal/NES4K.fs` 与工程输出一致，SHA256 为 `B83175E71B1BE64F52B0E008747B5CFBB1DE14D88F600C02A3866A28EE8BCBF8`。未上板、未合入主线。
+
+## V3.1.22 实板无头验证
+
+2026-12-23，使用 Gowin Programmer 命令行将 `build/Rfinal/NES4K.fs` 通过 SRAM Program 写入 GW1NSR-4C。操作进度到 100%，报告 User Code `0x00009F8A`，未选择 Flash 操作。位流 SHA256 为 `B83175E71B1BE64F52B0E008747B5CFBB1DE14D88F600C02A3866A28EE8BCBF8`。
+
+随后用仓库 USER1 命令行 ROM 工具加载 `pig.NES`。工具暂停 CPU，写入后对 18434 个 32 位字逐字节回读，全量匹配。ROM SHA256 为 `56B50A3C7BED3F3E9BE61C8D330FA9733D948F3C39D735EE3BAABF064F77860E`。命令日志为 `build/program_v3.1.22.log` 和 `NES_TangNano4K/dist/build/jtag_word_loader_cli_logs/load-20261223-221613.log`。TCK 工具设定标称 1 MHz，未物理测量。本轮为无头验证，没有采集或判读 HDMI 画面及声音。
