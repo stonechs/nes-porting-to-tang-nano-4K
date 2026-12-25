@@ -1,3 +1,15 @@
+## 2026-12-25 · V3.1.38 回退 APU 组合查表
+
+在 `exp/nes3137-alu` 上以 V3.1.37（`315c9cc`）为基础，仅将 `apu.v`、`nes.v` 和 `apu_slots_tb.sv` 恢复到 V3.1.36（`401385e`）。已逐文件核对，保留 V3.1.37 的 CPU、PPU、HDMI、Simple2x 和启动 LFSR 优化。
+
+四通道运行时计算 `Pulse1 + Pulse2` 和 `3 × Triangle + 2 × Noise`，恢复 7 位索引。共享 SDPB 的 16 位字地址 0–75 为 TND 表，96–126 为 Pulse 表，128–159 为次级 OAM，256–511 为操作码译码。512–1023 不再存储音量组合表。保留原来的三点读取时序和 16 位混音加法。
+
+Gowin V1.9.11.03 Education 执行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1`，综合、布局布线及位流生成完成。对照 V3.1.37，APU 综合层级从 309 LUT、11 ALU 变为 310 LUT、24 ALU，共享存储层级仍为 25 LUT、16 ALU。整机布线 LUT 2700 → 2729，ALU 92 → 111，Logic 2792 → 2840，FF 1667 不变，CLS 1960 → 1973，BSRAM 仍为 2 SP + 7 SDPB。其他层级映射也有波动，整机差值不能全部归给 APU。
+
+像素、HyperRAM 用户、PPU、共享 SDPB 的同域 Fmax 分别为 52.145、78.540、11.273、47.988 MHz。全局 STA 报告 268 个 setup、0 个 hold 违例端点，尚未签核。位流 `NES/fpganes_4k/impl/pnr/NES4K.fs` 的 SHA256 为 `1D24B46BCFB34E01F1A7CD425DE77C0E28A7794E194A324D4DBED518098D3288`。
+
+专项仿真 `run_apu_slots_tb.ps1` 通过 10 万拍四通道、状态、IRQ 和 PCM 对照。`run_apu_rom_tb.ps1` 通过 6293 组完整混音、2356 组共享与本地四通道混音、6261 次 OAM 对照和 35000 个动态样本检查。`run_nrom_prg_start_tb.ps1 -SharedPPU` 在等待 0、7、30 拍时均启动成功。报告及日志在本地 `NES/fpganes_4k/impl/alu38/`。未运行全量回归，尚未上板，待复核实板声音和画面。
+
 ## 2026-12-25 · V3.1.37 各模块 ALU 优化
 
 以 V3.1.36（`401385e`）为基线，在 `exp/nes3137-alu` 比较七组布线。选择 CPU 栈指针分段更新、PPU 分段进位、APU 音量组合查表、HDMI 与缩放计数优化及启动 LFSR。整机 ALU 184 → 92，LUT 2697 → 2700，Logic 2881 → 2792，FF 1676 → 1667，CLS 1971 → 1960，BSRAM 仍为 9/10。
