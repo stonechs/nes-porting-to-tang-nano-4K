@@ -211,9 +211,6 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
            output ppu_frame_line_start,
            output [15:0] debug_cpu_pc,
            input ram_clk, input oam_slot
-`ifdef NES_4K_AUDIO_SLOTS
-           , input user_clk, input shared_ce
-`endif
            );
   reg [7:0] from_data_bus;
   wire [7:0] cpu_dout;
@@ -444,23 +441,12 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
   wire [4:0] secondary_addr;
   wire [7:0] secondary_din, secondary_dout;
   wire secondary_we;
-
-`ifdef NES_4K_AUDIO_SLOTS
-  wire [31:0] state_hi, state_next;
-  wire [1:0] state_addr;
-  wire state_we, state_clear;
-`endif
   generate if (SHARED_RAM) begin : shared
     OamTndRam storage(
         .clk(clk), .ram_clk(ram_clk), .oam_slot(oam_slot),
         .oam_addr(secondary_addr), .oam_we(secondary_we),
         .oam_din(secondary_din), .oam_dout(secondary_dout),
         .tnd_index(tnd_index), .tnd_value(tnd_value)
-`ifdef NES_4K_AUDIO_SLOTS
-        , .user_clk(user_clk), .shared_ce(shared_ce), .state_hi(state_hi),
-          .state_next(state_next), .state_addr(state_addr),
-          .state_we(state_we), .state_clear(state_clear)
-`endif
 `ifdef NES_4K_DECODE_SLOT
         , .opcode(opcode), .opcode_slot(cpu_cycle_counter==0), .decoded(decoded)
 `endif
@@ -482,7 +468,7 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
           odd_or_even,
           apu_irq, tnd_index, tnd_value
 `ifdef NES_4K_AUDIO_SLOTS
-          , ram_clk, oam_slot, state_hi, state_next, state_addr, state_we, state_clear
+          , ram_clk, oam_slot
 `endif
           );
   end else begin : gen_no_apu
@@ -875,16 +861,12 @@ module OamTndRam(input clk, input ram_clk, input oam_slot,
                  input [4:0] oam_addr, input oam_we, input [7:0] oam_din,
                  output reg [7:0] oam_dout,
                  input [6:0] tnd_index, output reg [15:0] tnd_value
-`ifdef NES_4K_AUDIO_SLOTS
-                 , input user_clk, input shared_ce, output [31:0] state_hi,
-                 input [31:0] state_next, input [1:0] state_addr,
-                 input state_we, input state_clear
-`endif
 `ifdef NES_4K_DECODE_SLOT
                  , input [7:0] opcode, input opcode_slot, output reg [15:0] decoded
 `endif
                  );
-  // Original 16-bit word map: secondary OAM (128..159) and three lookups:
+  // The write port reaches only secondary OAM (128..159). The read
+  // port alternates OAM with one lookup per dot. Across three dots:
   // opcode (256..511), pulse (96..126), TND (0..75).
   wire [31:0] q;
   wire [7:0] read_addr = oam_slot ? {3'b100, oam_addr} : {1'b0, tnd_index};
@@ -894,28 +876,7 @@ module OamTndRam(input clk, input ram_clk, input oam_slot,
 `else
   wire [8:0] word_addr = {1'b0,read_addr};
 `endif
-`ifdef NES_4K_AUDIO_SLOTS
-  // At ticks 0/7 fetch APU state and commit the secondary OAM write
-  // (tick 0 only). At 3/10 commit APU and fetch OAM or a lookup.
-  // ram_clk is high before 0/7, low before 3/10. Read/write banks
-  // are disjoint at every enabled edge. Rows below use 32-bit units.
-  wire [31:0] raw;
-  wire [8:0] read_row = ram_clk ? {6'b100000, state_clear, state_addr} :
-                                  {1'b0, word_addr[8:1]};
-  wire [8:0] write_row = ram_clk ? {5'b00100, oam_addr[4:1]} :
-                                   {7'b1000000, state_addr};
-  wire [3:0] lanes = !ram_clk ? 4'hf : oam_addr[0] ? 4'hc : 4'h3;
-  wire [31:0] payload = ram_clk ? {2{8'd0, oam_din}} : state_next;
-  wire wr = ram_clk ? (!oam_slot && oam_we) : state_we;
-  assign state_hi = raw;
-  // Save the half selector on the same edge as the lookup address.
-  reg upper;
-  always @(posedge user_clk) if (shared_ce && !ram_clk) upper <= word_addr[0];
-  assign q = {16'd0, upper ? raw[31:16] : raw[15:0]};
-  SDPB #(.READ_MODE(1'b0), .BIT_WIDTH_0(32), .BIT_WIDTH_1(32),
-`else
   SDPB #(.READ_MODE(1'b0), .BIT_WIDTH_0(16), .BIT_WIDTH_1(16),
-`endif
       .INIT_RAM_00(256'h185516CC154013B1121F108A0EF20D560BB70A15087006C7051A036A01B70000),
       .INIT_RAM_01(256'h2F5A2DFE2C9F2B3E29DA2874270B259F243022BF214A1FD31E591CDD1B5D19DA),
       .INIT_RAM_02(256'h43D6429F4166402B3EEE3DAF3C6D3B2939E2389A374F360134B23360320B30B4),
@@ -945,17 +906,10 @@ module OamTndRam(input clk, input ram_clk, input oam_slot,
       ,.INIT_RAM_1F(256'h1FD11F0109D100001FD11F0109D100071FD11F0109D100001FD11F0109D10000)
 `endif
   ) ram (
-`ifdef NES_4K_AUDIO_SLOTS
-    .CLKA(user_clk), .CLKB(user_clk), .CEA(shared_ce && wr), .CEB(shared_ce), .OCE(1'b1),
-    .RESETA(1'b0), .RESETB(1'b0), .BLKSELA(3'b000), .BLKSELB(3'b000),
-    .ADA({write_row, 1'b0, lanes}), .ADB({read_row, 5'b0}),
-    .DI(payload), .DO(raw));
-`else
     .CLKA(clk), .CLKB(ram_clk), .CEA(oam_we), .CEB(1'b1), .OCE(1'b1),
     .RESETA(1'b0), .RESETB(1'b0), .BLKSELA(3'b000), .BLKSELB(3'b000),
     .ADA({5'b00100, oam_addr, 4'b0011}), .ADB({1'b0, word_addr, 4'b0000}),
     .DI({24'd0, oam_din}), .DO(q));
-`endif
   always @(negedge clk) oam_dout <= q[7:0];
 `ifdef NES_4K_AUDIO_SLOTS
   // Apply both contributions atomically. TND addresses never exceed 75.

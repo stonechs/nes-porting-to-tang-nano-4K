@@ -199,10 +199,6 @@ module NES_TN4K(
   reg [7:0] boot_frame = 0;
 reg boot_ready = 0;
 reg show_nes = 0;
-
-`ifdef NES_4K_AUDIO_SLOTS
-  wire shared_ce;
-`endif
   NESClockGen nes_clock_gen(
     .user_clk(clk_dram),
     // USER1 oversamples TCK on clk_nes, so this divider must run during
@@ -212,9 +208,6 @@ reg show_nes = 0;
     .ppu_clk(clk_nes),
     .reset_nes(reset_nes),
     .run_nes(run_nes), .ram_clk(ram_clk), .oam_slot(oam_slot)
-`ifdef NES_4K_AUDIO_SLOTS
-    , .shared_ce(shared_ce)
-`endif
   );
   NES4K_DisplayPLL memclk( .clkin(clk27M), .clkout(clk_126), .clkoutd(), .lock(pll_lock2) );
   Gowin_CLKDIV  u_div_5( .clkout(clk_25),   .hclkin(clk_126), .resetn(display_div_resetn) );
@@ -826,11 +819,7 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
          cart_cpu_req_word, cart_cpu_req_word_mask,
          dbg_access_probe_cpu_req, dbg_access_probe_cpu_advance,
        dbg_access_probe_response_ready,
-       ppu_frame_start, ppu_frame_line_start, cpu_pc, ram_clk, oam_slot
-`ifdef NES_4K_AUDIO_SLOTS
-       , clk_dram, shared_ce
-`endif
-       );
+       ppu_frame_start, ppu_frame_line_start, cpu_pc, ram_clk, oam_slot );
 
   // Single-port HyperRAM memory controller
   wire [23:0] cart_cpu_addr = {2'b00, prg_linaddr};

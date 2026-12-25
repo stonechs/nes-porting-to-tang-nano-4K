@@ -774,8 +774,7 @@ module APU #(parameter ENABLE_DMC = 1, parameter EXTERNAL_TND = 0)(input clk, in
            output [6:0] tnd_index,
            input [15:0] tnd_value
 `ifdef NES_4K_AUDIO_SLOTS
-           , input ram_clk, input oam_slot, input [31:0] state_hi, output [31:0] state_next,
-           output [1:0] state_addr, output state_we, output state_clear
+           , input ram_clk, input oam_slot
 `endif
            );
 
@@ -824,9 +823,8 @@ assign odd_or_even = InternalClock;
 `ifdef NES_4K_AUDIO_SLOTS
 generate if (EXTERNAL_TND && !ENABLE_DMC) begin : sequenced
   ApuSlots channels(clk, ram_clk, oam_slot, ce, reset, ADDR, DIN, MW,
-      ClkL, ClkE, Enabled, Sq1Sample, Sq2Sample, TriSample, NoiSample,
-      {NoiNonZero,TriNonZero,Sq2NonZero,Sq1NonZero},
-      state_hi, state_next, state_addr, state_we, state_clear);
+      ClkL, ClkE, Enabled, LenCtr_In, Sq1Sample, Sq2Sample, TriSample, NoiSample,
+      {NoiNonZero,TriNonZero,Sq2NonZero,Sq1NonZero});
 end else begin : parallel
 `endif
 wire [10:0] period1, period2;
@@ -997,15 +995,11 @@ endmodule
 // CPU tick even when a write coincides with a frame-sequencer event.
 module ApuSlots(input clk, ram_clk, oam_slot, ce, reset,
     input [4:0] addr, input [7:0] din, input mw, clk_l, clk_e,
-    input [3:0] enabled,
-    output reg [3:0] sq1, sq2, triangle, noise, active,
-    input [31:0] state_hi, output [31:0] state_next,
-    output [1:0] state_addr, output state_we, output state_clear);
+    input [3:0] enabled, input [7:0] len_in,
+    output reg [3:0] sq1, sq2, triangle, noise, active);
   reg start, half_frame, quarter_frame;
   reg [3:0] enable_q, write_q;
-  reg [7:0] data_q;
-  wire [7:0] len_q;
-  LenCtr_Lookup slot_len(data_q[7:3], len_q);
+  reg [7:0] data_q, len_q;
   reg [1:0] reg_q;
   always @(posedge clk) begin
     start <= ce && !reset;
@@ -1016,6 +1010,7 @@ module ApuSlots(input clk, ram_clk, oam_slot, ce, reset,
       write_q <= mw && !addr[4] ? (4'b1 << addr[3:2]) : 0;
       reg_q <= addr[1:0];
       data_q <= din;
+      len_q <= len_in;
     end
   end
 
@@ -1033,21 +1028,7 @@ module ApuSlots(input clk, ram_clk, oam_slot, ce, reset,
   // A record contains control and sweep fields, envelope, length,
   // period, timer, sequencer and sweep divider.
   localparam W = 8+8+8+1+4+4+11+12+5+3+1;
-  // Read at the PPU transition and write back three ticks later.
-  // pipe already selects the channel before start is sampled.
-  localparam LOW = W-32;
-  reg [LOW-1:0] a_lo,b,c,d;
-  wire [W-1:0] updated;
-  assign state_addr = {pipe[2] | pipe[1], pipe[2] | pipe[0]};
-  assign state_next = updated[W-1:LOW];
-  assign state_we = step && !reset;
-  // The first pass reads zero rows until all stale records are replaced.
-  reg initialized;
-  always @(posedge ram_clk)
-    if (reset) initialized <= 0;
-    else if (noise_slot) initialized <= 1;
-  assign state_clear = !initialized;
-  wire [W-1:0] a = {state_hi, a_lo};
+  reg [W-1:0] a,b,c,d;
   wire [7:0] ctrl,sweep,length;
   wire restart, reload;
   wire [3:0] env,divider;
@@ -1076,12 +1057,7 @@ module ApuSlots(input clk, ram_clk, oam_slot, ce, reset,
   wire [2:0] sweep_next = !half_frame ? sweep_div :
       reload || sweep_div == 0 ? sweep[6:4] : sweep_div - 1'b1;
 
-  // Triangle has no sweep unit. Its record stores the linear counter
-  // in the same seven bits used by the two pulse sweep settings.
-  wire [6:0] linear = sweep[6:0];
-  wire [6:0] linear_next = !quarter_frame ? linear : restart ? ctrl[6:0] :
-                           linear != 0 ? linear - 1'b1 : 7'd0;
-  wire [7:0] sweep_field = tri_slot ? {1'b0, linear_next} : wr1 ? data_q : sweep;
+  reg [6:0] linear;
   reg [14:0] lfsr;
   reg [11:0] noise_reload;
   always @* begin
@@ -1116,18 +1092,18 @@ module ApuSlots(input clk, ram_clk, oam_slot, ce, reset,
   wire duty = ctrl[7:6] == 0 ? pos == 7 : ctrl[7:6] == 1 ? pos >= 6 :
               ctrl[7:6] == 2 ? pos >= 4 : pos < 6;
   wire [3:0] sample = length != 0 && (noise_slot ? !lfsr[0] : valid && duty) ? level : 0;
-  assign updated = {wr0 ? data_q : ctrl,sweep_field,length_next,
-                    restart_next,env_next,div_next,period_next,timer_next,seq_next,
-                    sweep_next,!half_frame && (wr1 || reload)};
   always @(posedge ram_clk) begin
     if (reset) begin
-      pipe<=0; a_lo<=0; b<=0; c<={{(LOW-9){1'b0}},5'h1f,4'b0}; d<=0;
-      lfsr<=1; active<=0;
+      pipe<=0; a<=0; b<=0; c<={{(W-9){1'b0}},5'h1f,4'b0}; d<=0;
+      linear<=0; lfsr<=1; active<=0;
       sq1<=0; sq2<=0; triangle<=15; noise<=0;
     end else begin
       pipe <= slot[2:0];
       if (step) begin
-        a_lo<=b; b<=c; c<=d; d<=updated[LOW-1:0];
+        a<=b; b<=c; c<=d;
+        d<={wr0 ? data_q : ctrl,wr1 ? data_q : sweep,length_next,
+            restart_next,env_next,div_next,period_next,timer_next,seq_next,
+            sweep_next,!half_frame && (wr1 || reload)};
         if (slot[0]) active[0] <= |length_next;
         if (slot[1]) active[1] <= |length_next;
         if (slot[2]) active[2] <= |length_next;
@@ -1136,6 +1112,10 @@ module ApuSlots(input clk, ram_clk, oam_slot, ce, reset,
         if (slot[1]) sq2 <= sample;
         if (tri_slot) begin
           triangle <= seqpos[3:0] ^ {4{~seqpos[4]}};
+          if (quarter_frame) begin
+            if (restart) linear <= ctrl[6:0];
+            else if (linear != 0) linear <= linear - 1'b1;
+          end
         end
         if (noise_slot) begin
           noise <= sample;

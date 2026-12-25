@@ -60,33 +60,8 @@ report_timing -hold -from [get_pins {nes/gen_apu.apu/sequenced.channels/*/Q}] -m
 
 # Offset /7 clock. First rise at user edge 3, fall at 7, next rise at 10.
 create_generated_clock -name clk_oam_tnd -source [get_nets {clk_dram}] -edges {5 13 19} [get_pins {nes_clock_gen/ram_clk_s0/Q}]
-# The shared SDPB is enabled only at divider counts 6 and 2, i.e.
-# 0,3,7,10 in a 14-tick dot. Its DO changes at least three ticks apart.
-# RAM data/address launches are from the dot and slot clocks, the held
-# RAM output, or oam_slot (at 0.5/7.5, >=2.5 ticks to the lookup).
-# Keep divider-to-CEA/CEB single cycle. Only oam_slot has a late
-# falling-edge launch to CEA. It changes half a tick after 0/7.
-set_multicycle_path -setup -end -from [get_clocks {clk_hyperram_user}] -to [get_pins {nes/shared.storage/ram/DI[*] nes/shared.storage/ram/ADA[*] nes/shared.storage/ram/ADB[*]}] 3
-set_multicycle_path -hold -end -from [get_clocks {clk_hyperram_user}] -to [get_pins {nes/shared.storage/ram/DI[*] nes/shared.storage/ram/ADA[*] nes/shared.storage/ram/ADB[*]}] 2
-set_multicycle_path -setup -end -from [get_clocks {clk_nes_ppu}] -to [get_pins {nes/shared.storage/ram/DI[*] nes/shared.storage/ram/ADA[*] nes/shared.storage/ram/ADB[*]}] 3
-set_multicycle_path -hold -end -from [get_clocks {clk_nes_ppu}] -to [get_pins {nes/shared.storage/ram/DI[*] nes/shared.storage/ram/ADA[*] nes/shared.storage/ram/ADB[*]}] 2
-set_multicycle_path -setup -end -from [get_clocks {clk_oam_tnd}] -to [get_pins {nes/shared.storage/ram/DI[*] nes/shared.storage/ram/ADA[*] nes/shared.storage/ram/ADB[*]}] 3
-set_multicycle_path -hold -end -from [get_clocks {clk_oam_tnd}] -to [get_pins {nes/shared.storage/ram/DI[*] nes/shared.storage/ram/ADA[*] nes/shared.storage/ram/ADB[*]}] 2
-set_multicycle_path -setup -end -from [get_pins {nes_clock_gen/oam_slot_s0/Q}] -to [get_pins {nes/shared.storage/ram/CEA}] 3
-set_multicycle_path -hold -end -from [get_pins {nes_clock_gen/oam_slot_s0/Q}] -to [get_pins {nes/shared.storage/ram/CEA}] 2
-# APU samples DO on ticks 3/10 from 0/7. PPU consumes the other
-# direction on ticks 7/14 from 3/10. Count only source (75 MHz) ticks.
-set_multicycle_path -setup -start -from [get_pins {nes/shared.storage/ram/DO[*]}] -to [get_clocks {clk_oam_tnd}] 3
-set_multicycle_path -hold -start -from [get_pins {nes/shared.storage/ram/DO[*]}] -to [get_clocks {clk_oam_tnd}] 2
-set_multicycle_path -setup -start -from [get_pins {nes/shared.storage/ram/DO[*]}] -to [get_clocks {clk_nes_ppu}] 3
-set_multicycle_path -hold -start -from [get_pins {nes/shared.storage/ram/DO[*]}] -to [get_clocks {clk_nes_ppu}] 2
-report_timing -setup -to [get_pins {nes/shared.storage/ram/ADA[*]}] -max_paths 16 -max_common_paths 1
-report_timing -hold -to [get_pins {nes/shared.storage/ram/ADA[*]}] -max_paths 16 -max_common_paths 1
-report_timing -setup -to [get_pins {nes/shared.storage/ram/CEA}] -max_paths 16 -max_common_paths 1
-report_timing -hold -to [get_pins {nes/shared.storage/ram/CEA}] -max_paths 16 -max_common_paths 1
-report_timing -setup -to [get_pins {nes/shared.storage/ram/CEB}] -max_paths 16 -max_common_paths 1
-report_timing -hold -to [get_pins {nes/shared.storage/ram/CEB}] -max_paths 16 -max_common_paths 1
-report_timing -setup -from_clock [get_clocks {clk_hyperram_user}] -to_clock [get_clocks {clk_hyperram_user}] -max_paths 32 -max_common_paths 1
+# The two read slots feed falling-edge OAM and rising-edge TND registers.
+# Only report the paths, keeping the original edge relationships.
 report_timing -setup -to [get_pins {nes/shared.storage/ram/ADB[*]}] -max_paths 12 -max_common_paths 1
 report_timing -hold -to [get_pins {nes/shared.storage/ram/ADB[*]}] -max_paths 12 -max_common_paths 1
 report_timing -setup -to [get_pins {nes/shared.storage/ram/DI[*]}] -max_paths 12 -max_common_paths 1

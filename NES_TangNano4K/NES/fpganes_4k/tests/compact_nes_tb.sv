@@ -6,12 +6,12 @@ module compact_nes_tb;
   reg fclk=0, rst=1, cyc=0, we=0;
   reg [31:0] wa=0, wd=0;
   always #3.333 fclk=!fclk;
-  wire shared_ce, u, ok, ppu, ram_clk, slot, reset_nes, run_nes, valid;
+  wire u, ok, ppu, ram_clk, slot, reset_nes, run_nes, valid;
   wire [0:0] ck,ckn,rn,cs;
   tri [7:0] dq;
   tri [0:0] rwds;
   HyperBusFixture ram(ck,ckn,cs,rn,dq,rwds);
-  NESClockGen clocks(u,rst,!ok || !valid,ppu,reset_nes,run_nes,ram_clk,slot,shared_ce);
+  NESClockGen clocks(u,rst,!ok || !valid,ppu,reset_nes,run_nes,ram_clk,slot);
   wire [31:0] wb_out,word_out,loader_data,flags;
   wire [3:0] mask;
   wire [21:0] loader_addr, cpu_addr, prg, chr;
@@ -44,7 +44,7 @@ module compact_nes_tb;
     .chr_write(wr_ppu),.chr_from_ppu(chr_in),.addr(addr),.prg_linaddr(prg),
     .prg_din(prg_in),.prg_write(prg_wr),.rxs(1'b1),.hyperram_ack(ack),
     .hyperram_req(request),.hyperram_addr(cpu_addr),.hyperram_word(word_out),
-    .hyperram_word_mask(mask),.ram_clk(ram_clk),.oam_slot(slot),.user_clk(u),.shared_ce(shared_ce));
+    .hyperram_word_mask(mask),.ram_clk(ram_clk),.oam_slot(slot));
 
   integer i,n=0,misses=0,accesses=0;
   function automatic [7:0] pattern(input integer j);
