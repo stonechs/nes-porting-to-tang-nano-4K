@@ -44,8 +44,11 @@ module hdmi_packet_assembler (
     always @(posedge clk_pixel) begin
         if (reset)
             counter <= 5'd0;
-        else if (data_island_period)
-            counter <= counter + 5'd1;
+        else if (data_island_period) begin
+            counter[2:0] <= counter[2:0] + 3'd1;
+            if (&counter[2:0])
+                counter[4:3] <= counter[4:3] + 2'd1;
+        end
     end
 
     always @(posedge clk_pixel) begin

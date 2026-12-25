@@ -163,6 +163,38 @@ module ppu_ppudata_stress_tb;
     if (!condition) $fatal(1, "%s", message);
   endtask
 
+  // Check the full internal 15-bit v register, including bit 14, which
+  // cannot be observed directly on the 14-bit external VRAM bus.
+  logic dot_clk = 0, linear_done = 0;
+  logic [2:0] reg_sel;
+  logic [7:0] reg_data;
+  wire [14:0] linear_v;
+  LoopyGen linear(.clk(dot_clk), .ce(1'b1), .is_rendering(1'b0),
+    .ain(reg_sel), .din(reg_data), .read(1'b0), .write(1'b1),
+    .is_pre_render(1'b0), .cycle(9'd0), .loopy(linear_v),
+    .fine_x_scroll(), .frame_start(1'b0));
+  task automatic step_reg(input logic [2:0] addr, input logic [7:0] val);
+    reg_sel = addr; reg_data = val;
+    #1; dot_clk = 1; #1; dot_clk = 0;
+  endtask
+  initial begin
+    step_reg(0,0);
+    for (int i=0; i<32768; i++) begin
+      step_reg(7,0);
+      if (linear_v !== 15'(i+1)) $fatal(1,"PPUDATA +1 at %h",i);
+    end
+    step_reg(0,4);
+    for (int x=0; x<32; x++) begin
+      step_reg(6,0);
+      step_reg(6,x[7:0]);
+      for (int row=0; row<1024; row++) begin
+        step_reg(7,0);
+        if (linear_v !== 15'(x+32*(row+1))) $fatal(1,"PPUDATA +32 at %h,%h",x,row);
+      end
+    end
+    linear_done = 1;
+  end
+
   integer i;
   integer before_count;
   logic [7:0] data_value;
@@ -226,6 +258,7 @@ module ppu_ppudata_stress_tb;
     ppu_data_write(14'h3000, 8'hD3);
 
     repeat (4) @(negedge ppu_clk);
+    check(linear_done, "PPUDATA exhaustive address walk did not finish");
     check(capture_errors == 0, "$2006/$2007 VRAM write capture had mismatches");
     check(ppu_capture_count == expected_count,
           "captured PPUDATA writes do not match expected transaction count");

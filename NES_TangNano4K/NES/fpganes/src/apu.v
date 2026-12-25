@@ -771,7 +771,11 @@ module APU #(parameter ENABLE_DMC = 1, parameter EXTERNAL_TND = 0)(input clk, in
 
            output odd_or_even,
            output IRQ,        // IRQ asserted
+`ifdef NES_4K_AUDIO_SLOTS
+           output [8:0] tnd_index,
+`else
            output [6:0] tnd_index,
+`endif
            input [15:0] tnd_value
 `ifdef NES_4K_AUDIO_SLOTS
            , input ram_clk, input oam_slot
@@ -959,8 +963,12 @@ wire [7:0] tnd_sum = (audio_channels[2] ? {4'b0, TriSample} + {3'b0, TriSample, 
                      (audio_channels[3] ? {3'b0, NoiSample, 1'b0} : 8'b0) +
                      (audio_channels[4] ? {1'b0, DmcSample} : 8'b0);
 `ifdef NES_4K_AUDIO_SLOTS
-// The second dot reads the pulse table, the third reads TND.
-assign tnd_index = EXTERNAL_TND && !ce ? {2'b11,pulse_sum[4:0]} : tnd_sum[6:0];
+// Pair the raw levels in the upper half of the existing SDPB.
+// Dot 1 selects pulse, dot 2 selects triangle/noise. No run-time index sums.
+assign tnd_index = EXTERNAL_TND ? {!ce,
+    !ce ? (audio_channels[0] ? Sq1Sample : 4'd0) : (audio_channels[2] ? TriSample : 4'd0),
+    !ce ? (audio_channels[1] ? Sq2Sample : 4'd0) : (audio_channels[3] ? NoiSample : 4'd0)}
+    : {2'b00,tnd_sum[6:0]};
 `else
 assign tnd_index = tnd_sum[6:0];
 `endif

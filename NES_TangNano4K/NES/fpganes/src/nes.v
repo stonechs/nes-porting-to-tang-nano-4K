@@ -436,7 +436,11 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
   wire [7:0] apu_dout;
   wire apu_irq;
   localparam SHARED_RAM = SHARE_OAM_TND && ENABLE_APU && !ENABLE_DMC;
+`ifdef NES_4K_AUDIO_SLOTS
+  wire [8:0] tnd_index;
+`else
   wire [6:0] tnd_index;
+`endif
   wire [15:0] tnd_value;
   wire [4:0] secondary_addr;
   wire [7:0] secondary_din, secondary_dout;
@@ -860,31 +864,94 @@ endmodule
 module OamTndRam(input clk, input ram_clk, input oam_slot,
                  input [4:0] oam_addr, input oam_we, input [7:0] oam_din,
                  output reg [7:0] oam_dout,
-                 input [6:0] tnd_index, output reg [15:0] tnd_value
+`ifdef NES_4K_AUDIO_SLOTS
+                 input [8:0] tnd_index,
+`else
+                 input [6:0] tnd_index,
+`endif
+                 output reg [15:0] tnd_value
 `ifdef NES_4K_DECODE_SLOT
                  , input [7:0] opcode, input opcode_slot, output reg [15:0] decoded
 `endif
                  );
-  // The write port reaches only secondary OAM (128..159). The read
-  // port alternates OAM with one lookup per dot. Across three dots:
-  // opcode (256..511), pulse (96..126), TND (0..75).
+  // 16-bit word addresses: OAM 128..159, opcode 256..511,
+  // triangle/noise 512..767 and pulse pair 768..1023.
   wire [31:0] q;
-  wire [7:0] read_addr = oam_slot ? {3'b100, oam_addr} : {1'b0, tnd_index};
+`ifdef NES_4K_AUDIO_SLOTS
+  wire [9:0] audio_addr = {1'b1, tnd_index};
+`else
+  wire [9:0] audio_addr = {3'b000, tnd_index};
+`endif
 `ifdef NES_4K_DECODE_SLOT
-  wire [8:0] word_addr = !oam_slot && opcode_slot ? {1'b1,opcode} : {1'b0,read_addr};
+  wire [9:0] lookup_addr = opcode_slot ? {2'b01,opcode} : audio_addr;
   always @(posedge clk) if (opcode_slot) decoded <= q[15:0];
 `else
-  wire [8:0] word_addr = {1'b0,read_addr};
+  wire [9:0] lookup_addr = audio_addr;
+`endif
+  wire [9:0] word_addr = oam_slot ? {5'b00100, oam_addr} : lookup_addr;
+
+  localparam [1279:0] TND_TABLE = {
+      256'h66B465B864BA63BB62BA61B860B45FAE5EA75D9E5C935B875A78596958575743,
+      256'h562E551753FE52E351C750A84F884E654D414C1B4AF349C8489C476E463D450B,
+      256'h43D6429F4166402B3EEE3DAF3C6D3B2939E2389A374F360134B23360320B30B4,
+      256'h2F5A2DFE2C9F2B3E29DA2874270B259F243022BF214A1FD31E591CDD1B5D19DA,
+      256'h185516CC154013B1121F108A0EF20D560BB70A15087006C7051A036A01B70000};
+`ifdef NES_4K_AUDIO_SLOTS
+  localparam [511:0] PULSE_TABLE = {
+      256'h000041EC404D3EA73CF93B43398537BE35EF3416323430492E542C552A4C2838,
+      256'h261823EE21B71F751D261ACA186015E9136310CF0E2B0B7808B405DF02F80000};
+  // Constant function only: expand two 4-bit levels into one ROM row.
+  function automatic [255:0] pair_row(input integer row);
+    integer col;
+    begin
+      for (col = 0; col < 16; col = col + 1)
+        if (row < 16)
+          pair_row[16*col +: 16] = TND_TABLE[16*(3*row + 2*col) +: 16];
+        else
+          pair_row[16*col +: 16] = PULSE_TABLE[16*(row-16 + col) +: 16];
+    end
+  endfunction
 `endif
   SDPB #(.READ_MODE(1'b0), .BIT_WIDTH_0(16), .BIT_WIDTH_1(16),
-      .INIT_RAM_00(256'h185516CC154013B1121F108A0EF20D560BB70A15087006C7051A036A01B70000),
-      .INIT_RAM_01(256'h2F5A2DFE2C9F2B3E29DA2874270B259F243022BF214A1FD31E591CDD1B5D19DA),
-      .INIT_RAM_02(256'h43D6429F4166402B3EEE3DAF3C6D3B2939E2389A374F360134B23360320B30B4),
-      .INIT_RAM_03(256'h562E551753FE52E351C750A84F884E654D414C1B4AF349C8489C476E463D450B),
-      .INIT_RAM_04(256'h66B465B864BA63BB62BA61B860B45FAE5EA75D9E5C935B875A78596958575743)
 `ifdef NES_4K_AUDIO_SLOTS
-      ,.INIT_RAM_06(256'h261823EE21B71F751D261ACA186015E9136310CF0E2B0B7808B405DF02F80000),
-      .INIT_RAM_07(256'h000041EC404D3EA73CF93B43398537BE35EF3416323430492E542C552A4C2838)
+      .INIT_RAM_20(pair_row(0)),
+      .INIT_RAM_21(pair_row(1)),
+      .INIT_RAM_22(pair_row(2)),
+      .INIT_RAM_23(pair_row(3)),
+      .INIT_RAM_24(pair_row(4)),
+      .INIT_RAM_25(pair_row(5)),
+      .INIT_RAM_26(pair_row(6)),
+      .INIT_RAM_27(pair_row(7)),
+      .INIT_RAM_28(pair_row(8)),
+      .INIT_RAM_29(pair_row(9)),
+      .INIT_RAM_2A(pair_row(10)),
+      .INIT_RAM_2B(pair_row(11)),
+      .INIT_RAM_2C(pair_row(12)),
+      .INIT_RAM_2D(pair_row(13)),
+      .INIT_RAM_2E(pair_row(14)),
+      .INIT_RAM_2F(pair_row(15)),
+      .INIT_RAM_30(pair_row(16)),
+      .INIT_RAM_31(pair_row(17)),
+      .INIT_RAM_32(pair_row(18)),
+      .INIT_RAM_33(pair_row(19)),
+      .INIT_RAM_34(pair_row(20)),
+      .INIT_RAM_35(pair_row(21)),
+      .INIT_RAM_36(pair_row(22)),
+      .INIT_RAM_37(pair_row(23)),
+      .INIT_RAM_38(pair_row(24)),
+      .INIT_RAM_39(pair_row(25)),
+      .INIT_RAM_3A(pair_row(26)),
+      .INIT_RAM_3B(pair_row(27)),
+      .INIT_RAM_3C(pair_row(28)),
+      .INIT_RAM_3D(pair_row(29)),
+      .INIT_RAM_3E(pair_row(30)),
+      .INIT_RAM_3F(pair_row(31))
+`else
+      .INIT_RAM_00(TND_TABLE[0 +: 256]),
+      .INIT_RAM_01(TND_TABLE[256 +: 256]),
+      .INIT_RAM_02(TND_TABLE[512 +: 256]),
+      .INIT_RAM_03(TND_TABLE[768 +: 256]),
+      .INIT_RAM_04(TND_TABLE[1024 +: 256])
 `endif
 `ifdef NES_4K_DECODE_SLOT
       // B[18:9,7:5,2:0] from MicroCode.v, indexed by the registered opcode.
@@ -908,14 +975,14 @@ module OamTndRam(input clk, input ram_clk, input oam_slot,
   ) ram (
     .CLKA(clk), .CLKB(ram_clk), .CEA(oam_we), .CEB(1'b1), .OCE(1'b1),
     .RESETA(1'b0), .RESETB(1'b0), .BLKSELA(3'b000), .BLKSELB(3'b000),
-    .ADA({5'b00100, oam_addr, 4'b0011}), .ADB({1'b0, word_addr, 4'b0000}),
+    .ADA({5'b00100, oam_addr, 4'b0011}), .ADB({word_addr, 4'b0000}),
     .DI({24'd0, oam_din}), .DO(q));
   always @(negedge clk) oam_dout <= q[7:0];
 `ifdef NES_4K_AUDIO_SLOTS
-  // Apply both contributions atomically. TND addresses never exceed 75.
+  // Commit the mixed sample on the triangle/noise dot.
   reg [15:0] first_term;
   always @(posedge clk) begin
-    if (tnd_index[6:5] == 2'b11) first_term <= q[15:0];
+    if (tnd_index[8]) first_term <= q[15:0];
     else tnd_value <= first_term + q[15:0];
   end
 `else

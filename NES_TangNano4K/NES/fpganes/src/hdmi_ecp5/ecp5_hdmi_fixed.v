@@ -60,6 +60,20 @@ module hdmi #(
     localparam [COUNTER_WIDTH-1:0] V_SYNC_SIZE = VSYNC_PULSE_SIZE;
     localparam [COUNTER_WIDTH-1:0] ONE = {{(COUNTER_WIDTH-1){1'b0}}, 1'b1};
 
+    // Each bit toggles when all less significant bits carry.
+    function [COUNTER_WIDTH-1:0] raster_next;
+        input [COUNTER_WIDTH-1:0] pos;
+        integer i;
+        reg carry;
+        begin
+            carry = 1'b1;
+            for (i = 0; i < COUNTER_WIDTH; i = i + 1) begin
+                raster_next[i] = pos[i] ^ carry;
+                carry = carry & pos[i];
+            end
+        end
+    endfunction
+
     reg hsync;
     reg vsync;
     wire invert;
@@ -94,13 +108,13 @@ module hdmi #(
             if (cx == FRAME_W - ONE)
                 cx <= {COUNTER_WIDTH{1'b0}};
             else
-                cx <= cx + ONE;
+                cx <= raster_next(cx);
             if (cx == FRAME_W - ONE) begin
                 // >= so a shorter frame_h still wraps if cy is already past it.
                 if (cy >= frame_h - ONE)
                     cy <= {COUNTER_WIDTH{1'b0}};
                 else
-                    cy <= cy + ONE;
+                    cy <= raster_next(cy);
             end
         end
     end
