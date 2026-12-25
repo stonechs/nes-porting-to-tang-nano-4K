@@ -1,3 +1,11 @@
+## 2026-12-25 · V3.1.35 JTAG 与 PRG 桥调整
+
+基于 V3.1.32（7a5c27f），参考本机 GoWinJtagLoader v0.0.7（f781bb2）。USER1 的 TCK、TDI、Capture/Shift、Update、USER1 输入由两级采样改为一级，保留 TCK 历史位、NES 手柄命令和 USER2 协议。异步输入存在亚稳态风险，需要目标板验证。PRG 请求直接进入等待 ACK 状态，省去 PRG_START 周期。ACK 撤销握手保留。活动 Compact PHY 已直接使用请求数据和掩码，本次未改其物理时序。
+
+Gowin V1.9.11.03 Education 综合及布线完成。相对本机重建 V3.1.32，LUT 2697 → 2714，FF 1681 → 1676，CLS 1971 → 1969，BSRAM 9/10。STA 报告 266 个 setup、0 个 hold 违例端点，全局时序尚未签核。位流 SHA256 为 C40A1C7417196D57EA74AA90A01FE70DC235C47551A9E82E14D1F0613ED22DA6。
+
+JTAG 透传、PRG 字读写、忙保护、USER2 扫描、Compact HyperRAM、Gowin 主机适配器掩码及 USER1 到 HyperBus 的 Mario 仿真通过。端到端使用 LiteX 模型。Windows 下仿真程序需使用 WinLibs 运行库路径，已在干净环境运行。日志在本地 NES/fpganes_4k/impl/jtag35/。本次尚未上板验证或发布位流。
+
 ## 2026-12-25 · 主线恢复 V3.1.32
 
 按用户决定，主线从 V3.1.33（`46517b6`）恢复到 V3.1.32（`36f6dfd`）的设计。四通道 APU 恢复 4 × 65 位寄存器轮转，保留 CPU 共享微码控制字。同步恢复 USER1 扫描和 ACK 寄存器、时钟、约束及测试。与 `36f6dfd` 比较，除历史记录和状态文档外没有差异。V3.1.33 的 FF 优化使 LUT 增加 94、FF 减少 172，CLS 不变。V3.1.34 保留在 `exp/nes3133-ff`，实板两次无声的原因尚未定位。

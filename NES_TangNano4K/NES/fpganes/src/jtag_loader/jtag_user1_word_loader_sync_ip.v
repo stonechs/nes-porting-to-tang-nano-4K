@@ -35,17 +35,13 @@ module jtag_user1_word_loader_sync_ip
    localparam [7:0] OP_READ_DATA_END = 8'h06;
    localparam [7:0] OP_SET_PAD_STATE = 8'h07;
 
-   // 每根 GW_JTAG 输出分别用两级寄存器同步到系统时钟域。
-   reg tck_meta_sys = 1'b0;
+   // 参考 GoWinJtagLoader v0.0.7，单级采样；TCK 历史位用于边沿检测。
+   // 异步输入存在亚稳态风险，需在目标板验证采样裕量。
    reg tck_sync_sys = 1'b0;
    reg tck_prev_sys = 1'b0;
-   reg tdi_meta_sys = 1'b0;
    reg tdi_sync_sys = 1'b0;
-   reg capture_shift_meta_sys = 1'b0;
    reg capture_shift_sync_sys = 1'b0;
-   reg update_meta_sys = 1'b0;
    reg update_sync_sys = 1'b0;
-   reg user1_meta_sys = 1'b0;
    reg user1_sync_sys = 1'b0;
    localparam [1:0] SCAN_IDLE = 2'd0, SCAN_SHIFT = 2'd1,
                     SCAN_COMPLETE = 2'd2, SCAN_DROP = 2'd3;
@@ -93,16 +89,11 @@ module jtag_user1_word_loader_sync_ip
 
    always @(posedge i_sys_clk) begin
       if (i_rst) begin
-         tck_meta_sys <= 1'b0;
          tck_sync_sys <= 1'b0;
          tck_prev_sys <= 1'b0;
-         tdi_meta_sys <= 1'b0;
          tdi_sync_sys <= 1'b0;
-         capture_shift_meta_sys <= 1'b0;
          capture_shift_sync_sys <= 1'b0;
-         update_meta_sys <= 1'b0;
          update_sync_sys <= 1'b0;
-         user1_meta_sys <= 1'b0;
          user1_sync_sys <= 1'b0;
          scan_phase <= SCAN_IDLE;
          scan_shift_user1 <= 33'd0;
@@ -116,17 +107,12 @@ module jtag_user1_word_loader_sync_ip
          wb_error <= 1'b0;
          overflow <= 1'b0;
       end else begin
-         tck_meta_sys <= i_jtag_tck;
-         tck_sync_sys <= tck_meta_sys;
+         tck_sync_sys <= i_jtag_tck;
          tck_prev_sys <= tck_sync_sys;
-         tdi_meta_sys <= i_jtag_tdi;
-         tdi_sync_sys <= tdi_meta_sys;
-         capture_shift_meta_sys <= i_jtag_capture_shift;
-         capture_shift_sync_sys <= capture_shift_meta_sys;
-         update_meta_sys <= i_jtag_update;
-         update_sync_sys <= update_meta_sys;
-         user1_meta_sys <= i_jtag_user1;
-         user1_sync_sys <= user1_meta_sys;
+         tdi_sync_sys <= i_jtag_tdi;
+         capture_shift_sync_sys <= i_jtag_capture_shift;
+         update_sync_sys <= i_jtag_update;
+         user1_sync_sys <= i_jtag_user1;
          token_valid <= 1'b0;
          if (token_busy && !token_valid && !data_busy)
             token_busy <= 1'b0;
