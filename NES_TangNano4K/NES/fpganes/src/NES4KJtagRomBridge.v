@@ -36,7 +36,7 @@ module NES4KJtagRomBridge #(
  localparam [31:0] META_RUNTIME_FLAGS = 32'h0001_201c;
  // USER1 writes 32-bit words little-endian; "NESL" is 0x4C53454E.
  localparam [31:0] ROM_MAGIC = 32'h4c53_454e;
- localparam [3:0] IDLE=0, PRG_WAIT_ACK=2, PRG_WAIT_LOW=3,
+ localparam [3:0] IDLE=0, PRG_START=1, PRG_WAIT_ACK=2, PRG_WAIT_LOW=3,
                   CHR_START=4, CHR_WAIT=5, META=7, WB_DONE=8,
                   ACCESS_PROBE=9, RUNTIME_META=10, WB_REJECT=11;
  reg [3:0] state;
@@ -97,7 +97,7 @@ module NES4KJtagRomBridge #(
            if (wb_addr[1:0] != 0 || wb_addr[31:18] != 0) begin
              wb_error <= 1; state <= WB_REJECT;
            end else if (wb_addr < 32'h0001_0000) begin
-             state <= PRG_WAIT_ACK;
+             state <= PRG_START;
            end else if (wb_addr >= CHR_BASE && wb_addr < CHR_END) begin
              state <= CHR_START;
            end else if (wb_addr == META_FLAGS || wb_addr == META_VALID) begin
@@ -115,6 +115,9 @@ module NES4KJtagRomBridge #(
              wb_error <= 1; state <= WB_REJECT;
            end
          end
+       end
+       PRG_START: begin
+         state <= PRG_WAIT_ACK;
        end
        PRG_WAIT_ACK: begin
          // Keep the HyperRAM response owned until the master samples ACK.

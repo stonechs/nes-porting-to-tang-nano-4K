@@ -1,3 +1,11 @@
+## 2026-12-25 · V3.1.36 保留 JTAG 采样精简
+
+基于 V3.1.35（d9c02d8），恢复 PRG_START 状态，保留 USER1 单级采样。四组独立综合和布线表明，PRG 状态修改使整机 LUT 增加 17 个。单级采样仍需实板验证亚稳态与 TCK 裕量。对照报告在本地 NES/fpganes_4k/impl/lut_attribution/。
+
+本版重新完成 Gowin 综合和布线，LUT 2697、ALU 184、FF 1676、CLS 1971、BSRAM 9/10。STA 有 265 个 setup、1 个 hold 违例端点，全局时序未签核。位流 SHA256 为 C22E00227E8F1E05ADB7F98DCDF2C4284718C5388A96CB50DFB2693E16ABCF46。
+
+PRG 字读写、JTAG 忙保护、USER2 扫描和 USER1 到 HyperBus 的 Mario 端到端仿真通过。端到端使用 LiteX 模型。日志在 NES/fpganes_4k/impl/jtag36/。本版尚未上板。
+
 ## 2026-12-25 · V3.1.35 JTAG 与 PRG 桥调整
 
 基于 V3.1.32（7a5c27f），参考本机 GoWinJtagLoader v0.0.7（f781bb2）。USER1 的 TCK、TDI、Capture/Shift、Update、USER1 输入由两级采样改为一级，保留 TCK 历史位、NES 手柄命令和 USER2 协议。异步输入存在亚稳态风险，需要目标板验证。PRG 请求直接进入等待 ACK 状态，省去 PRG_START 周期。ACK 撤销握手保留。活动 Compact PHY 已直接使用请求数据和掩码，本次未改其物理时序。
