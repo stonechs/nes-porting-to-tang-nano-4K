@@ -7,10 +7,21 @@ module MyAddSub(input [7:0] A,B,
                 input CI,ADD,
                 output [7:0] S,
                 output CO,OFL);
-  // Use the native carry chain. The sign relation also covers borrow.
+  // Select addition or subtraction in the carry chain itself.
+`ifdef NES_4K_TRIM
+  wire [8:0] carry;
+  assign carry[0] = CI;
+  genvar i;
+  generate for (i=0; i<8; i=i+1) begin : addsub_bit
+    ALU #(.ALU_MODE(2)) cell_i(.I0(A[i]), .I1(B[i]), .I3(ADD),
+        .CIN(carry[i]), .SUM(S[i]), .COUT(carry[i+1]));
+  end endgenerate
+  assign CO = carry[8];
+`else
   wire [7:0] rhs = B ^ {8{~ADD}};
   assign {CO,S} = {1'b0,A} + {1'b0,rhs} + CI;
-  assign OFL = (A[7] == rhs[7]) && (S[7] != A[7]);
+`endif
+  assign OFL = (A[7] == (B[7] ^ ~ADD)) && (S[7] != A[7]);
 endmodule
 
 module NewAlu(input  [10:0] OP, // ALU Operation
