@@ -1,3 +1,7 @@
+## 2026-12-25 · V3.1.40 恢复 USER1 两级采样
+
+保留 V3.1.39 CPU 优化，恢复 V3.1.31 的 USER1 两级采样。JTAG、PRG 和 Compact HyperRAM 专项通过，Gowin 构建和 SRAM 校验成功。Mario 18434 字全量回读一致，CPU 暂停已解除。画面和声音待确认。STA 仍有 276 个 setup、0 个 hold 违例端点。见[验证记录](jtag_sampling_v3.1.40.md)。
+
 ## 2026-12-25 · V3.1.39 CPU 纯 LUT 微码优化
 
 在 `exp/nes3139-cpu` 以 V3.1.38（`a99192c`）为基线，比较 32 组整机实现。微码允许控制字子集共享，按 LUT4 估算代价并删除冗余 OR 输入。4K 加减法采用 Gowin ALU 模式 2。保留原有 B 表时隙，进一步使用 BSRAM 存放微操作序列的方案留作备选。
