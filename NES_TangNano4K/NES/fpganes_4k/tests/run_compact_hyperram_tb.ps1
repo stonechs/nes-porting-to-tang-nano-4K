@@ -5,7 +5,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
 $src = Join-Path (Split-Path -Parent $project) 'fpganes/src'
-$out = Join-Path $project 'impl/sim/compact'
+$out = Join-Path (& "$project/../../tools/Get-NesBuildDirectory.ps1") 'sim/compact'
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 
 # Icarus 14 requires names declared before use. Move declarations in temporary

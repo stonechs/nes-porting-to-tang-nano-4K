@@ -8,7 +8,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $src = Join-Path $root 'NES/fpganes/src'
-$out = Join-Path $root 'NES/fpganes_4k/impl/verilator_jtag_hyperram_e2e_abi0'
+$out = Join-Path (& "$root/tools/Get-NesBuildDirectory.ps1") 'sim/verilator_jtag_hyperram_e2e_abi0'
 New-Item -ItemType Directory -Force $out | Out-Null
 $env:VERILATOR_ROOT = $VerilatorRoot.Replace('\', '/')
 & $Verilator --cc --exe --main --timing -Wno-fatal -Wno-COMBDLY -Wno-TIMESCALEMOD -Wno-WIDTHEXPAND -Wno-WIDTHTRUNC -Wno-CASEINCOMPLETE -CFLAGS '-D_GLIBCXX_USE_CXX11_ABI=0' --top-module jtag_hyperram_e2e_tb --Mdir $out (Join-Path $src 'litex_hyperram_core.v') (Join-Path $src 'NES4KLiteXHyperRAM.v') (Join-Path $src 'NESClockGen.v') (Join-Path $src 'NES4KJtagRomBridge.v') (Join-Path $src 'jtag_loader/jtag_user1_word_loader_sync_ip.v') (Join-Path $src 'jtag_loader/jtag_user1_word_loader_ram.v') (Join-Path $PSScriptRoot 'jtag_hyperram_e2e_tb.sv')

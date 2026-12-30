@@ -80,6 +80,8 @@ powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1
 powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\test.ps1
 ```
 
+构建和仿真产物按 `VERSION` 写入 `NES_TangNano4K/build/<版本号>/`。Gowin 工程和位流路径见[构建说明](NES_TangNano4K/README.md)。
+
 脚本构建和测试的是当前检出的源码。如需复现 V3.1.31 发布版，请直接使用发布包中的位流。
 
 ---

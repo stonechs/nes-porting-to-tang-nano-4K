@@ -14,7 +14,7 @@ if (-not $vsPath) { throw 'Visual Studio C++ Build Tools installation not found.
 $vsDevCmd = Join-Path $vsPath 'Common7\Tools\VsDevCmd.bat'
 if (-not (Test-Path $vsDevCmd)) { throw "VsDevCmd.bat not found: $vsDevCmd" }
 
-$buildDir = Join-Path $projectRoot 'impl\sim\ppu_sprite_frame_count'
+$buildDir = Join-Path (& "$repoRoot/tools/Get-NesBuildDirectory.ps1") 'sim/ppu_sprite_frame_count'
 New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
 $env:VERILATOR_ROOT = $verilatorRoot
 $rtl = @(

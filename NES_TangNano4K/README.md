@@ -51,7 +51,19 @@ V3.1.2 修正 PPU 时钟约束相位、帧重锚精灵溢出清除和 CHR 写保
 powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1
 ```
 
-默认使用 Gowin EDA V1.9.11.03 Education。其他安装位置可传入 `-GowinShell <gw_sh.exe 路径>`。工程文件为 `NES/fpganes_4k/fpganes_4k.gprj`，生成的位流位于 `NES/fpganes_4k/impl/pnr/NES4K.fs`。以上路径相对于本目录。
+默认使用 Gowin EDA V1.9.11.03 Education。其他安装位置可传入 `-GowinShell <gw_sh.exe 路径>`。脚本读取 `VERSION`，在 `build/<版本号>/` 下生成工程和中间文件。同版本重建会更新该目录，其他版本和 `dist/` 保持不变。
+
+以 V3.1.40 为例，以下路径相对于 `NES_TangNano4K/`。
+
+| 内容 | 路径 |
+|---|---|
+| Gowin GUI 工程 | `build/V3.1.40/fpganes_4k.gprj` |
+| 综合输出 | `build/V3.1.40/impl/gwsynthesis/` |
+| 布线与时序报告 | `build/V3.1.40/impl/pnr/` |
+| 位流 | `build/V3.1.40/impl/pnr/NES4K.fs` |
+| 仿真和专项测试产物 | `build/V3.1.40/sim/` |
+
+首次运行 `build.ps1` 后，可用 Gowin IDE 打开表中的工程。直接打开源码目录的工程仍会在原位置生成 `impl/`。工程文件列表和综合选项以 `NES/fpganes_4k/fpganes_4k.gprj` 和 `NES/fpganes_4k/impl/project_process_config.json` 为准。请保留这两个输入文件，下次构建会用它们重新生成版本目录中的工程和配置。
 
 经过实板验证的原始发布位流保存在 `dist/V2/NES4K_V2.fs`，重新构建不会覆盖它。
 

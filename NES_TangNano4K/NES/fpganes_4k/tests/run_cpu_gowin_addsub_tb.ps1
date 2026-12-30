@@ -5,7 +5,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
 $cpu = Join-Path (Split-Path -Parent $project) 'fpganes/src/cpu.v'
-$out = Join-Path $project 'impl/sim/cpu_gowin_addsub'
+$out = Join-Path (& "$project/../../tools/Get-NesBuildDirectory.ps1") 'sim/cpu_gowin_addsub'
 New-Item -ItemType Directory -Force $out | Out-Null
 $oldPath = $env:Path
 try {

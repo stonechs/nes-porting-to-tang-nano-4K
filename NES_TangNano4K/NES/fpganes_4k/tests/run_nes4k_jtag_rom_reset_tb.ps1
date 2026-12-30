@@ -14,7 +14,7 @@ if (-not $vsPath) { throw 'Visual Studio C++ Build Tools installation not found.
 $vsDevCmd = Join-Path $vsPath 'Common7\Tools\VsDevCmd.bat'
 if (-not (Test-Path $vsDevCmd)) { throw "VsDevCmd.bat not found: $vsDevCmd" }
 
-$buildDir = Join-Path $projectRoot 'impl\sim\nes4k_jtag_rom_reset'
+$buildDir = Join-Path (& "$repoRoot/tools/Get-NesBuildDirectory.ps1") 'sim/nes4k_jtag_rom_reset'
 New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
 $env:VERILATOR_ROOT = $verilatorRoot
 $rtl = @(

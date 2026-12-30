@@ -14,7 +14,7 @@ if (-not $vsPath) { throw 'Visual Studio C++ Build Tools installation not found.
 $vsDevCmd = Join-Path $vsPath 'Common7\Tools\VsDevCmd.bat'
 if (-not (Test-Path $vsDevCmd)) { throw "VsDevCmd.bat not found: $vsDevCmd" }
 
-$buildDir = Join-Path $projectRoot 'impl\sim\sprite_ram_system'
+$buildDir = Join-Path (& "$repoRoot/tools/Get-NesBuildDirectory.ps1") 'sim/sprite_ram_system'
 New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
 $rom = Join-Path $repoRoot 'dist\V1.0.11\rom_tests\sprite_ram.nes'
 $romBytes = [System.IO.File]::ReadAllBytes($rom)

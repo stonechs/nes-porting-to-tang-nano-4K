@@ -23,7 +23,7 @@ $vsDevCmd = Join-Path $vsPath 'Common7\Tools\VsDevCmd.bat'
 if (-not (Test-Path $vsDevCmd)) { throw "VsDevCmd.bat not found: $vsDevCmd" }
 
 $buildName = if ($EnableDiagnostics) { 'nes4k_hyperram_dma_integration_debug' } else { 'nes4k_hyperram_dma_integration' }
-$buildDir = Join-Path $projectRoot ("impl\sim\" + $buildName + "_" + (Get-Date -Format yyyyMMdd_HHmmss_fff))
+$buildDir = Join-Path (& "$repoRoot/tools/Get-NesBuildDirectory.ps1") ("sim/" + $buildName + "_" + (Get-Date -Format yyyyMMdd_HHmmss_fff))
 New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
 $verilatorOptions = @()
 if ($NoDmc) { $verilatorOptions += "-GENABLE_DMC=0" }

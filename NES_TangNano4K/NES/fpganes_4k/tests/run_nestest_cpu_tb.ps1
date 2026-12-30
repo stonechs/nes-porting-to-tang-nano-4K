@@ -14,7 +14,7 @@ if (-not $vsPath) { throw 'Visual Studio C++ Build Tools installation not found.
 $vsDevCmd = Join-Path $vsPath 'Common7\Tools\VsDevCmd.bat'
 if (-not (Test-Path $vsDevCmd)) { throw "VsDevCmd.bat not found: $vsDevCmd" }
 
-$buildDir = Join-Path $projectRoot 'impl\sim\nestest_cpu'
+$buildDir = Join-Path (& "$repoRoot/tools/Get-NesBuildDirectory.ps1") 'sim/nestest_cpu'
 New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
 $assetDir = Join-Path $PSScriptRoot 'roms\nestest'
 $prepare = Join-Path $PSScriptRoot 'prepare_nestest.py'

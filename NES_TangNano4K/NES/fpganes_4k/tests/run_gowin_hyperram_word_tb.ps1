@@ -6,7 +6,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $src = Join-Path $root 'NES/fpganes/src'
-$out = Join-Path $root ("NES/fpganes_4k/impl/verilator_gowin_word_" + (Get-Date -Format yyyyMMdd_HHmmss_fff))
+$out = Join-Path (& "$root/tools/Get-NesBuildDirectory.ps1") ("sim/verilator_gowin_word_" + (Get-Date -Format yyyyMMdd_HHmmss_fff))
 New-Item -ItemType Directory -Force $out | Out-Null
 $env:VERILATOR_ROOT = $VerilatorRoot.Replace('\', '/')
 & $Verilator --cc --exe --main --timing -Wno-fatal -Wno-COMBDLY -Wno-TIMESCALEMOD -Wno-WIDTHEXPAND -Wno-WIDTHTRUNC -Wno-CASEINCOMPLETE -CFLAGS '-D_GLIBCXX_USE_CXX11_ABI=0' --top-module gowin_hyperram_word_tb --Mdir $out (Join-Path $PSScriptRoot 'hyperram_burst16_user_model.v') (Join-Path $src 'NES4KGowinHyperRAM.v') (Join-Path $PSScriptRoot 'gowin_hyperram_word_tb.sv')

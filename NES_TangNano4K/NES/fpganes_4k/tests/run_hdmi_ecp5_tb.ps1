@@ -15,7 +15,7 @@ if (-not $vsPath) { throw 'Visual Studio C++ Build Tools installation not found.
 $vsDevCmd = Join-Path $vsPath 'Common7\Tools\VsDevCmd.bat'
 if (-not (Test-Path $vsDevCmd)) { throw "VsDevCmd.bat not found: $vsDevCmd" }
 
-$buildDir = Join-Path $projectRoot 'impl\sim\hdmi_ecp5'
+$buildDir = Join-Path (& "$repoRoot/tools/Get-NesBuildDirectory.ps1") 'sim/hdmi_ecp5'
 if ($CompareBaseline) { $buildDir += '_compare' }
 if ($Generic) { $buildDir += '_generic' }
 New-Item -ItemType Directory -Force -Path $buildDir | Out-Null

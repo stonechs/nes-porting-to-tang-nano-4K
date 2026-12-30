@@ -70,8 +70,12 @@ def main():
     yosys = shutil.which("yosys", path=env["PATH"])
     if not yosys:
         raise RuntimeError("Yosys not found")
-    work = Path(__file__).resolve().parents[1] / "impl"
-    work.mkdir(exist_ok=True)
+    root = ROOT / "NES_TangNano4K"
+    version = (root / "VERSION").read_text(encoding="utf-8-sig").strip()
+    if not re.fullmatch(r"V[0-9]+(\.[0-9]+){1,2}", version):
+        raise ValueError("Invalid NES version")
+    work = root / "build" / version / "sim"
+    work.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         path = Path(tmp)
         (path / "miter.sv").write_text(source + MITER, encoding="utf-8")

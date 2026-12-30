@@ -11,7 +11,7 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $nesRoot = Split-Path -Parent $projectRoot
 $src = Join-Path $nesRoot 'fpganes\src\jtag_loader'
-$build = Join-Path $projectRoot 'impl\sim\jtag_clock_sweep'
+$build = Join-Path (& "$projectRoot/../../tools/Get-NesBuildDirectory.ps1") 'sim/jtag_clock_sweep'
 New-Item -ItemType Directory -Force -Path $build | Out-Null
 if (-not $SkipBuild) {
 $toolRoot = Join-Path $env:LOCALAPPDATA 'oss-cad-suite'

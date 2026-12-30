@@ -7,7 +7,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $src = Join-Path $root 'NES/fpganes/src'
-$out = Join-Path $root ("NES/fpganes_4k/impl/verilator_nrom_start_" + (Get-Date -Format yyyyMMdd_HHmmss_fff))
+$out = Join-Path (& "$root/tools/Get-NesBuildDirectory.ps1") ("sim/verilator_nrom_start_" + (Get-Date -Format yyyyMMdd_HHmmss_fff))
 New-Item -ItemType Directory -Force $out | Out-Null
 $env:VERILATOR_ROOT = $VerilatorRoot.Replace('\', '/')
 $rtl = @('MicroCode.v','apu.v','compat.v','cpu.v','mmu.v','nes.v','ppu.v','rs232c_tx_rx.v') | ForEach-Object { Join-Path $src $_ }

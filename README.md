@@ -68,6 +68,8 @@ powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1
 powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\test.ps1
 ```
 
+Build and simulation outputs go to `NES_TangNano4K/build/<version>/`. The [build guide](NES_TangNano4K/README.md) lists the generated Gowin project and bitstream paths.
+
 ---
 
 ## Tang Nano 9K project

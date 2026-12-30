@@ -14,7 +14,7 @@ $vsDevCmd = Join-Path $vsPath 'Common7\Tools\VsDevCmd.bat'
 if (-not (Test-Path $vsDevCmd)) { throw "VsDevCmd.bat not found: $vsDevCmd" }
 
 $runId = Get-Date -Format 'yyyyMMdd_HHmmss_fff'
-$buildDir = Join-Path $projectRoot ("impl\sim\chr_write_window_" + $runId)
+$buildDir = Join-Path (& "$repoRoot/tools/Get-NesBuildDirectory.ps1") ("sim/chr_write_window_" + $runId)
 New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
 $env:VERILATOR_ROOT = $verilatorRoot
 $rtl = Join-Path $repoRoot 'NES\fpganes\src\NES4KMemoryController.v'

@@ -5,7 +5,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
 $src = Join-Path (Split-Path -Parent $project) 'fpganes/src'
-$out = Join-Path $project 'impl/sim/slots'
+$out = Join-Path (& "$project/../../tools/Get-NesBuildDirectory.ps1") 'sim/slots'
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 $oldPath = $env:Path
 try {

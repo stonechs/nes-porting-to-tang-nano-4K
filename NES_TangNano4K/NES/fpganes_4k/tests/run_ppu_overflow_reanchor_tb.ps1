@@ -15,7 +15,7 @@ $vsDevCmd = Join-Path $vsPath 'Common7\Tools\VsDevCmd.bat'
 if (-not (Test-Path $vsDevCmd)) { throw "VsDevCmd.bat not found: $vsDevCmd" }
 
 $runId = Get-Date -Format 'yyyyMMdd_HHmmss_fff'
-$buildDir = Join-Path $projectRoot ("impl\sim\ppu_overflow_reanchor_" + $runId)
+$buildDir = Join-Path (& "$repoRoot/tools/Get-NesBuildDirectory.ps1") ("sim/ppu_overflow_reanchor_" + $runId)
 New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
 $env:VERILATOR_ROOT = $verilatorRoot
 $rtl = @(

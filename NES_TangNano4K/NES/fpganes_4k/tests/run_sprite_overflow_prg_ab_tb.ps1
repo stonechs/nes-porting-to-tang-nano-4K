@@ -20,11 +20,8 @@ if ($romBytes.Length -ne 16400 -or $romBytes[0] -ne 0x4e -or $romBytes[1] -ne 0x
     throw "Unexpected NROM test ROM header/size: $($romBytes.Length) bytes"
 }
 
-$buildRoot = Join-Path $projectRoot 'impl\sim\sprite_overflow_prg_ab'
+$buildRoot = Join-Path (& "$repoRoot/tools/Get-NesBuildDirectory.ps1") 'sim/sprite_overflow_prg_ab'
 New-Item -ItemType Directory -Force -Path $buildRoot | Out-Null
-$version = (Get-Content (Join-Path $repoRoot 'VERSION') -Raw).Trim()
-$distDir = Join-Path $repoRoot "dist\$version"
-New-Item -ItemType Directory -Force -Path $distDir | Out-Null
 $hex = Join-Path $buildRoot 'sprite_overflow_prg.hex'
 $lines = for ($i = 16; $i -lt 16 + 16384; $i++) { $romBytes[$i].ToString('x2') }
 [System.IO.File]::WriteAllLines($hex, $lines, [System.Text.Encoding]::ASCII)
@@ -58,7 +55,7 @@ foreach ($mode in 0,1) {
     Push-Location $buildRoot
     try { & $env:ComSpec /d /c $compile } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw "Sprite overflow PRG A/B compile failed for wait mode $mode ($LASTEXITCODE)" }
-    $log = Join-Path $distDir "sprite_overflow_prg_ab_mode_$mode.log"
+    $log = Join-Path $buildRoot "sprite_overflow_prg_ab_mode_$mode.log"
     Push-Location $buildRoot
     try { & $exe 2>&1 | Tee-Object -FilePath $log } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw "Sprite overflow PRG A/B simulation failed for wait mode $mode ($LASTEXITCODE)" }
