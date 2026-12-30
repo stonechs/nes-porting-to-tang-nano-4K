@@ -1,25 +1,55 @@
-# Tang Nano 4K NES Port
+# NES on Tang Nano 4K
 
-Play NES games with HDMI sound on the Sipeed Tang Nano 4K. The original Tang Nano 9K project remains in this repository.
+Play NES games on a Sipeed Tang Nano 4K with **640×480 HDMI video and 48 kHz audio**. The FPGA runs the 6502, PPU, four audio channels, HyperRAM controller and JTAG loader together. Load a game over USB and use your keyboard as a controller.
 
-## V3.1.31
+[Download V3.1.31](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.31/NES4K_V3.1.31.zip) · [Release notes](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.31) · [Run a game](#run-a-game) · [4K project guide](NES_TangNano4K/README.md) · [Original 9K project](#tang-nano-9k-project)
 
-- **Video and sound** — HDMI video and 48 kHz audio with two Pulse channels, Triangle and Noise. DMC is disabled.
-- **CPU microcode** — Joint L+A+B LUT mapping with reachable-state don't-care optimization frees one BSRAM. Compared with V3.1.30, whole-design Logic increases from 2813 to 2972/4608 and BSRAM falls from 10 to 9.
-- **Verification** — Full regression and Gowin build passed. SRAM programming and verification passed, Mario was fully read back, and captured video showed changing scenes. Audio and controls were not independently verified for this build.
+| `pig.nes` | `mario.nes` | `balloon.nes` |
+| :---: | :---: | :---: |
+| [![Pig in a basket beside a cliff as wolves float up on balloons](NES_TangNano4K/docs/screenshots/pig.png)](NES_TangNano4K/docs/screenshots/pig.png) | [![Mario approaching a Goomba and question blocks in World 1-1](NES_TangNano4K/docs/screenshots/mario.png)](NES_TangNano4K/docs/screenshots/mario.png) | [![Balloon Fight with three airborne opponents over the first island](NES_TangNano4K/docs/screenshots/balloon.png)](NES_TangNano4K/docs/screenshots/balloon.png) |
 
-[Download the complete V3.1.31 package](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.31/NES4K_V3.1.31.zip) · [GitHub Release](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.31) · [Delivery files](NES_TangNano4K/dist/V3.1.31/README.md) · [4K project guide](NES_TangNano4K/README.md) · [Design record](NES_TangNano4K/docs/microcode_joint_v3.1.31.md)
+These are HDMI captures from the Tang Nano 4K running the **V3.1.40 development build**. Click a frame to see it at 640×480. All three games passed full JTAG readback and entered gameplay. The downloadable package above is **V3.1.31**.
 
 ## Run a game
 
-In Gowin Programmer, select **SRAM Program and Verify** and load NES4K_V3.1.31.fs. From the repository root, load a Mapper 0 iNES ROM, then start the virtual controller.
+Use a **Mapper 0 (NROM)** iNES file with 16 or 32 KiB of PRG and 8 KiB of CHR ROM or CHR RAM. The loader rejects NES 2.0, trainers and four-screen mirroring. Supply your own ROMs.
+
+1. Connect the board to a Windows PC over USB and to a display over HDMI. Install Python 3 with Tkinter and Gowin Programmer, which provides `ftd2xx.dll`.
+2. In Gowin Programmer, select **SRAM Program and Verify** and load `NES4K_V3.1.31.fs`. This leaves Flash unchanged. Release the JTAG connection before running the loader.
+3. From the [V3.1.31 package directory](NES_TangNano4K/dist/V3.1.31/README.md), run the commands below. The loader holds the console in reset, writes the ROM, verifies it by readback and releases reset.
 
 ```powershell
-py -3 .\NES_TangNano4K\dist\V3.1.31\load_rom_user1.py D:\path\game.nes --channel 0
-py -3 .\NES_TangNano4K\dist\V3.1.31\virtual_controller.py --channel 0
+py -3 .\load_rom_user1.py "D:\path\game.nes" --channel 0
+py -3 .\virtual_controller.py --channel 0
 ```
 
-Arrow keys move, Z and X are A and B, Enter is Start and Space is Select. Close the controller before loading another ROM. Windows Python 3, Tkinter and Gowin's ftd2xx.dll are required.
+If your Gowin installation is in a different directory, pass `--ftd2xx "D:\path\ftd2xx.dll"` to both scripts.
+
+Keep the controller window in focus. Use the **arrow keys** to move, **Z** for A, **X** for B, **Enter** for Start and **Space** for Select. Losing focus releases all buttons. Close the controller before switching games, then rerun the two commands. You can keep the FPGA configured between games.
+
+## How the NES fits on the 4K
+
+This port builds on [hi631's Tang Nano 9K project](https://github.com/hi631/tang-nano-9K) and Ludvig Strigeus's fpganes core. The 4K design replaces the 9K board's PSRAM interface with a HyperRAM controller and uses JTAG for both ROM loading and input. Two pulse channels, triangle and noise feed the same 16-bit PCM mix to both HDMI channels. DMC is disabled.
+
+With four-channel audio enabled, **post-route Logic fell 38.0%** between V3.1.19 and V3.1.40. The latter uses 2,704 LUTs and 111 ALUs on the GW1NSR-4C.
+
+| Build | Logic / 4,608 | BSRAM / 10 | Milestone |
+|---|---:|---:|---|
+| [V3.1.19](NES_TangNano4K/docs/black_screen_nrom_v3.1.19.md) | 4,543 | 10 | NROM with HDMI audio |
+| [V3.1.28](NES_TangNano4K/docs/compact_hyperram_v3.1.28.md) | 3,142 | 10 | Single-word HyperRAM controller |
+| [V3.1.29](NES_TangNano4K/docs/area_v3.1.29.md) | 2,803 | 10 | Shared audio arithmetic and lookup slots |
+| [V3.1.31](NES_TangNano4K/docs/microcode_joint_v3.1.31.md) | 2,972 | 9 | Release build trades logic for one free BSRAM |
+| [V3.1.36](NES_TangNano4K/docs/project_status.md) | 2,881 | 9 | Mainline RTL at `401385e` |
+| V3.1.40 | 2,815 | 9 | Local board build at `61006f4` with optimized CPU decode and two-stage USER1 sampling |
+
+- **Memory traffic.** The 8-bit CPU reads from a cached 32-bit PRG word. The controller transfers one aligned word per request. Keeping CHR and nametables on chip lets the PPU fetch graphics without waiting for HyperRAM.
+- **Shared memory and arithmetic.** Each CPU cycle spans three PPU dots. One RAM read slot per dot serves sprite evaluation. The other rotates through opcode decode and two audio mixing tables. Four independent audio channels take turns using one update circuit.
+- **Video and audio.** A [two-line buffer](NES_TangNano4K/docs/sprite_video_v3.1.26.md) maps 256×240 to 640×480. The [HDMI packet scheduler](NES_TangNano4K/docs/hdmi_area_v3.1.20.md) stores four stereo samples and stages the next sample while the previous packet finishes.
+- **CPU microcode.** The decoder simplifies 933 unreachable combinations out of 2,048 opcode and microstep pairs. [Sharing repeated control words](NES_TangNano4K/docs/cpu_area_v3.1.32.md) recovered much of the logic spent freeing a BSRAM.
+
+## Build and test
+
+Run these commands from the repository root. The FPGA build uses Gowin EDA V1.9.11.03 Education. The scripts build and test the checked-out sources. Use the packaged bitstream to reproduce the release.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1
