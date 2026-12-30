@@ -1,9 +1,5 @@
-<table>
-  <tr>
-    <td align="center" width="110"><a href="./README.md" lang="en">English</a></td>
-    <td align="center" width="110"><strong>简体中文</strong></td>
-  </tr>
-</table>
+| [English](./README.md) | **简体中文** |
+| :---: | :---: |
 
 # 在 Tang Nano 4K 上运行有声 NES
 
@@ -11,7 +7,7 @@
 
 一块 Sipeed Tang Nano 4K 就能运行 NES 游戏，通过同一根 HDMI 线输出 **640×480 画面和 48 kHz 音频**。6502 CPU、PPU、四路音频、HyperRAM 控制器和 JTAG 加载器都在 FPGA 上运行。电脑只需通过 USB 加载游戏，再用键盘充当手柄。
 
-[下载 V3.1.31](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.31/NES4K_V3.1.31.zip) · [发布说明](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.31) · [运行游戏](#run-a-game) · [4K 工程说明](NES_TangNano4K/README.md) · [移植复盘](docs/NES_TangNano4K_development_retrospective.md) · [原版 9K 工程](#tang-nano-9k-project)
+[下载 V3.1.31](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.31/NES4K_V3.1.31.zip) · [发布说明](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.31) · [运行游戏](#运行游戏) · [4K 工程说明](NES_TangNano4K/README.md) · [移植复盘](docs/NES_TangNano4K_development_retrospective.md) · [原版 9K 工程](#原版-9k-工程)
 
 ## 有声实机演示
 
@@ -23,8 +19,6 @@
 点击截图即可在浏览器中播放对应视频，也可以[在同一页面观看三段演示](https://stonechs.github.io/nes-porting-to-tang-nano-4K/)。如需离线观看，下载完整仓库后，在本地打开 `NES_TangNano4K/docs/videos/index.html`。
 
 三段视频录自 **V3.1.40 开发版**，三个游戏的 ROM 都通过了 JTAG 全量回读校验。上方下载链接提供的是 **V3.1.31 发布版**。
-
-<a name="run-a-game"></a>
 
 ## 运行游戏
 
@@ -89,8 +83,6 @@ powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\test.ps1
 脚本构建和测试的是当前检出的源码。如需复现 V3.1.31 发布版，请直接使用发布包中的位流。
 
 ---
-
-<a name="tang-nano-9k-project"></a>
 
 ## 原版 9K 工程
 
