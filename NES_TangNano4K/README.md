@@ -2,7 +2,7 @@
 
 主线沿用四通道 HDMI 音频和虚拟手柄。V3.1.40 保留 6502 微码与加减法优化，恢复 USER1 两级采样。布线后使用 2,815/4,608 Logic、1,672 FF、1,964 CLS 和 9/10 BSRAM。详见[主线验证记录](report/jtag_sampling_v3.1.40.md)。
 
-已发布的[下载包](dist/V3.1.31/README.md)仍为 [V3.1.31](report/microcode_joint_v3.1.31.md)。
+[下载 V3.1.40 完整包](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.40/NES4K_V3.1.40.zip) · [交付件与使用说明](dist/V3.1.40/README.md)
 
 历次构建、专项测试和资源优化结果见[验证报告索引](report/README.md)。
 

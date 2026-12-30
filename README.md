@@ -7,7 +7,7 @@
 
 Play NES games on a Sipeed Tang Nano 4K with **640×480 HDMI video and 48 kHz audio**. The FPGA runs the 6502, PPU, four audio channels, HyperRAM controller and JTAG loader together. Load a game over USB and use your keyboard as a controller.
 
-[Download V3.1.31](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.31/NES4K_V3.1.31.zip) · [Release notes](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.31) · [Run a game](#run-a-game) · [4K project guide](NES_TangNano4K/README.md) · [Original 9K project](#tang-nano-9k-project)
+[Download V3.1.40](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.40/NES4K_V3.1.40.zip) · [Release notes](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.40) · [Run a game](#run-a-game) · [4K project guide](NES_TangNano4K/README.md) · [Original 9K project](#tang-nano-9k-project)
 
 ## Gameplay with sound
 
@@ -18,15 +18,15 @@ Play NES games on a Sipeed Tang Nano 4K with **640×480 HDMI video and 48 kHz au
 
 Click a screenshot to open the clip in your browser, or [watch all three clips on one page](https://stonechs.github.io/nes-porting-to-tang-nano-4K/). For offline playback, open `NES_TangNano4K/docs/videos/index.html` in a local checkout.
 
-We captured each game over HDMI on a Tang Nano 4K running the **V3.1.40 build**. All three ROMs passed full JTAG readback. The download above is **V3.1.31**.
+We captured each game over HDMI on a Tang Nano 4K running the **V3.1.40 build**. All three ROMs passed full JTAG readback.
 
 ## Run a game
 
 Use a **Mapper 0 (NROM)** iNES file with 16 or 32 KiB of PRG and 8 KiB of CHR ROM or CHR RAM. The loader rejects NES 2.0, trainers and four-screen mirroring. Supply your own ROMs.
 
 1. Connect the board to a Windows PC over USB and to a display over HDMI. Install Python 3 with Tkinter and Gowin Programmer, which provides `ftd2xx.dll`.
-2. In Gowin Programmer, select **SRAM Program and Verify** and load `NES4K_V3.1.31.fs`. This leaves Flash unchanged. Release the JTAG connection before running the loader.
-3. From the [V3.1.31 package directory](NES_TangNano4K/dist/V3.1.31/README.md), run the commands below. The loader holds the console in reset, writes the ROM, verifies it by readback and releases reset.
+2. In Gowin Programmer, select **SRAM Program and Verify** and load `NES4K_V3.1.40.fs`. This leaves Flash unchanged. Release the JTAG connection before running the loader.
+3. From the [V3.1.40 package directory](NES_TangNano4K/dist/V3.1.40/README.md), run the commands below. The loader holds the console in reset, writes the ROM, verifies it by readback and releases reset.
 
 ```powershell
 py -3 .\load_rom_user1.py "D:\path\game.nes" --channel 0

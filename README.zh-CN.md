@@ -7,7 +7,7 @@
 
 一块 Sipeed Tang Nano 4K 就能运行 NES 游戏，通过同一根 HDMI 线输出 **640×480 画面和 48 kHz 音频**。6502 CPU、PPU、四路音频、HyperRAM 控制器和 JTAG 加载器都在 FPGA 上运行。电脑只需通过 USB 加载游戏，再用键盘充当手柄。
 
-[下载 V3.1.31](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.31/NES4K_V3.1.31.zip) · [发布说明](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.31) · [运行游戏](#运行游戏) · [4K 工程说明](NES_TangNano4K/README.md) · [移植复盘](NES_TangNano4K/docs/NES_TangNano4K_development_retrospective.md) · [原版 9K 工程](#原版-9k-工程)
+[下载 V3.1.40](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.40/NES4K_V3.1.40.zip) · [发布说明](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.40) · [运行游戏](#运行游戏) · [4K 工程说明](NES_TangNano4K/README.md) · [移植复盘](NES_TangNano4K/docs/NES_TangNano4K_development_retrospective.md) · [原版 9K 工程](#原版-9k-工程)
 
 ## 有声实机演示
 
@@ -18,15 +18,15 @@
 
 点击截图即可在浏览器中播放对应视频，也可以[在同一页面观看三段演示](https://stonechs.github.io/nes-porting-to-tang-nano-4K/)。如需离线观看，下载完整仓库后，在本地打开 `NES_TangNano4K/docs/videos/index.html`。
 
-三段视频录自 **V3.1.40**，三个游戏的 ROM 都通过了 JTAG 全量回读校验。上方下载链接提供的是 **V3.1.31 发布版**。
+三段视频录自 **V3.1.40**，三个游戏的 ROM 都通过了 JTAG 全量回读校验。
 
 ## 运行游戏
 
 请自备 **Mapper 0（NROM）** 格式的 iNES 游戏文件。支持 16 或 32 KiB PRG，以及 8 KiB CHR ROM 或 CHR RAM。加载器暂不支持 NES 2.0、带 Trainer 的 ROM 和四屏镜像。
 
 1. **连接开发板。** 用 USB 线连接 Windows 电脑，用 HDMI 线连接显示器。安装带 Tkinter 的 Python 3 和 Gowin Programmer，后者提供 `ftd2xx.dll`。
-2. **下载位流。** 解压发布包，在 Gowin Programmer 中选择 **SRAM Program and Verify**，将 `NES4K_V3.1.31.fs` 写入易失 SRAM，Flash 保持不变。校验完成后释放 JTAG 连接。
-3. **加载游戏并打开虚拟手柄。** 在[发布包目录](NES_TangNano4K/dist/V3.1.31/README.md)打开 PowerShell，将第一条命令中的路径换成自己的 ROM 路径。加载器会让主机保持复位，写入 ROM 并逐字回读，校验通过后解除复位。再运行第二条命令打开手柄窗口。
+2. **下载位流。** 解压发布包，在 Gowin Programmer 中选择 **SRAM Program and Verify**，将 `NES4K_V3.1.40.fs` 写入易失 SRAM，Flash 保持不变。校验完成后释放 JTAG 连接。
+3. **加载游戏并打开虚拟手柄。** 在[发布包目录](NES_TangNano4K/dist/V3.1.40/README.md)打开 PowerShell，将第一条命令中的路径换成自己的 ROM 路径。加载器会让主机保持复位，写入 ROM 并逐字回读，校验通过后解除复位。再运行第二条命令打开手柄窗口。
 
 ```powershell
 py -3 .\load_rom_user1.py "D:\path\game.nes" --channel 0
@@ -82,7 +82,7 @@ powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\test.ps1
 
 构建和仿真产物按 `VERSION` 写入 `NES_TangNano4K/build/<版本号>/`。Gowin 工程和位流路径见[构建说明](NES_TangNano4K/README.md)。
 
-脚本构建和测试的是当前检出的源码。如需复现 V3.1.31 发布版，请直接使用发布包中的位流。
+脚本构建和测试的是当前检出的源码。如需复现 V3.1.40 发布版，请直接使用发布包中的位流。
 
 ---
 
