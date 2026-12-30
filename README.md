@@ -8,10 +8,10 @@ Play NES games on a Sipeed Tang Nano 4K with **640×480 HDMI video and 48 kHz au
 
 | `pig.nes` | `mario.nes` | `balloon.nes` |
 | :---: | :---: | :---: |
-| [![Pig in a basket beside a cliff as wolves float up on balloons](NES_TangNano4K/docs/screenshots/pig.png)](NES_TangNano4K/docs/screenshots/pig.png) | [![Mario approaching a Goomba and question blocks in World 1-1](NES_TangNano4K/docs/screenshots/mario.png)](NES_TangNano4K/docs/screenshots/mario.png) | [![Balloon Fight with three airborne opponents over the first island](NES_TangNano4K/docs/screenshots/balloon.png)](NES_TangNano4K/docs/screenshots/balloon.png) |
-| [Pig · 18 s](NES_TangNano4K/docs/videos/pig.mp4) | [Mario · 15 s](NES_TangNano4K/docs/videos/mario.mp4) | [Balloon Fight · 17 s](NES_TangNano4K/docs/videos/balloon.mp4) |
+| [![Pig in a basket beside a cliff as wolves float up on balloons](NES_TangNano4K/docs/screenshots/pig.png)](NES_TangNano4K/docs/videos/pig.mp4) | [![Mario approaching a Goomba and question blocks in World 1-1](NES_TangNano4K/docs/screenshots/mario.png)](NES_TangNano4K/docs/videos/mario.mp4) | [![Balloon Fight with three airborne opponents over the first island](NES_TangNano4K/docs/screenshots/balloon.png)](NES_TangNano4K/docs/videos/balloon.mp4) |
+| [▶ 18 s](NES_TangNano4K/docs/videos/pig.mp4) · [Screenshot](NES_TangNano4K/docs/screenshots/pig.png) | [▶ 15 s](NES_TangNano4K/docs/videos/mario.mp4) · [Screenshot](NES_TangNano4K/docs/screenshots/mario.png) | [▶ 17 s](NES_TangNano4K/docs/videos/balloon.mp4) · [Screenshot](NES_TangNano4K/docs/screenshots/balloon.png) |
 
-Click a screenshot for the full 640×480 image or use the link below it for a separate MP4 with sound. We captured each game over HDMI on a Tang Nano 4K running the **V3.1.40 development build**. All three ROMs passed full JTAG readback. The download above is **V3.1.31**.
+Click any image to open its gameplay video with sound. We captured each game over HDMI on a Tang Nano 4K running the **V3.1.40 development build**. All three ROMs passed full JTAG readback. The download above is **V3.1.31**.
 
 ## Run a game
 
