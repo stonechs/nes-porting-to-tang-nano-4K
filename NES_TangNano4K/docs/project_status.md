@@ -1,3 +1,9 @@
+## 2026-12-29 · GitHub Pages 在线播放
+
+原始 MP4 链接返回 `application/octet-stream`，浏览器会提示下载。已将三段视频、截图和播放器单独发布到 [GitHub Pages](https://stonechs.github.io/nes-porting-to-tang-nano-4K/)（`gh-pages` 分支，`149a4ea`）。README 的截图和时长链接直达各自的 MP4。离线版仍可用浏览器打开 `NES_TangNano4K/docs/videos/index.html`。
+
+线上三段 MP4 均返回 `video/mp4`，字节范围请求返回 HTTP 206。Edge 实测在播放页点击三个封面均能播放并解码音频，切换时自动暂停上一段。更新媒体时需同步发布分支的 `videos/`、`screenshots/` 和根目录 `index.html`，主线提交不会自动同步到该分支。
+
 ## 2026-12-29 · 三段独立 HDMI 实机录像
 
 沿用板上的 V3.1.40 开发配置和 V3.1.31 USER1 工具。Pig、Mario、Balloon 各自通过 18,434 字全量回读，RESUME 均为 `0x00`。虚拟手柄按 Start 进入游戏，分别保留 [Pig 18 秒](videos/pig.mp4)、[Mario 15 秒](videos/mario.mp4) 和 [Balloon 17 秒](videos/balloon.mp4) 的连续片段。板上最后运行 Mario，未重写位流或 Flash。
