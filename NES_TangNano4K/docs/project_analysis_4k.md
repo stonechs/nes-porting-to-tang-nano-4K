@@ -83,8 +83,8 @@ Gowin EDA V1.9.11.03 Education 提供 `gw_sh.exe`，负责综合、布局布线�
 
 ## 7. 已知限制与验证状态
 
-- 已有 V2 发布位流通过 Mario、pig、balloon 的实板观察。重新构建的位流 SHA256 不同，尚未实板验证。见 [发布记录](../dist/V2/RELEASE.md) 和 [合入验证](../BUILD_VERIFICATION.md)。
+- 已有 V2 发布位流通过 Mario、pig、balloon 的实板观察。重新构建的位流 SHA256 不同，尚未实板验证。见 [发布记录](../dist/V2/RELEASE.md) 和 [合入验证](../report/BUILD_VERIFICATION.md)。
 - 合入验证记录的逻辑资源为 4401 / 4608，BSRAM 为 9 / 10。系统时钟仍有三个 setup 违例端点，TNS 为 −2.533 ns。TCK 未约束，另有时钟关系警告。
-- 本次重新运行布局布线并提取系统时钟路径。起点、终点、功能影响和验证建议见 [时序分析](clk_system_timing_analysis.md)。该结果尚不能作为整机时序签核。
+- 本次重新运行布局布线并提取系统时钟路径。起点、终点、功能影响和验证建议见 [时序分析](../report/clk_system_timing_analysis.md)。该结果尚不能作为整机时序签核。
 - 合入记录中的名称表、PPUDATA、CHR/JTAG 写入窗口和 HyperRAM 专项仿真通过。专项仿真不覆盖所有游戏和跨域情况。
 - 发布位流应保持原始字节。下一次正式 RTL 修改采用 V2.0.1 起递增，先专项回归，再综合和检查时序，最后按需使用 SRAM 下载进行实板验证。

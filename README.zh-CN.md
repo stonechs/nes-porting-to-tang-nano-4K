@@ -57,17 +57,17 @@ py -3 .\virtual_controller.py --channel 0
 
 | 版本 | Logic / 4,608 | BSRAM / 10 | 主要变化 |
 |---|---:|---:|---|
-| [V3.1.19](NES_TangNano4K/docs/black_screen_nrom_v3.1.19.md) | 4,543 | 10 | NROM 游戏支持 HDMI 音频输出 |
-| [V3.1.28](NES_TangNano4K/docs/compact_hyperram_v3.1.28.md) | 3,142 | 10 | 用底层 I/O 原语重写 HyperRAM PHY，每次传输一个 32 位字 |
-| [V3.1.29](NES_TangNano4K/docs/area_v3.1.29.md) | 2,803 | 10 | 音频通道共用运算电路，查表分时使用 RAM 读口 |
-| [V3.1.31](NES_TangNano4K/docs/microcode_joint_v3.1.31.md) | 2,972 | 9 | 发布版用 LUT 实现 CPU 微码，腾出一块 BSRAM |
+| [V3.1.19](NES_TangNano4K/report/black_screen_nrom_v3.1.19.md) | 4,543 | 10 | NROM 游戏支持 HDMI 音频输出 |
+| [V3.1.28](NES_TangNano4K/report/compact_hyperram_v3.1.28.md) | 3,142 | 10 | 用底层 I/O 原语重写 HyperRAM PHY，每次传输一个 32 位字 |
+| [V3.1.29](NES_TangNano4K/report/area_v3.1.29.md) | 2,803 | 10 | 音频通道共用运算电路，查表分时使用 RAM 读口 |
+| [V3.1.31](NES_TangNano4K/report/microcode_joint_v3.1.31.md) | 2,972 | 9 | 发布版用 LUT 实现 CPU 微码，腾出一块 BSRAM |
 | [V3.1.36](NES_TangNano4K/docs/project_status.md) | 2,881 | 9 | 主线 RTL 对应提交 `401385e` |
 | V3.1.40 | 2,815 | 9 | 本地实板开发版 `61006f4`，优化 CPU 译码，恢复 USER1 两级采样 |
 
 - **存储访问。** 8 位 CPU 从缓存的 32 位 PRG 字中取出所需字节。HyperRAM 控制器每次只传一个对齐的字。CHR 和名称表放在片内，PPU 取图时无需等待外存。
 - **存储和运算复用。** 每个 CPU 周期有三个 PPU 点。每个点给精灵求值保留一次 RAM 读取机会，另一次由操作码译码和两张音频混音表轮流使用。四个音频通道各自保存状态，共用一套更新电路。
-- **视频和音频。** [两行缓冲](NES_TangNano4K/docs/sprite_video_v3.1.26.md)把 256×240 画面放大到 640×480。[HDMI 音频封包电路](NES_TangNano4K/docs/hdmi_area_v3.1.20.md)缓存四组立体声采样，在上一包发送结束前暂存下一组采样。
-- **CPU 微码。** 2,048 种操作码与微步骤组合中，有 933 种不可达。译码器利用这些无关项简化逻辑，再通过[共用重复的控制字](NES_TangNano4K/docs/cpu_area_v3.1.32.md)减少微码从 BSRAM 移到 LUT 后增加的逻辑开销。
+- **视频和音频。** [两行缓冲](NES_TangNano4K/report/sprite_video_v3.1.26.md)把 256×240 画面放大到 640×480。[HDMI 音频封包电路](NES_TangNano4K/report/hdmi_area_v3.1.20.md)缓存四组立体声采样，在上一包发送结束前暂存下一组采样。
+- **CPU 微码。** 2,048 种操作码与微步骤组合中，有 933 种不可达。译码器利用这些无关项简化逻辑，再通过[共用重复的控制字](NES_TangNano4K/report/cpu_area_v3.1.32.md)减少微码从 BSRAM 移到 LUT 后增加的逻辑开销。
 
 [阅读完整移植复盘](docs/NES_TangNano4K_development_retrospective.md)，了解从 9K 到 4K 的资源取舍、实板故障排查和各版本的布线结果。
 

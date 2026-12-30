@@ -47,17 +47,17 @@ With four-channel audio enabled, **post-route Logic fell 38.0%** between V3.1.19
 
 | Build | Logic / 4,608 | BSRAM / 10 | Milestone |
 |---|---:|---:|---|
-| [V3.1.19](NES_TangNano4K/docs/black_screen_nrom_v3.1.19.md) | 4,543 | 10 | NROM with HDMI audio |
-| [V3.1.28](NES_TangNano4K/docs/compact_hyperram_v3.1.28.md) | 3,142 | 10 | Single-word HyperRAM controller |
-| [V3.1.29](NES_TangNano4K/docs/area_v3.1.29.md) | 2,803 | 10 | Shared audio arithmetic and lookup slots |
-| [V3.1.31](NES_TangNano4K/docs/microcode_joint_v3.1.31.md) | 2,972 | 9 | Release build trades logic for one free BSRAM |
+| [V3.1.19](NES_TangNano4K/report/black_screen_nrom_v3.1.19.md) | 4,543 | 10 | NROM with HDMI audio |
+| [V3.1.28](NES_TangNano4K/report/compact_hyperram_v3.1.28.md) | 3,142 | 10 | Single-word HyperRAM controller |
+| [V3.1.29](NES_TangNano4K/report/area_v3.1.29.md) | 2,803 | 10 | Shared audio arithmetic and lookup slots |
+| [V3.1.31](NES_TangNano4K/report/microcode_joint_v3.1.31.md) | 2,972 | 9 | Release build trades logic for one free BSRAM |
 | [V3.1.36](NES_TangNano4K/docs/project_status.md) | 2,881 | 9 | Mainline RTL at `401385e` |
 | V3.1.40 | 2,815 | 9 | Local board build at `61006f4` with optimized CPU decode and two-stage USER1 sampling |
 
 - **Memory traffic.** The 8-bit CPU reads from a cached 32-bit PRG word. The controller transfers one aligned word per request. Keeping CHR and nametables on chip lets the PPU fetch graphics without waiting for HyperRAM.
 - **Shared memory and arithmetic.** Each CPU cycle spans three PPU dots. One RAM read slot per dot serves sprite evaluation. The other rotates through opcode decode and two audio mixing tables. Four independent audio channels take turns using one update circuit.
-- **Video and audio.** A [two-line buffer](NES_TangNano4K/docs/sprite_video_v3.1.26.md) maps 256×240 to 640×480. The [HDMI packet scheduler](NES_TangNano4K/docs/hdmi_area_v3.1.20.md) stores four stereo samples and stages the next sample while the previous packet finishes.
-- **CPU microcode.** The decoder simplifies 933 unreachable combinations out of 2,048 opcode and microstep pairs. [Sharing repeated control words](NES_TangNano4K/docs/cpu_area_v3.1.32.md) recovered much of the logic spent freeing a BSRAM.
+- **Video and audio.** A [two-line buffer](NES_TangNano4K/report/sprite_video_v3.1.26.md) maps 256×240 to 640×480. The [HDMI packet scheduler](NES_TangNano4K/report/hdmi_area_v3.1.20.md) stores four stereo samples and stages the next sample while the previous packet finishes.
+- **CPU microcode.** The decoder simplifies 933 unreachable combinations out of 2,048 opcode and microstep pairs. [Sharing repeated control words](NES_TangNano4K/report/cpu_area_v3.1.32.md) recovered much of the logic spent freeing a BSRAM.
 
 ## Build and test
 

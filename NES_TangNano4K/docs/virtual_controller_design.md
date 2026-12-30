@@ -108,9 +108,9 @@ PC 工具实现于 `tools/virtual_controller.py`，使用 Python 标准库 Tkint
 
 ### 验证边界
 
-2026-12-15 的 Python 按键映射和命令编码单元测试 5 项通过。Verilator 联合仿真覆盖 JTAG `0x07` 状态更新、ROM 总线隔离、板载与虚拟按键合并、锁存稳定性和 NES 串行位序。现有 `test.ps1` 专项回归通过。Gowin EDA V1.9.11.03 Education 完成综合、布局布线、STA 和位流生成。详细资源及 STA 结果见 [构建验证记录](../BUILD_VERIFICATION.md)。
+2026-12-15 的 Python 按键映射和命令编码单元测试 5 项通过。Verilator 联合仿真覆盖 JTAG `0x07` 状态更新、ROM 总线隔离、板载与虚拟按键合并、锁存稳定性和 NES 串行位序。现有 `test.ps1` 专项回归通过。Gowin EDA V1.9.11.03 Education 完成综合、布局布线、STA 和位流生成。详细资源及 STA 结果见 [构建验证记录](../report/BUILD_VERIFICATION.md)。
 
-2026-12-15 新构建位流 `F62AC8556ED79CF805C8352D67B6ECA9CB74F2FD85338EB9BAF29CF8C97F23A7` 在 Tang Nano 4K 上 SRAM Program and Verify 通过，User Code `0x0000C5CA`；用户确认虚拟手柄控制 pig.NES 正常。之后 Mario USER1 载荷回读通过。加载日志和交付文件见 `dist/V2.0.1/` 及 `BUILD_VERIFICATION.md`。这不是整机 STA 签核；Mario 画面和完整按键覆盖仍待用户实测。
+2026-12-15 新构建位流 `F62AC8556ED79CF805C8352D67B6ECA9CB74F2FD85338EB9BAF29CF8C97F23A7` 在 Tang Nano 4K 上 SRAM Program and Verify 通过，User Code `0x0000C5CA`；用户确认虚拟手柄控制 pig.NES 正常。之后 Mario USER1 载荷回读通过。加载日志和交付文件见 `dist/V2.0.1/` 及 [构建验证记录](../report/BUILD_VERIFICATION.md)。这不是整机 STA 签核；Mario 画面和完整按键覆盖仍待用户实测。
 
 ## 8. 预期改动范围
 

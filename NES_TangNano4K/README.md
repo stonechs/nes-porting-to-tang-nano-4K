@@ -1,6 +1,8 @@
 # Tang Nano 4K NES V3.1.31
 
-支持 HDMI 画面、双 Pulse、Triangle 和 Noise 四通道音频及虚拟手柄。DMC 关闭。当前版本将 CPU 微码 L+A+B 联合映射为 LUT，释放一块 BSRAM，布线 Logic 为 2972/4608。SRAM 校验和 Mario 画面验证通过。详见[设计与验证记录](docs/microcode_joint_v3.1.31.md)及[交付件](dist/V3.1.31/README.md)。
+支持 HDMI 画面、双 Pulse、Triangle 和 Noise 四通道音频及虚拟手柄。DMC 关闭。当前版本将 CPU 微码 L+A+B 联合映射为 LUT，释放一块 BSRAM，布线 Logic 为 2972/4608。SRAM 校验和 Mario 画面验证通过。详见[设计与验证记录](report/microcode_joint_v3.1.31.md)及[交付件](dist/V3.1.31/README.md)。
+
+历次构建、专项测试和资源优化结果见[验证报告索引](report/README.md)。
 
 从本目录执行构建和专项回归。
 
@@ -14,7 +16,7 @@ powershell -ExecutionPolicy Bypass -File .\test.ps1
 
 在 Tang Nano 4K 上实现带声音的 NES 播放。专用 HyperRAM 控制器将整机布线 Logic 降至 **3142/4608**，相比 V3.1.27 减少 **17.08%**。支持 HDMI 画面、双 Pulse、Triangle 和 Noise 四通道音频及虚拟手柄。DMC 关闭。
 
-[GitHub Release](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.28) · [本地交付件](dist/V3.1.28/README.md) · [资源与验证记录](docs/compact_hyperram_v3.1.28.md)
+[GitHub Release](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.28) · [本地交付件](dist/V3.1.28/README.md) · [资源与验证记录](report/compact_hyperram_v3.1.28.md)
 
 使用 Gowin Programmer 对 `dist/V3.1.28/NES4K_V3.1.28.fs` 执行 SRAM Program and Verify。然后从仓库根目录运行
 
@@ -27,11 +29,11 @@ py -3 .\NES_TangNano4K\dist\V3.1.28\virtual_controller.py --channel 0
 
 ## 历史版本
 
-V3.1.10 将 USER2 固定为 8 位状态扫描，复用扫描寄存器完成状态同步。详见 [版本记录](docs/release_v3.1.10.md)。
+V3.1.10 将 USER2 固定为 8 位状态扫描，复用扫描寄存器完成状态同步。详见 [版本记录](report/release_v3.1.10.md)。
 
-V3.1.9 精简 JTAG ROM 桥读回及握手寄存器。全量仿真通过，Mario 已上板确认正常。详见 [版本记录](docs/release_v3.1.9.md)。
+V3.1.9 精简 JTAG ROM 桥读回及握手寄存器。全量仿真通过，Mario 已上板确认正常。详见 [版本记录](report/release_v3.1.9.md)。
 
-V3.1.8 将 V3.1.6 的 CPU PC 面积优化和 V3.1.7 的 JTAG ROM 透传合入正式版本。全量仿真和 Gowin 构建已通过，尚未上板验证。详见 [版本记录](docs/release_v3.1.8.md)。
+V3.1.8 将 V3.1.6 的 CPU PC 面积优化和 V3.1.7 的 JTAG ROM 透传合入正式版本。全量仿真和 Gowin 构建已通过，尚未上板验证。详见 [版本记录](report/release_v3.1.8.md)。
 
 V3.1.2 修正 PPU 时钟约束相位、帧重锚精灵溢出清除和 CHR 写保护。专项仿真及 Gowin 构建通过，时序尚未签核，实板验证待完成。
 
@@ -89,4 +91,4 @@ V2.0.8 更新 PC 端加载器，可直接读取 Mapper 0 的 iNES `.nes`，保�
 
 ## 版本与验证
 
-名称表 BSRAM 使用 PPU 下降沿访问，PPU 在上升沿取数。V2 的 Mario、pig、balloon 实板记录和发布限制见 `dist/V2/RELEASE.md`。本仓库重新构建的结果见 `BUILD_VERIFICATION.md`。
+名称表 BSRAM 使用 PPU 下降沿访问，PPU 在上升沿取数。V2 的 Mario、pig、balloon 实板记录和发布限制见 `dist/V2/RELEASE.md`。本仓库重新构建的结果见 [构建验证记录](report/BUILD_VERIFICATION.md)。
