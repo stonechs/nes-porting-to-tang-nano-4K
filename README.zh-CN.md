@@ -88,11 +88,15 @@ powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\test.ps1
 
 脚本构建和测试的是当前检出的源码。如需复现 V3.1.31 发布版，请直接使用发布包中的位流。
 
+---
+
 <a name="tang-nano-9k-project"></a>
 
 ## 原版 9K 工程
 
-仓库保留了 hi631 的 Tang Nano 9K 工程。以下是作者在 Qiita 上发表的日文文章。
+以下文章和截图展示了 **[hi631 的 Tang Nano 9K 上游项目](https://github.com/hi631/tang-nano-9K)的主要成果**。hi631 在 9K 上运行了 BASIC、CP/M 和 DOS，还为 NES 实现了 USB 手柄、HDMI 音频输出和 SD 卡启动。本项目的 4K 移植以其中的 NES 工程为基础。
+
+下列链接指向 hi631 在 Qiita 上发表的日文原文。
 
 1. [在 Tang Nano 9K 上运行 BASIC](https://qiita.com/hi631/items/9c0428a3f046c7b1db47)
 2. [在 Tang Nano 9K 上运行 CP/M-80](https://qiita.com/hi631/items/cffb0329c0eb778cff21)

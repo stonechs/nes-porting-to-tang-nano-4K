@@ -72,13 +72,14 @@ powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1
 powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\test.ps1
 ```
 
+---
+
 ## Tang Nano 9K project
 
-I tried various things that can be done with Tang-Nano-9K
-<br>
-The explanation is described in Qiita. (Japanese)
-<br>
-<br>
+The articles and screenshots below highlight the **main achievements of [hi631’s upstream Tang Nano 9K project](https://github.com/hi631/tang-nano-9K)**. On the 9K, hi631 ran BASIC, CP/M and DOS, and added USB gamepad support, HDMI audio and SD card boot to the NES implementation that formed the basis of this 4K port.
+
+The links below lead to hi631’s articles on Qiita (in Japanese).
+
 1.[Run Basic with Tang-Nano-9K](https://qiita.com/hi631/items/9c0428a3f046c7b1db47)
 <br>
 2.[Running CPM80 (now) with Tang-Nano-9K](https://qiita.com/hi631/items/cffb0329c0eb778cff21)
