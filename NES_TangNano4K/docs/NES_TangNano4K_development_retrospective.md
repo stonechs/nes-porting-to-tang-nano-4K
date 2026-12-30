@@ -1,5 +1,7 @@
 # Tang Nano 4K NES 移植复盘｜从 9K 移植到 4K，用 2,815 个逻辑单元跑出画面和声音
 
+**简体中文** · [English](NES_TangNano4K_development_retrospective.en.md)
+
 2026-12-29 · 回顾至 V3.1.40（`61006f4`） · [实机录像][gallery] · [已发布的 V3.1.31][release]
 
 最初做这个项目，只是想回答一个问题。

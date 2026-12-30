@@ -7,7 +7,7 @@
 
 Play NES games on a Sipeed Tang Nano 4K with **640×480 HDMI video and 48 kHz audio**. The FPGA runs the 6502, PPU, four audio channels, HyperRAM controller and JTAG loader together. Load a game over USB and use your keyboard as a controller.
 
-[Download V3.1.40](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.40/NES4K_V3.1.40.zip) · [Release notes](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.40) · [Run a game](#run-a-game) · [4K project guide](NES_TangNano4K/README.md) · [Original 9K project](#tang-nano-9k-project)
+[Download V3.1.40](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.40/NES4K_V3.1.40.zip) · [Release notes](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.40) · [Run a game](#run-a-game) · [4K project guide](NES_TangNano4K/README.md) · [Retrospective](NES_TangNano4K/docs/NES_TangNano4K_development_retrospective.en.md) · [Original 9K project](#tang-nano-9k-project)
 
 ## Gameplay with sound
 
@@ -39,7 +39,7 @@ Keep the controller window in focus. Use the **arrow keys** to move, **Z** for A
 
 ## How the NES fits on the 4K
 
-Read the [development retrospective (简体中文)](NES_TangNano4K/docs/NES_TangNano4K_development_retrospective.md) for the porting history, board captures and resource breakdown.
+Read the [development retrospective](NES_TangNano4K/docs/NES_TangNano4K_development_retrospective.en.md) ([简体中文](NES_TangNano4K/docs/NES_TangNano4K_development_retrospective.md)) for the porting history, board captures and resource breakdown.
 
 This port builds on [hi631's Tang Nano 9K project](https://github.com/hi631/tang-nano-9K) and Ludvig Strigeus's fpganes core. The 4K design replaces the 9K board's PSRAM interface with a HyperRAM controller and uses JTAG for both ROM loading and input. Two pulse channels, triangle and noise feed the same 16-bit PCM mix to both HDMI channels. DMC is disabled.
 

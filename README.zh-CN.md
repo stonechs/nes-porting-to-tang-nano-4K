@@ -69,7 +69,7 @@ py -3 .\virtual_controller.py --channel 0
 - **视频和音频。** [两行缓冲](NES_TangNano4K/report/sprite_video_v3.1.26.md)把 256×240 画面放大到 640×480。[HDMI 音频封包电路](NES_TangNano4K/report/hdmi_area_v3.1.20.md)缓存四组立体声采样，在上一包发送结束前暂存下一组采样。
 - **CPU 微码。** 2,048 种操作码与微步骤组合中，有 933 种不可达。译码器利用这些无关项简化逻辑，再通过[共用重复的控制字](NES_TangNano4K/report/cpu_area_v3.1.32.md)减少微码从 BSRAM 移到 LUT 后增加的逻辑开销。
 
-[阅读完整移植复盘](NES_TangNano4K/docs/NES_TangNano4K_development_retrospective.md)，了解从 9K 到 4K 的资源取舍、实板故障排查和各版本的布线结果。
+[阅读完整移植复盘](NES_TangNano4K/docs/NES_TangNano4K_development_retrospective.md)（[English](NES_TangNano4K/docs/NES_TangNano4K_development_retrospective.en.md)），了解从 9K 到 4K 的资源取舍、实板故障排查和各版本的布线结果。
 
 ## 构建与测试
 
