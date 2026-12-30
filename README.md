@@ -11,7 +11,9 @@ Play NES games on a Sipeed Tang Nano 4K with **640×480 HDMI video and 48 kHz au
 | [![Pig in a basket beside a cliff as wolves float up on balloons](NES_TangNano4K/docs/screenshots/pig.png)](NES_TangNano4K/docs/videos/pig.mp4) | [![Mario approaching a Goomba and question blocks in World 1-1](NES_TangNano4K/docs/screenshots/mario.png)](NES_TangNano4K/docs/videos/mario.mp4) | [![Balloon Fight with three airborne opponents over the first island](NES_TangNano4K/docs/screenshots/balloon.png)](NES_TangNano4K/docs/videos/balloon.mp4) |
 | [▶ 18 s](NES_TangNano4K/docs/videos/pig.mp4) · [Screenshot](NES_TangNano4K/docs/screenshots/pig.png) | [▶ 15 s](NES_TangNano4K/docs/videos/mario.mp4) · [Screenshot](NES_TangNano4K/docs/screenshots/mario.png) | [▶ 17 s](NES_TangNano4K/docs/videos/balloon.mp4) · [Screenshot](NES_TangNano4K/docs/screenshots/balloon.png) |
 
-Click any image to open its gameplay video with sound. We captured each game over HDMI on a Tang Nano 4K running the **V3.1.40 development build**. All three ROMs passed full JTAG readback. The download above is **V3.1.31**.
+Each screenshot links to a separate MP4. For one-click playback with sound in a local checkout, open the [local video gallery](NES_TangNano4K/docs/videos/index.html) in a browser and click a picture.
+
+We captured each game over HDMI on a Tang Nano 4K running the **V3.1.40 development build**. All three ROMs passed full JTAG readback. The download above is **V3.1.31**.
 
 ## Run a game
 

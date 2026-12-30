@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NES gameplay · Tang Nano 4K</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #f6f5ef; color: #1d2026; font: 16px/1.5 system-ui, sans-serif }
+  main { width: min(94%, 1580px); margin: clamp(26px, 8vh, 100px) auto }
+  header, figcaption, footer { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap }
+  header, footer, time { font: bold .85rem/1.6 Consolas, monospace; letter-spacing: .055em }
+  header { border-bottom: 2px solid; padding-bottom: 14px }
+  header strong { display: flex; align-items: center; gap: 12px }
+  header strong::before { content: ""; width: 21px; height: 21px; background: #ce372f; clip-path: polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%) }
+  h1 { font-size: clamp(2.2rem, 5vw, 4.6rem); line-height: 1.1; letter-spacing: -.055em; margin: .65em 0 .2em }
+  p, footer, time { color: #555961 }
+  p { margin: 0 0 2rem }
+  section { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(14px, 2vw, 32px) }
+  figure { margin: 0; min-width: 0 }
+  .screen { position: relative; background: #131519; border: 5px solid #1d2026; border-radius: 8px; overflow: hidden }
+  video { display: block; width: 100%; aspect-ratio: 4 / 3; image-rendering: pixelated }
+  button { position: absolute; inset: 0; width: 100%; height: 100%; background: transparent; border: 0; cursor: pointer }
+  button::before { content: ""; position: absolute; inset: 0; margin: auto; width: 60px; height: 60px; background: #c42f29; border-radius: 50%; box-shadow: 0 2px 14px #0006; border: 3px solid white }
+  button::after { content: ""; position: absolute; inset: 0 0 0 6px; margin: auto; width: 0; height: 0; border: 12px solid transparent; border-left: 19px solid white; border-right: 0 }
+  button:hover::before, button:focus-visible::before { background: #e02d25; transform: scale(1.1) }
+  button:focus-visible { outline: 4px solid white; outline-offset: -5px }
+  figcaption { margin: .65rem 0 1rem; font-weight: 700; font-size: 1.2rem }
+  footer { border-top: 1px solid #b9bab6; padding-top: 1rem; margin-top: 1.5rem }
+  @media (max-width: 850px) { section { grid-template-columns: 1fr } main { width: min(92%, 640px) } }
+</style>
+<main>
+  <header><strong>TANG NANO 4K</strong><span>FPGA / NES</span></header>
+  <h1>NES gameplay</h1>
+  <p>Click a picture to play with sound. Starting another clip pauses the current one.</p>
+  <section aria-label="HDMI gameplay recordings">
+    <figure>
+      <div class="screen"><video controls playsinline preload="none" poster="../screenshots/pig.png" src="pig.mp4" aria-label="Pig"></video></div>
+      <figcaption>Pig <time datetime="PT18S">00:18</time></figcaption>
+    </figure>
+    <figure>
+      <div class="screen"><video controls playsinline preload="none" poster="../screenshots/mario.png" src="mario.mp4" aria-label="Mario"></video></div>
+      <figcaption>Mario <time datetime="PT15S">00:15</time></figcaption>
+    </figure>
+    <figure>
+      <div class="screen"><video controls playsinline preload="none" poster="../screenshots/balloon.png" src="balloon.mp4" aria-label="Balloon Fight"></video></div>
+      <figcaption>Balloon Fight <time datetime="PT17S">00:17</time></figcaption>
+    </figure>
+  </section>
+  <footer><span>HDMI CAPTURE · 640 × 480 · 30 FPS</span><span>V3.1.40 · DEVELOPMENT BUILD</span></footer>
+</main>
+<script>
+  const clips = document.querySelectorAll('video');
+  for (const clip of clips) {
+    const cover = document.createElement('button');
+    cover.setAttribute('aria-label', 'Play ' + clip.getAttribute('aria-label') + ' with sound');
+    clip.parentElement.append(cover);
+    clip.controls = false;
+    cover.addEventListener('click', () => {
+      cover.hidden = true;
+      clip.controls = true;
+      clip.play().catch(() => {
+        if (clip.error) clip.parentElement.insertAdjacentText('beforeend', 'Could not play ' + clip.getAttribute('src'));
+      });
+    });
+    clip.addEventListener('play', () => {
+      for (const other of clips) if (other !== clip) other.pause();
+    });
+    clip.addEventListener('ended', () => {
+      clip.controls = false;
+      clip.load();
+      cover.hidden = false;
+    });
+  }
+</script>
+</html>
