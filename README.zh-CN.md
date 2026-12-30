@@ -1,0 +1,119 @@
+<table>
+  <tr>
+    <td align="center" width="110"><a href="./README.md" lang="en">English</a></td>
+    <td align="center" width="110"><strong>简体中文</strong></td>
+  </tr>
+</table>
+
+# 在 Tang Nano 4K 上运行有声 NES
+
+**[▶ 在线看实机演示](https://stonechs.github.io/nes-porting-to-tang-nano-4K/)** · 《三只小猪》《超级马里奥兄弟》《气球大战》均为 HDMI 实机录制，带游戏原声。
+
+一块 Sipeed Tang Nano 4K 就能运行 NES 游戏，通过同一根 HDMI 线输出 **640×480 画面和 48 kHz 音频**。6502 CPU、PPU、四路音频、HyperRAM 控制器和 JTAG 加载器都在 FPGA 上运行。电脑只需通过 USB 加载游戏，再用键盘充当手柄。
+
+[下载 V3.1.31](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.31/NES4K_V3.1.31.zip) · [发布说明](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.31) · [运行游戏](#run-a-game) · [4K 工程说明](NES_TangNano4K/README.md) · [移植复盘](docs/NES_TangNano4K_development_retrospective.md) · [原版 9K 工程](#tang-nano-9k-project)
+
+## 有声实机演示
+
+| 《三只小猪》 · `pig.nes` | 《超级马里奥兄弟》 · `mario.nes` | 《气球大战》 · `balloon.nes` |
+| :---: | :---: | :---: |
+| [![《三只小猪》里，小猪坐在悬崖旁的吊篮中，狼乘气球升起](NES_TangNano4K/docs/screenshots/pig.png)](https://stonechs.github.io/nes-porting-to-tang-nano-4K/videos/pig.mp4) | [![马里奥在 1-1 关走向栗宝宝和问号砖块](NES_TangNano4K/docs/screenshots/mario.png)](https://stonechs.github.io/nes-porting-to-tang-nano-4K/videos/mario.mp4) | [![《气球大战》第一座小岛上空的三名对手](NES_TangNano4K/docs/screenshots/balloon.png)](https://stonechs.github.io/nes-porting-to-tang-nano-4K/videos/balloon.mp4) |
+| [▶ 18 秒](https://stonechs.github.io/nes-porting-to-tang-nano-4K/videos/pig.mp4) · [查看截图](NES_TangNano4K/docs/screenshots/pig.png) | [▶ 15 秒](https://stonechs.github.io/nes-porting-to-tang-nano-4K/videos/mario.mp4) · [查看截图](NES_TangNano4K/docs/screenshots/mario.png) | [▶ 17 秒](https://stonechs.github.io/nes-porting-to-tang-nano-4K/videos/balloon.mp4) · [查看截图](NES_TangNano4K/docs/screenshots/balloon.png) |
+
+点击截图即可在浏览器中播放对应视频，也可以[在同一页面观看三段演示](https://stonechs.github.io/nes-porting-to-tang-nano-4K/)。如需离线观看，下载完整仓库后，在本地打开 `NES_TangNano4K/docs/videos/index.html`。
+
+三段视频录自 **V3.1.40 开发版**，三个游戏的 ROM 都通过了 JTAG 全量回读校验。上方下载链接提供的是 **V3.1.31 发布版**。
+
+<a name="run-a-game"></a>
+
+## 运行游戏
+
+请自备 **Mapper 0（NROM）** 格式的 iNES 游戏文件。支持 16 或 32 KiB PRG，以及 8 KiB CHR ROM 或 CHR RAM。加载器暂不支持 NES 2.0、带 Trainer 的 ROM 和四屏镜像。
+
+1. **连接开发板。** 用 USB 线连接 Windows 电脑，用 HDMI 线连接显示器。安装带 Tkinter 的 Python 3 和 Gowin Programmer，后者提供 `ftd2xx.dll`。
+2. **下载位流。** 解压发布包，在 Gowin Programmer 中选择 **SRAM Program and Verify**，将 `NES4K_V3.1.31.fs` 写入易失 SRAM，Flash 保持不变。校验完成后释放 JTAG 连接。
+3. **加载游戏并打开虚拟手柄。** 在[发布包目录](NES_TangNano4K/dist/V3.1.31/README.md)打开 PowerShell，将第一条命令中的路径换成自己的 ROM 路径。加载器会让主机保持复位，写入 ROM 并逐字回读，校验通过后解除复位。再运行第二条命令打开手柄窗口。
+
+```powershell
+py -3 .\load_rom_user1.py "D:\path\game.nes" --channel 0
+py -3 .\virtual_controller.py --channel 0
+```
+
+如果 Gowin 的安装位置与脚本默认路径不同，请在两条命令末尾都加上 `--ftd2xx "D:\path\ftd2xx.dll"`，并替换成实际文件路径。
+
+### 键盘手柄
+
+保持虚拟手柄窗口处于前台。切换到其他窗口时，脚本会自动松开所有按键。
+
+| 键盘 | NES 手柄 |
+|---|---|
+| ↑ ↓ ← → | 方向键 |
+| Z | A |
+| X | B |
+| 回车 | Start（开始） |
+| 空格 | Select（选择） |
+
+**换游戏时**，先关闭手柄窗口，再用新的 ROM 路径依次运行上面两条命令。只要开发板没有断电，就无需重新下载位流。
+
+## 怎样把有声 NES 装进 4K
+
+这个项目基于 [hi631 的 Tang Nano 9K 工程](https://github.com/hi631/tang-nano-9K)和 Ludvig Strigeus 的 fpganes 内核。移植到 4K 后，我们把原先的 PSRAM 接口换成了自研 HyperRAM 控制器，通过 JTAG 加载 ROM 和接收手柄输入。两路脉冲波、一路三角波和一路噪声混合成 16 位 PCM，HDMI 左右声道输出相同的混音。DMC 未启用。
+
+在保留四路音频的情况下，V3.1.19 到 V3.1.40 的**整机布线后逻辑用量降低了 38.0%**。V3.1.40 在 GW1NSR-4C 上用了 2,704 个 LUT 和 111 个 ALU，合计 **2,815 / 4,608 Logic**。
+
+| 版本 | Logic / 4,608 | BSRAM / 10 | 主要变化 |
+|---|---:|---:|---|
+| [V3.1.19](NES_TangNano4K/docs/black_screen_nrom_v3.1.19.md) | 4,543 | 10 | NROM 游戏支持 HDMI 音频输出 |
+| [V3.1.28](NES_TangNano4K/docs/compact_hyperram_v3.1.28.md) | 3,142 | 10 | 用底层 I/O 原语重写 HyperRAM PHY，每次传输一个 32 位字 |
+| [V3.1.29](NES_TangNano4K/docs/area_v3.1.29.md) | 2,803 | 10 | 音频通道共用运算电路，查表分时使用 RAM 读口 |
+| [V3.1.31](NES_TangNano4K/docs/microcode_joint_v3.1.31.md) | 2,972 | 9 | 发布版用 LUT 实现 CPU 微码，腾出一块 BSRAM |
+| [V3.1.36](NES_TangNano4K/docs/project_status.md) | 2,881 | 9 | 主线 RTL 对应提交 `401385e` |
+| V3.1.40 | 2,815 | 9 | 本地实板开发版 `61006f4`，优化 CPU 译码，恢复 USER1 两级采样 |
+
+- **存储访问。** 8 位 CPU 从缓存的 32 位 PRG 字中取出所需字节。HyperRAM 控制器每次只传一个对齐的字。CHR 和名称表放在片内，PPU 取图时无需等待外存。
+- **存储和运算复用。** 每个 CPU 周期有三个 PPU 点。每个点给精灵求值保留一次 RAM 读取机会，另一次由操作码译码和两张音频混音表轮流使用。四个音频通道各自保存状态，共用一套更新电路。
+- **视频和音频。** [两行缓冲](NES_TangNano4K/docs/sprite_video_v3.1.26.md)把 256×240 画面放大到 640×480。[HDMI 音频封包电路](NES_TangNano4K/docs/hdmi_area_v3.1.20.md)缓存四组立体声采样，在上一包发送结束前暂存下一组采样。
+- **CPU 微码。** 2,048 种操作码与微步骤组合中，有 933 种不可达。译码器利用这些无关项简化逻辑，再通过[共用重复的控制字](NES_TangNano4K/docs/cpu_area_v3.1.32.md)减少微码从 BSRAM 移到 LUT 后增加的逻辑开销。
+
+[阅读完整移植复盘](docs/NES_TangNano4K_development_retrospective.md)，了解从 9K 到 4K 的资源取舍、实板故障排查和各版本的布线结果。
+
+## 构建与测试
+
+FPGA 构建使用 Gowin EDA V1.9.11.03 Education。仿真回归需要 Verilator、Visual Studio C++ Build Tools 和 Python。请在仓库根目录执行以下命令。
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1
+powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\test.ps1
+```
+
+脚本构建和测试的是当前检出的源码。如需复现 V3.1.31 发布版，请直接使用发布包中的位流。
+
+<a name="tang-nano-9k-project"></a>
+
+## 原版 9K 工程
+
+仓库保留了 hi631 的 Tang Nano 9K 工程。以下是作者在 Qiita 上发表的日文文章。
+
+1. [在 Tang Nano 9K 上运行 BASIC](https://qiita.com/hi631/items/9c0428a3f046c7b1db47)
+2. [在 Tang Nano 9K 上运行 CP/M-80](https://qiita.com/hi631/items/cffb0329c0eb778cff21)
+3. [在 Tang Nano 9K 上运行 CP/M-68K](https://qiita.com/hi631/items/dd2eb4f89e73a66f532f)
+4. [用单颗 FPGA 运行 DOS](https://qiita.com/hi631/items/8b847f3415743b602766)
+5. [用单颗 FPGA 运行 NES](https://qiita.com/hi631/items/27330b1d433ea947a13d)
+6. [通过 USB 为 NES 连接游戏手柄](https://qiita.com/hi631/items/4f263ca676e4be14b9f8)
+7. [用 DRAM 实现 CHR ROM，支持更大容量的卡带](https://qiita.com/hi631/items/e171fe63a5e93fd410f8)
+8. [通过 HDMI 输出 NES 音频并从 SD 卡启动](https://qiita.com/hi631/items/7079518a6d49ee9f7b21)
+
+### CP/M-68K
+
+![CP/M-68K 硬件与接线](https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/159764/04bb533a-64a9-0db2-2c0f-77b1332238f6.jpeg)
+![CP/M-68K 运行画面](https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/159764/ff26e75b-a2c7-96b1-a79f-c0a3e1f35949.jpeg)
+
+### DOS
+
+![DOS 硬件与接线](https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/159764/81a0ebfa-e9f2-d781-0b1c-865803d10830.jpeg)
+![DOS 运行画面](https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/159764/c19e357a-5f68-42fd-7972-9b0480a0034c.jpeg)
+
+### NES
+
+![NES 硬件与接线](https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/159764/435c4344-4c81-e7c0-7587-43263bf0ed56.jpeg)
+![NES 运行画面](https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/159764/ac3194fa-8cd1-27ce-225a-1ec7147433b2.jpeg)
