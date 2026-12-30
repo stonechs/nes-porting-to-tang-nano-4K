@@ -92,7 +92,7 @@ FHJK 布线为 4080 LUT + 238 ALU，合计 4318 / 4608 Logic，2663 / 3456 FF，
 在本轮工作树根目录运行。基线对照依赖本地 Git 中的 V3.1.20 提交。
 
 ```powershell
-$tests = '.\NES_TangNano4K\NES\fpganes_4k\tests'
+$tests = '.\NES_TangNano4K\tests'
 powershell -ExecutionPolicy Bypass -File "$tests\run_hdmi_ecp5_tb.ps1" -CompareBaseline
 powershell -ExecutionPolicy Bypass -File "$tests\run_hdmi_ecp5_tb.ps1" -CompareBaseline -Generic
 powershell -ExecutionPolicy Bypass -File "$tests\run_hdmi_ecp5_tb.ps1"

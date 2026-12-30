@@ -57,14 +57,14 @@ SDC 仅更新注释，未增加例外。STA 未给出 150 MHz 串并转换参考
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1
-$t = '.\NES_TangNano4K\NES\fpganes_4k\tests'
+$t = '.\NES_TangNano4K\tests'
 powershell -ExecutionPolicy Bypass -File "$t\run_compact_hyperram_tb.ps1"
 ```
 
 新增脚本使用 Icarus Verilog 14.0 和本机 Gowin gw1n 的 `prim_sim.v`。可以用 `-ToolRoot` 和 `-PrimLib` 指定安装位置。Icarus 要求先声明后引用，脚本仅在 `impl/sim/compact` 内提前声明部分信号，保留原驱动和表达式。综合直接使用仓库 RTL。四处常量调试输出有空敏感列表警告，测试不读取这些输出。
 
-- [引脚测试](../NES/fpganes_4k/tests/compact_hyperram_tb.sv) 使用真实原语仿真库和[数字存储模型](../NES/fpganes_4k/tests/hyperbus_fixture.sv)。完成 192 笔写和 97 笔正常读检查，覆盖 16 种字节掩码、错误 CR0 回读、缺失或不完整的 RWDS、重试和事务中复位。12 组离散延迟从 1.3 到 6.8 ns，交替叠加 ±0.1 ns 偏斜。正常读请求到 ACK 为 23 个用户周期，约 307 ns。首次 CPU 采样在第 28 拍，模型内相差 5 拍，约 67 ns。此数字不包含真实芯片与 PCB 延迟。
-- [集成测试](../NES/fpganes_4k/tests/compact_nes_tb.sv) 从 USER1 主机的总线侧写入并回读 71 个 PRG 字，写入 mapper 配置和有效标记。实际 CPU 从复位向量取指，执行合成测试程序，向 $4014 写入 $81。逐字节核对 256 次 $2004 写入及 CPU 本地 RAM 结果。CPU 和 DMA 共完成 71 次外存访问，首次采样错过 0 次。未仿真物理 TCK 和 HDMI 接收端。
+- [引脚测试](../tests/compact_hyperram_tb.sv) 使用真实原语仿真库和[数字存储模型](../tests/hyperbus_fixture.sv)。完成 192 笔写和 97 笔正常读检查，覆盖 16 种字节掩码、错误 CR0 回读、缺失或不完整的 RWDS、重试和事务中复位。12 组离散延迟从 1.3 到 6.8 ns，交替叠加 ±0.1 ns 偏斜。正常读请求到 ACK 为 23 个用户周期，约 307 ns。首次 CPU 采样在第 28 拍，模型内相差 5 拍，约 67 ns。此数字不包含真实芯片与 PCB 延迟。
+- [集成测试](../tests/compact_nes_tb.sv) 从 USER1 主机的总线侧写入并回读 71 个 PRG 字，写入 mapper 配置和有效标记。实际 CPU 从复位向量取指，执行合成测试程序，向 $4014 写入 $81。逐字节核对 256 次 $2004 写入及 CPU 本地 RAM 结果。CPU 和 DMA 共完成 71 次外存访问，首次采样错过 0 次。未仿真物理 TCK 和 HDMI 接收端。
 - 既有 21 组回归全部通过。按 `run_<名称>_tb.ps1` 分别运行 ppu_unit_core、sprite_dma、nes4k_hyperram_dma_integration、hyperram_oam_dma、ppu_sprite_pipeline、ppu_top_sprite、ppu_oam_palette、ppu_sprite_frame_count、ppu_sprite_window_probe、ppu_sprite0_reanchor、ppu_overflow_reanchor、apu_rom、hdmi_ecp5、simple2x_scaler、frame_reanchor_end_to_end、gowin_hyperram_word、nrom_loader_word。另跑两组 DMA 的 `-NoDmc`、nrom_prg_start 的 `-SharedPPU`、hdmi_ecp5 的 `-CompareBaseline`。其中单独编译旧内存路径的测试只证明兼容性，新控制器由上述两项专测覆盖。日志保留在本地 `build/regression/`。
 
 ## 构建留档与下一步

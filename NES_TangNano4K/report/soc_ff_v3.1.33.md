@@ -81,7 +81,7 @@ CPU 每三点提供六个通道时隙，前四个依次更新四个通道，末�
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1
-$tests = 'NES/fpganes_4k/tests'
+$tests = 'tests'
 foreach ($name in 'apu_slots','compact_hyperram','chr_write_window','jtag_busy_guard','nes4k_virtual_controller','user2_scan','ppu_sprite_pipeline') {
     powershell -NoProfile -ExecutionPolicy Bypass -File "$tests/run_${name}_tb.ps1"
     if ($LASTEXITCODE) { throw $name }

@@ -43,7 +43,7 @@
 ```powershell
 New-Item -ItemType Directory -Force NES/fpganes_4k/impl/cpu39 | Out-Null
 python tools/generate_microcode_joint_lut.py NES/fpganes/src/MicroCode.v --dont-care --reachable NES/fpganes_4k/impl/cpu39/check.hex
-$t = if (Test-Path 'tests/run_cpu_gowin_addsub_tb.ps1') { 'tests' } else { 'NES/fpganes_4k/tests' }
+$t = 'tests'
 powershell -NoProfile -ExecutionPolicy Bypass -File "$t/run_microcode_joint_tb.ps1"
 powershell -NoProfile -ExecutionPolicy Bypass -File "$t/run_cpu_gowin_addsub_tb.ps1"
 powershell -NoProfile -ExecutionPolicy Bypass -File "$t/run_cpu_regression.ps1"

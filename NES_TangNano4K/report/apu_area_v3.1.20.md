@@ -57,7 +57,7 @@ APU 少 18 LUT（3.15%），多 1 FF。整机布线由 4080 LUT + 238 ALU 降到
 在实验工作树根目录执行。逐拍对照要求本地 Git 保留 `722e1be`，脚本会从该提交提取整份原版 APU 并重命名各模块，其他测试不依赖历史提交。
 
 ```powershell
-$tests = '.\NES_TangNano4K\NES\fpganes_4k\tests'
+$tests = '.\NES_TangNano4K\tests'
 powershell -ExecutionPolicy Bypass -File "$tests\run_apu_timer_regression_tb.ps1" -CompareBaseline
 powershell -ExecutionPolicy Bypass -File "$tests\run_apu_timer_regression_tb.ps1"
 powershell -ExecutionPolicy Bypass -File "$tests\run_apu_rom_tb.ps1"

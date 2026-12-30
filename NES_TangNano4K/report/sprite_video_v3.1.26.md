@@ -64,7 +64,7 @@ A 在 RTL 中省掉一次数据和标签复制，但整机 FF 未减少，空闲
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1
-$tests = '.\NES_TangNano4K\NES\fpganes_4k\tests'
+$tests = '.\NES_TangNano4K\tests'
 foreach ($name in @('ppu_unit_core','sprite_dma','nes4k_hyperram_dma_integration',
     'hyperram_oam_dma','ppu_sprite_pipeline','ppu_top_sprite','ppu_oam_palette',
     'ppu_sprite_frame_count','ppu_sprite_window_probe','ppu_sprite0_reanchor',

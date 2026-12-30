@@ -78,7 +78,7 @@ V3.1.23 的二级 OAM 只用 32 字节，已独占一块 SDPB。原来的音频�
 从实验工作树根目录执行，仿真使用 Verilator 5.055 devel、VS 2022 C++ Build Tools。高云原语测试加载 `gw1n/prim_sim.v`。
 
 ```powershell
-$tests = '.\NES_TangNano4K\NES\fpganes_4k\tests'
+$tests = '.\NES_TangNano4K\tests'
 foreach ($name in @('apu_rom','nes_clock_gen','ppu_sprite_pipeline','ppu_top_sprite',
     'ppu_unit_core','ppu_ppudata_stress','ppu_sprite_frame_count','ppu_sprite_window_probe',
     'apu_dmc_trim','hdmi_ecp5','frame_reanchor_end_to_end')) {

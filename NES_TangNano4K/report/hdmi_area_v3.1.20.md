@@ -107,7 +107,7 @@ A 没动 BCH 源码，独立综合的 assembler 行仍从 311 降至 250 LUT。�
 本次使用提交 `cb9617f` 对应的 `candidate/NES4K.fs`，完整 SHA256 见下表。原始日志保存在本机 `build/hdmi/board_cb9617f/`。
 
 - **下载校验**　GW1NSR-4C，ID `0x0100981B`。Gowin Programmer 以 2.5 MHz 执行 SRAM Program and Verify，回读校验通过，未写 Flash。
-- **数据通路**　使用 `diagnostics/gowin_hyperram_cpu/nrom_prg_to_chr.py` 生成三组不同的 PRG 数据，每轮 USER1 写入并比对 18434 个字。CPU 从 PRG 分散读取，经 PPU 写入 CHR，三轮各 256 字节，共 768 字节全部匹配。三轮回读前八字节分别是 `1888fb08fb387a38`、`0a8320e89b9d9dc2`、`4378ba772f77428b`。
+- **数据通路**　使用 [当时的诊断脚本](https://github.com/stonechs/nes-porting-to-tang-nano-4K/blob/V3.1.40/NES_TangNano4K/diagnostics/gowin_hyperram_cpu/nrom_prg_to_chr.py) 生成三组不同的 PRG 数据，每轮 USER1 写入并比对 18434 个字。CPU 从 PRG 分散读取，经 PPU 写入 CHR，三轮各 256 字节，共 768 字节全部匹配。三轮回读前八字节分别是 `1888fb08fb387a38`、`0a8320e89b9d9dc2`、`4378ba772f77428b`。
 - **游戏验证**　加载本机 `pig.NES`，18434 个字全量回读匹配，恢复运行后 USER2 为 `0x00`，虚拟手柄已重新打开。用户现场确认运行正常。
 - **验证范围**　未独立测量 HDMI 差分信号、音频电平或长时间稳定性。全局 STA 仍有 967 个 setup 违例端点。
 
@@ -116,7 +116,7 @@ A 没动 BCH 源码，独立综合的 assembler 行仍从 311 降至 250 LUT。�
 在实验工作树根目录执行。完整构建使用原 `fpganes_4k.gprj`、`run_all.tcl` 和 SDC。要复现基线，请在单独的 `3fb858c` 工作树运行相同的构建命令。
 
 ```powershell
-$tests = '.\NES_TangNano4K\NES\fpganes_4k\tests'
+$tests = '.\NES_TangNano4K\tests'
 powershell -ExecutionPolicy Bypass -File "$tests\run_hdmi_ecp5_tb.ps1" -CompareBaseline
 powershell -ExecutionPolicy Bypass -File "$tests\run_hdmi_ecp5_tb.ps1"
 foreach ($case in 'simple2x_scaler','frame_reanchor_end_to_end','ppu_sprite0_reanchor','ppu_overflow_reanchor','ppu_nametable_falling_edge','ppu_ppudata_stress','chr_write_window') {

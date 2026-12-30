@@ -119,7 +119,7 @@ PC 工具实现于 `tools/virtual_controller.py`，使用 Python 标准库 Tkint
 - `NES/fpganes/src/jtag_loader/jtag_user1_word_loader_sync_ip.v`，识别新的手柄状态操作码并生成系统时钟域状态输出。
 - `NES/fpganes/src/jtag_loader/gw_jtag_user1_word_loader.v` 及必要的备用接收实现，传递状态接口。
 - `NES/fpganes/src/NES_TN4K.v`，接收寄存器并并入控制器输入锁存值。
-- `NES/fpganes_4k/tests/`，新增 JTAG 状态命令和 NES 手柄串行读取测试。
+- `tests/`，新增 JTAG 状态命令和 NES 手柄串行读取测试。
 - 单独的 PC Python 工具及其使用说明。
 
 此功能无需修改 `cpu.v`、`ppu.v` 或 `nes.v` 的游戏逻辑。完成后版本号建议按工程约定从 V2.0.1 起递增。

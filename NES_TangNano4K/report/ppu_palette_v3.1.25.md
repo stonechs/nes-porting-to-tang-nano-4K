@@ -85,7 +85,7 @@ V3.1.24 已用满十块 BSRAM，主 OAM 只使用其中一块的 256 字节。�
 在实验工作树根目录执行。使用 Verilator 5.055 devel、VS 2022 C++ Build Tools 和 Gowin 的 `gw1n/prim_sim.v`。NROM 启动脚本通过 Git Bash 和 MinGW 构建。
 
 ```powershell
-$tests = '.\NES_TangNano4K\NES\fpganes_4k\tests'
+$tests = '.\NES_TangNano4K\tests'
 foreach ($name in @('apu_rom','nes_clock_gen','ppu_sprite_pipeline','ppu_top_sprite',
     'ppu_unit_core','ppu_ppudata_stress','ppu_sprite_frame_count','ppu_sprite_window_probe',
     'apu_dmc_trim','hdmi_ecp5','frame_reanchor_end_to_end','ppu_oam_palette','nrom_prg_start')) {
@@ -97,8 +97,8 @@ powershell -ExecutionPolicy Bypass -File "$tests\run_nrom_prg_start_tb.ps1" -Sha
 powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1
 ```
 
-- [共享调色板对照](../NES/fpganes_4k/tests/ppu_oam_palette_tb.sv)在实际消费边沿对比独立调色板与新共享实现。93,836 拍无差异，含 59,204 次颜色变化、1,710 个精灵像素、424 次两块存储同时写入。覆盖初始化、32 个调色板地址、写屏蔽、灰度、CE、全部 256 个主 OAM 地址和渲染。
-- [CPU 指令级回读](../NES/fpganes_4k/tests/nrom_prg_start_tb.sv)启用两块共享 RAM，用合成测试程序从 $2004、$2007 读回，再检查 CPU 向零页写出的值。OAM 属性写入 FF 后读回 E3，调色板 $3F01 写入 2A 后读回 2A。PRG 应答模型等待计数 0、7、30 下各通过两次检查，随后启用渲染。计数是仿真激励，不能据此推断实际 HyperRAM 访问时间。
+- [共享调色板对照](../tests/ppu_oam_palette_tb.sv)在实际消费边沿对比独立调色板与新共享实现。93,836 拍无差异，含 59,204 次颜色变化、1,710 个精灵像素、424 次两块存储同时写入。覆盖初始化、32 个调色板地址、写屏蔽、灰度、CE、全部 256 个主 OAM 地址和渲染。
+- [CPU 指令级回读](../tests/nrom_prg_start_tb.sv)启用两块共享 RAM，用合成测试程序从 $2004、$2007 读回，再检查 CPU 向零页写出的值。OAM 属性写入 FF 后读回 E3，调色板 $3F01 写入 2A 后读回 2A。PRG 应答模型等待计数 0、7、30 下各通过两次检查，随后启用渲染。计数是仿真激励，不能据此推断实际 HyperRAM 访问时间。
 - 共享 TND 与原混音值对照 2,356 组，OAM 比较 6,261 次，四通道运行 35,000 拍通过。APU 基线对照覆盖每通道 32,768 组扫频输入和 1,411,798 拍。
 - 时钟、精灵流水线、PPU 核心、PPUDATA、帧计数和窗口探针、DMC 裁剪、HDMI 640×480 与 48 kHz 音频封包、帧同步专项通过。
 

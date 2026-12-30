@@ -75,7 +75,7 @@ powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1
 powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\test.ps1
 ```
 
-覆盖名称表下降沿访问、PPUDATA、CHR/JTAG 写入窗口和 HyperRAM 控制器。需要 OSS CAD Suite Verilator、Visual Studio C++ Build Tools，部分脚本还需要 Python。更多测试脚本位于 `NES/fpganes_4k/tests`。
+专项回归覆盖 CPU、PPU、APU、HDMI、HyperRAM、JTAG 和虚拟手柄。测试脚本、仿真模型及参考数据集中在 [tests/](tests/)，仿真产物写入 `build/<版本号>/sim/`。运行完整回归需要 OSS CAD Suite（Verilator 和 Icarus Verilog）、Visual Studio C++ Build Tools、Python、Git Bash 和 Gowin 仿真库。
 
 ## ROM 加载（V2.0.8）
 

@@ -64,7 +64,7 @@ Logic 占 60.83%，CLS 占 85.07%。四个通道要保留独立状态，时分�
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1
-$t = '.\NES_TangNano4K\NES\fpganes_4k\tests'
+$t = '.\NES_TangNano4K\tests'
 foreach ($name in 'cpu_stress','cpu_local_ppu','ppu_sprite_pipeline','ppu_oam_palette','simple2x_scaler','apu_slots','compact_hyperram') {
     powershell -NoProfile -ExecutionPolicy Bypass -File "$t\run_${name}_tb.ps1"
     if ($LASTEXITCODE) { throw $name }
@@ -74,9 +74,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$t\run_hdmi_ecp5_tb.ps1" -C
 powershell -NoProfile -ExecutionPolicy Bypass -File "$t\run_nes4k_hyperram_dma_integration_tb.ps1" -NoDmc
 ```
 
-- [APU 与译码对照](../NES/fpganes_4k/tests/apu_slots_tb.sv) 通过 100000 个 CPU 使能、106 次半帧事件，比较四通道值、状态、IRQ、奇偶相位和对齐后的 PCM。循环遍历 256 个操作码，对照原组合译码并检查状态 1 的写使能。另在本地穷举 262144 种加减输入，结果、进位和溢出与 V3.1.28 一致。
+- [APU 与译码对照](../tests/apu_slots_tb.sv) 通过 100000 个 CPU 使能、106 次半帧事件，比较四通道值、状态、IRQ、奇偶相位和对齐后的 PCM。循环遍历 256 个操作码，对照原组合译码并检查状态 1 的写使能。另在本地穷举 262144 种加减输入，结果、进位和溢出与 V3.1.28 一致。
 - CPU 压力、工作 RAM 镜像、精灵流水线、OAM 与调色板、缩放、无 DMC 的 DMA 集成和共享模式下的 NROM 启动通过。共享 NROM 测试覆盖 0、7、30 拍三种响应延迟。HDMI 对照通过 840000 像素、399 个音频采样包与三路 TMDS。
-- [加载地址](../NES/fpganes_4k/tests/loader_bounds_tb.sv) 遍历 18440 个字地址并拒绝越界和非对齐地址。单独按关闭诊断的配置验证桥读写。HyperRAM 原语模型通过 97 次读和 192 次写。全系统数字模型核对两段启动等待、71 个加载字、256 字节 DMA 和 71 次 CPU/DMA 外存访问，首次采样错过 0 次。四处常量调试输出的空敏感列表告警仍在。
+- [加载地址](../tests/loader_bounds_tb.sv) 遍历 18440 个字地址并拒绝越界和非对齐地址。单独按关闭诊断的配置验证桥读写。HyperRAM 原语模型通过 97 次读和 192 次写。全系统数字模型核对两段启动等待、71 个加载字、256 字节 DMA 和 71 次 CPU/DMA 外存访问，首次采样错过 0 次。四处常量调试输出的空敏感列表告警仍在。
 - PNR 域内 Fmax 为 HyperRAM 用户 79.046 MHz、PPU 9.636 MHz、共享时隙 54.699 MHz、HDMI 像素 63.432 MHz。对应目标为 75、5.357、10.714、25.2 MHz。新增双向报告中 PPU 到共享时钟最差 setup/hold 为 +18.173/+54.358 ns，反向为 +11.252/+43.000 ns。没有新增时序例外。
 - 全局仍有 251 个 setup、0 个 hold 违例端点。最差报告为 HyperRAM 返回字到 CHR 写数据端 −25.877 ns。150 MHz 串并转换域未给出 Fmax。全局时序尚未签核。未运行整个 test.ps1，未上板，未修改正式 dist。下一步用易失 SRAM 验证实际游戏、音频、手柄和长时间运行。
 

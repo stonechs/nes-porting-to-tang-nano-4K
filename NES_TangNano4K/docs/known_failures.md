@@ -4,7 +4,7 @@
 
 基线 36f6dfd，Gowin V1.9.11.03 Education。运行 `powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1` 后，早期仅含 `-to [get_pins ...]` 的三条共享 RAM 输入多周期约束虽然被解析，时序报告对应的 Timing Path Constraint 却显示 `No timing paths to report!`，仍按 13.333 ns 或 6.667 ns 分析。改为显式列出三个源时钟和 SDPB 目标引脚后，实测为 40.000 ns 或 33.333 ns，配套 hold 最小余量为正。分频计数器到使能端保持单周期。修改分频或访问使能后，先核对真实采样边沿，再检查约束命中和保持时间。
 
-最初运行 `NES/fpganes_4k/tests/run_apu_slots_tb.ps1` 报 opcode 00 得到 0000、期望 0002。测试台在追加音频和译码端口时使用了错误的位置顺序，已将共享 RAM 实例改成命名连接。见[复现与结果](../report/soc_ff_v3.1.33.md)。
+最初运行 `tests/run_apu_slots_tb.ps1` 报 opcode 00 得到 0000、期望 0002。测试台在追加音频和译码端口时使用了错误的位置顺序，已将共享 RAM 实例改成命名连接。见[复现与结果](../report/soc_ff_v3.1.33.md)。
 
 ## 2026-12-24 · V3.1.28 · Icarus 展开 NES 内核时无法解析前向引用
 

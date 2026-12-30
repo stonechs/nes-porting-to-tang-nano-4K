@@ -6,7 +6,7 @@
 
 优先评估 OpenMBMC 的单次 32 位读写，用更小的控制器替代 Gowin HyperRAM IP 和 16 B 突发适配。NES 每次通常只需要一个 PRG 字节；是否取消 CPU PRG 字缓存，由无缓存时的首字延迟和 DMA 验证决定。
 
-此前 GW1NSR-4C 独立综合得到 Gowin IP 811 LUT、30 ALU、729 REG，OpenMBMC 244 LUT、15 ALU、114 REG。两者功能和时钟条件不同。新控制器、适配、IO 和时钟逻辑合并后的资源与时序仍需综合及布局布线确认。详见 [开源方案评估](../../3party/README.md)。
+此前 GW1NSR-4C 独立综合得到 Gowin IP 811 LUT、30 ALU、729 REG，OpenMBMC 244 LUT、15 ALU、114 REG。两者功能和时钟条件不同。新控制器、适配、IO 和时钟逻辑合并后的资源与时序仍需综合及布局布线确认。当时的开源方案评估保存在本地，未随工程归档。
 
 ## 2. 当前路径
 
@@ -81,10 +81,10 @@ OpenMBMC 状态序列中，读事务从片选阶段到结束约需 32～44 个 `
 
 ## 参考
 
-- [OpenMBMC 本地源码](../../3party/OpenMBMC/ip_repo/src/openmbmc.v)
+- OpenMBMC 源码（当时的本地快照，未随工程归档）
 - [OpenMBMC 上游说明](https://github.com/micro-FPGA/OpenMBMC/wiki)
 - [现有时钟生成](../NES/fpganes/src/NESClockGen.v)
-- [现有资源与时序报告](resource_timing_features_V2.0.8.md)
+- [V2.0.8 交付说明](../dist/V2.0.8/README.md)
 
 
 ## 96.429 MHz LiteX PHY 实验（2026-12-20）
@@ -133,7 +133,7 @@ Gowin EDA V1.9.11.03 Education 完成综合、布局布线和位流生成。逻�
 
 ### 复现
 
-在实验工作树根目录执行 `powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\NES\fpganes_4k\tests\run_litex_hyperram_bridge_tb.ps1` 和 `powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1`。仿真脚本使用本机 OSS CAD Suite 的 Verilator、C++ 编译器和 Git Bash。布线报告位于 `NES/fpganes_4k/impl/pnr/NES4K_tr_content.html`。生成位流位于同目录的 `NES4K.fs`，仅供实验。
+在实验工作树根目录执行 `powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\tests\run_litex_hyperram_bridge_tb.ps1` 和 `powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1`。仿真脚本使用本机 OSS CAD Suite 的 Verilator、C++ 编译器和 Git Bash。布线报告位于 `NES/fpganes_4k/impl/pnr/NES4K_tr_content.html`。生成位流位于同目录的 `NES4K.fs`，仅供实验。
 
 
 ### 96.429 / 48.214 MHz 定向时序报告

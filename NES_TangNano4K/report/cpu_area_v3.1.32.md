@@ -44,7 +44,7 @@ CPU 的 ALU 单元保持 47，寄存器保持 117。LUT 与 ALU 相加从 599 �
 
 - 自动生成方案的共享乘积项从 244 降到 207。两次完整构建均得到 477 CPU LUT 和 2881 整机 Logic。位流各 784 行，仅第 19 行生成时间不同。
 - 另试过手写的分阶段指令分类。等价测试发现 `$BA`（TSX）及 `$EA`（NOP）在状态 1 被误分类。修正后可达组合全部通过，CPU 占 480 LUT，微码占 164 LUT，整机 Logic 2925。保留资源更少、直接从原表生成的方案。
-- 生成时检查每个命中信号及 B 位的真值覆盖。[测试台](../NES/fpganes_4k/tests/microcode_joint_tb.sv) 使用原表的状态控制位检查后继状态是否都在掩码内，覆盖复位入口、全部取指、分支和进位结果。修改 `NextIR`、`NextState` 或微码表时，需要同时核对后继规则和掩码。
+- 生成时检查每个命中信号及 B 位的真值覆盖。[测试台](../tests/microcode_joint_tb.sv) 使用原表的状态控制位检查后继状态是否都在掩码内，覆盖复位入口、全部取指、分支和进位结果。修改 `NextIR`、`NextState` 或微码表时，需要同时核对后继规则和掩码。
 - 使用 `--dont-care` 再生成与最终 RTL 逐字节一致，掩码与 V3.1.31 相同。1115 个可达地址逐位比对 38 位，另 933 个地址比较 B 表。CE 保持、复位优先级通过。在工作树内另生成关闭 don’t-care 的对照 RTL，用全 1 掩码比对 2048 个地址全部通过。
 
 ## 复现和验证
@@ -52,11 +52,11 @@ CPU 的 ALU 单元保持 47，寄存器保持 117。LUT 与 ALU 相加从 599 �
 在 `NES_TangNano4K` 目录下执行以下命令。
 
 ```powershell
-py -3 tools/generate_microcode_joint_lut.py NES/fpganes/src/MicroCode.v --dont-care --reachable NES/fpganes_4k/tests/microcode_reachable.hex
-powershell -NoProfile -ExecutionPolicy Bypass -File NES/fpganes_4k/tests/run_microcode_joint_tb.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File NES/fpganes_4k/tests/run_cpu_regression.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File NES/fpganes_4k/tests/run_cpu_pc_equivalence_tb.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File NES/fpganes_4k/tests/run_nrom_prg_start_tb.ps1 -SharedPPU
+py -3 tools/generate_microcode_joint_lut.py NES/fpganes/src/MicroCode.v --dont-care --reachable tests/microcode_reachable.hex
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/run_microcode_joint_tb.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/run_cpu_regression.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/run_cpu_pc_equivalence_tb.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/run_nrom_prg_start_tb.ps1 -SharedPPU
 powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1
 ```
 

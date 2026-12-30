@@ -20,8 +20,8 @@
 ## 复现
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\NES\fpganes_4k\tests\run_jtag_hyperram_e2e_tb.ps1 -TckKhz 1000
-powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\NES\fpganes_4k\tests\run_jtag_hyperram_e2e_tb.ps1 -TckKhz 100
+powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\tests\run_jtag_hyperram_e2e_tb.ps1 -TckKhz 1000
+powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\tests\run_jtag_hyperram_e2e_tb.ps1 -TckKhz 100
 ```
 
 默认使用 `NES_TangNano4K/roms/balloon.NES`，可通过 `-Rom` 指定无 trainer 的 iNES 文件。日志可重定向保存。

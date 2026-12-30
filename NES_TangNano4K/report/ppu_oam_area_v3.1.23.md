@@ -63,7 +63,7 @@ DO 组最差 setup 为下降沿 DO[0] 到上升沿 APU 噪声长度计数器 D�
 在本工作树根目录执行以下命令。
 
 ```powershell
-$tests = '.\NES_TangNano4K\NES\fpganes_4k\tests'
+$tests = '.\NES_TangNano4K\tests'
 powershell -ExecutionPolicy Bypass -File "$tests\run_ppu_sprite_pipeline_tb.ps1"
 powershell -ExecutionPolicy Bypass -File "$tests\run_ppu_top_sprite_tb.ps1"
 powershell -ExecutionPolicy Bypass -File "$tests\run_ppu_sprite0_reanchor_tb.ps1"

@@ -35,14 +35,14 @@ $tests = @(
     'run_nes4k_jtag_prg_word_tb.ps1'
 )
 Write-Host 'Running virtual controller Python unit tests'
-& py -3 -B -m unittest discover -s (Join-Path $PSScriptRoot 'NES/fpganes_4k/tests') -p 'test_virtual_controller.py'
+& py -3 -B -m unittest discover -s (Join-Path $PSScriptRoot 'tests') -p 'test_virtual_controller.py'
 if ($LASTEXITCODE -ne 0) { throw "Virtual controller Python tests failed ($LASTEXITCODE)" }
 foreach ($test in $tests) {
     Write-Host "Running $test"
-    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "NES/fpganes_4k/tests/$test")
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "tests/$test")
     if ($LASTEXITCODE -ne 0) { throw "$test failed ($LASTEXITCODE)" }
 }
 Write-Host 'Running NROM startup with shared OAM and palette'
-& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'NES/fpganes_4k/tests/run_nrom_prg_start_tb.ps1') -SharedPPU
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'tests/run_nrom_prg_start_tb.ps1') -SharedPPU
 if ($LASTEXITCODE -ne 0) { throw "Shared PPU startup failed ($LASTEXITCODE)" }
 Write-Host '4K focused regressions passed.'

@@ -14,7 +14,7 @@
 
 ```powershell
 foreach ($name in 'gowin_hyperram_word', 'nrom_loader_word', 'nes4k_hyperram_dma_integration', 'nrom_prg_start', 'hyperram_prg_cache', 'hyperram_oam_dma', 'hyperram_burst16', 'nes4k_req_source_handoff', 'nes4k_jtag_prg_word') {
-    & ".\NES\fpganes_4k\tests\run_${name}_tb.ps1"
+    & ".\tests\run_${name}_tb.ps1"
     if ($LASTEXITCODE -ne 0) { throw $name }
 }
 .\build.ps1
@@ -22,7 +22,7 @@ foreach ($name in 'gowin_hyperram_word', 'nrom_loader_word', 'nes4k_hyperram_dma
 
 仿真以高云 IP 用户接口行为模型代替物理 DDR。桥测试独立计数有效拍，检查 ACK 既不提前也不滞后。加载器测试覆盖两个 16 字节块、四个字位置、逐字节读取和误写保护。DMA 集成按 150 MHz 物理时钟运行，明确禁止 CPU/DMA 向外部 PRG 发起写请求，读请求不检查无效的写数据。
 
-板测脚本 `py -3 .\diagnostics\gowin_hyperram_cpu\nrom_prg_to_chr.py` 会替换当前游戏。它生成新的 32 KiB NROM，加载后先回读全部 18434 个字，再运行 CPU。CPU 执行 256 次分散的 PRG 绝对地址读取，经 $2007 写入起初全零的 CHR RAM，脚本通过 USER1 读取并逐字节比对。测试结束后需重新加载游戏。该脚本不编程 FPGA 或 Flash。
+[历史板测脚本](https://github.com/stonechs/nes-porting-to-tang-nano-4K/blob/V3.1.40/NES_TangNano4K/diagnostics/gowin_hyperram_cpu/nrom_prg_to_chr.py) 会替换当前游戏。它生成新的 32 KiB NROM，加载后先回读全部 18434 个字，再运行 CPU。CPU 执行 256 次分散的 PRG 绝对地址读取，经 $2007 写入起初全零的 CHR RAM，脚本通过 USER1 读取并逐字节比对。测试结束后需重新加载游戏。该脚本不编程 FPGA 或 Flash。
 
 ## 实测结果
 

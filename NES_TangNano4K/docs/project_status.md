@@ -1,3 +1,7 @@
+## 2026-12-30 · 同步主线目录
+
+4K 回归目录统一为 [tests/](../tests/)，包含 V3.1.40 新增的加减法测试在内共 137 个文件。清理根目录的[旧实验记录](https://github.com/stonechs/nes-porting-to-tang-nano-4K/blob/V3.1.40/EXPERIMENT.md)、9K 工程的两份解析缓存和 4K 独立诊断工程。历史诊断源码可在 [V3.1.40 标签](https://github.com/stonechs/nes-porting-to-tang-nano-4K/tree/V3.1.40/NES_TangNano4K/diagnostics) 查看。9K 和 4K 主工程的 RTL、约束及发布包保持原样。本次核对了全部 137 个迁移文件和 33 个专项入口，PowerShell 语法检查、6 项 Python 单元测试及微码仿真通过。
+
 ## 2026-12-30 · V3.1.40 有声版交付
 
 [发布交付件](../dist/V3.1.40/README.md)包含实板验证位流、Gowin 工程、USER1 加载器、虚拟手柄、依赖脚本和 SHA-256 清单。硬件对应 `61006f4`，主线构建脚本对应 `db0f45e`。使用交付工程解压重建，51 个工程引用完整，位流与实板版仅生成时间注释不同。本次未重新下载至单板。
@@ -15,6 +19,12 @@
 ## 2026-12-30 · 验证报告归档
 
 版本验证、资源优化和专项诊断记录已归入 [report/](../report/README.md)。设计方案与项目状态仍在 docs/。历史交付件沿用原路径，旧链接通过迁移说明指向新报告。
+
+## 2026-12-30 · 4K 测试目录迁移
+
+将 135 个测试文件集中到 [tests/](../tests/)，调整脚本对 RTL、工具、参考数据和仿真输出的相对路径。Gowin 工程、RTL 和发布包保持原样。从仓库根目录执行 `powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\test.ps1`，32 个专项脚本和共享 OAM、调色板的 NROM 启动测试全部通过。
+
+单独运行 Python 测试发现并通过 6 项用例，其中 5 项虚拟手柄测试也由主回归执行。`run_nestest_cpu_tb.ps1` 对照 5,003 条参考轨迹全部匹配，`check_sprite_equivalence.py` 的 4 项等价检查通过。本次仅验证测试工具和仿真，未重新综合或上板。
 
 ## 2026-12-29 · GitHub Pages 在线播放
 
@@ -193,7 +203,7 @@ USER2 固定 8 位并复用扫描寄存器同步状态。全量回归通过。Go
 - latency=7 的上次 Gowin 布线 PHY Fmax 为 93.556 MHz，系统 Fmax 26.226 MHz，时序未签核。latency=3 尚未重新综合。
 - 实验改动保留在工作树，未推送。详见 [时钟方案](hyperram_simplification_clock_plan.md) 末节。
 
-2026-12-21：完成 Gowin 网表训练旁路实验，重综合减少 15 LUT、12 REG。读写校验失败，复位释放仍需排查。见 [训练裁剪实验](gowin_training_cut_experiment.md)。未合入或提交。
+2026-12-21：完成 Gowin 网表训练旁路实验，重综合减少 15 LUT、12 REG。读写校验失败，复位释放仍需排查。该实验未合入或提交。
 
 ## 2026-12-21 · 75 MHz / latency=3 重新布线
 
@@ -219,9 +229,9 @@ USER2 固定 8 位并复用扫描寄存器同步状态。全量回归通过。Go
 ## 2026-12-21 · USER1 时钟扫描
 
 - 独立加载器和 RAM 数字仿真完成，系统时钟 2～20 MHz，另测 5.357143 MHz，TCK 1 MHz。
-- 捕获相位和 TDO 模型显著影响回读；未确定实板可靠频率界限。详见 [扫描报告](jtag_clock_sweep.md)。
+- 捕获相位和 TDO 模型显著影响回读；未确定实板可靠频率界限。详见 [扫描脚本](../tests/run_jtag_clock_sweep.ps1)。
 
-- USER1 外部 TCK 250 kHz 扫描完成。默认数字模型全部通过，捕获相位敏感性仍存在。结果见 [扫描报告](jtag_clock_sweep.md)。
+- USER1 外部 TCK 250 kHz 扫描完成。默认数字模型全部通过，捕获相位敏感性仍存在。复测见 [扫描脚本](../tests/run_jtag_clock_sweep.ps1)。
 
 ## 2026-12-21 · CPU HyperRAM 实板统计
 
@@ -247,25 +257,25 @@ USER2 固定 8 位并复用扫描寄存器同步状态。全量回归通过。Go
 
 - 独立 BIST 数字仿真通过，覆盖整字及字节写读。
 - LED 版 SRAM 写入及校验成功。JTAG 边界扫描采样得到约 0.8 Hz 慢闪，表示测试失败。
-- 尚无法区分数据不匹配和超时。未写 Flash，未自动提交。详见 [测试记录](../diagnostics/hyperram_bist_led/README.md)。
+- 尚无法区分数据不匹配和超时。未写 Flash，未自动提交。当时的 LED 测试记录未入库。
 
 ## 2026-12-21 · LiteX 安全配置独立实测
 
 - 2:1、固定延迟 7、FIFO 4、片选间隔 9 的独立 BIST 数字仿真通过。
 - 修订 JTAG 保留约束后，SRAM 校验成功，USER2 三次读到通过码 `0xA5`。
-- 该测试覆盖分散整字及字节写读，尚未验证 NES 集成及全容量。见 [安全配置记录](../diagnostics/hyperram_bist_safe/README.md)。
+- 该测试覆盖分散整字及字节写读，尚未验证 NES 集成及全容量。见 [安全配置记录](https://github.com/stonechs/nes-porting-to-tang-nano-4K/blob/V3.1.40/NES_TangNano4K/diagnostics/hyperram_bist_safe/README.md)。
 
 ## 2026-12-21 · HyperRAM 延迟对照
 
 - 10 组配置完成数字仿真和 SRAM 实测。读写延迟 7 通过，3～6 整体延迟失败。
 - 交叉测试中读 7 写 3 失败，读 3 写 7 通过。最后板上保留读 3 写 7 的诊断位流。
-- 详见 [延迟对照记录](../diagnostics/hyperram_latency_sweep/README.md)。
+- 详见 [延迟对照记录](https://github.com/stonechs/nes-porting-to-tang-nano-4K/blob/V3.1.40/NES_TangNano4K/diagnostics/hyperram_latency_sweep/README.md)。
 
 ## 2026-12-21 · HyperRAM 关闭 burst 实测
 
 - 8 组构建、数字仿真和 SRAM 校验完成。统一读写延迟 7 通过，3～6 回读不匹配。
 - 读 3 写 7 通过，读 7 写 3 失败。未改器件配置寄存器，尚未确认物理最低延迟。
-- 详见 [实测记录](../diagnostics/hyperram_latency_sweep/README.md)。最后板上为读 3 写 7 的诊断位流。
+- 详见 [实测记录](https://github.com/stonechs/nes-porting-to-tang-nano-4K/blob/V3.1.40/NES_TangNano4K/diagnostics/hyperram_latency_sweep/README.md)。最后板上为读 3 写 7 的诊断位流。
 
 ## 2026-12-21 · 全系统读 3 写 7
 

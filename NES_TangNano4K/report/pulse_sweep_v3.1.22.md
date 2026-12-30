@@ -52,7 +52,7 @@
 在本工作树根目录执行以下命令。逐拍测试沿用本地 Git 提交 `722e1be` 的参考 APU，覆盖此前的帧序列和噪声改动。该提交的 Pulse 实现与 V3.1.21 一致。
 
 ```powershell
-$tests = '.\NES_TangNano4K\NES\fpganes_4k\tests'
+$tests = '.\NES_TangNano4K\tests'
 powershell -ExecutionPolicy Bypass -File "$tests\run_apu_timer_regression_tb.ps1" -CompareBaseline
 powershell -ExecutionPolicy Bypass -File "$tests\run_apu_timer_regression_tb.ps1"
 powershell -ExecutionPolicy Bypass -File "$tests\run_apu_rom_tb.ps1"

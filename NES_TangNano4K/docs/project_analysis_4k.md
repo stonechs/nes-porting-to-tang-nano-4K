@@ -1,6 +1,6 @@
 # Tang Nano 4K NES 工程分析
 
-核验日期为 2026-12-14，源码基线为 `091974a`。分析范围为 `NES_TangNano4K` 的实际 Gowin 工程及其引用的 RTL。仓库根目录的 9K 工程单独保留，原有分析见 [9K 分析](../../docs/project_analysis.md)。
+核验日期为 2026-12-14，源码基线为 `091974a`。分析范围为 `NES_TangNano4K` 的实际 Gowin 工程及其引用的 RTL。仓库根目录单独保留[原版 9K 工程](../../NES/fpganes/fpganes.gprj)。
 
 GitHub API 已核验 [stonechs/tang-nano-9K](https://github.com/stonechs/tang-nano-9K) 是 [hi631/tang-nano-9K](https://github.com/hi631/tang-nano-9K) 的 fork。本地仓库位于 `D:\2026work\hi631nes`，远程名分别为 `origin` 和 `upstream`。
 
@@ -25,7 +25,7 @@ GitHub API 已核验 [stonechs/tang-nano-9K](https://github.com/stonechs/tang-na
 | `NES/fpganes/src/hyperram_memory_interface/` | Gowin HyperRAM 接口包装 |
 | `NES/fpganes/src/gowin_*`、`hdmi+a/` | 时钟和 RAM IP 包装、TMDS 和 HDMI 数据包 |
 | `NES/fpganes_4k/src/` | 板级 CST 与 SDC |
-| `NES/fpganes_4k/tests/` | 定向仿真、模型、专项脚本和覆盖记录 |
+| `tests/` | 定向仿真、模型、专项脚本和覆盖记录 |
 | `build.ps1`、`test.ps1`、`dist/V2/` | 构建入口、专项回归入口、保留的发布位流 |
 
 ## 3. 时钟和时钟域规划

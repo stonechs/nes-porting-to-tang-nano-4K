@@ -62,10 +62,10 @@
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1
-py -3 .\NES_TangNano4K\NES\fpganes_4k\tests\check_sprite_equivalence.py
+py -3 .\NES_TangNano4K\tests\check_sprite_equivalence.py
 ```
 
-[等价检查脚本](../NES/fpganes_4k/tests/check_sprite_equivalence.py) 使用 Yosys 0.71+50 的有界 SAT 检查，针对实际的两版 SpriteSet。每点输入 27 位任意数据。位图、属性、X 均不限定为某一游戏的取值。检查边界如下。
+[等价检查脚本](../tests/check_sprite_equivalence.py) 使用 Yosys 0.71+50 的有界 SAT 检查，针对实际的两版 SpriteSet。每点输入 27 位任意数据。位图、属性、X 均不限定为某一游戏的取值。检查边界如下。
 
 1. 允许两版起始槽状态各不相同。连续执行 256～319 点的 64 个装载周期后，全部 216 位槽状态相同。
 2. 起始状态相同时，整个取数过程的五位输出和 Sprite 0 标志逐拍相同。过程中无需内部每个移位寄存器相同。
@@ -74,7 +74,7 @@ py -3 .\NES_TangNano4K\NES\fpganes_4k\tests\check_sprite_equivalence.py
 
 另在临时副本中将平面 1 的移位截止条件从 `cycle < 317` 改成 `cycle < 316`，故意漏掉最后一次移位。完整重装检查在第 65 个采样点给出状态不一致的反例。该变体仅用于检查测试灵敏度，工程 RTL 未引入这个修改。
 
-[PPU 核心仿真](../NES/fpganes_4k/tests/ppu_unit_core_tb.sv) 保留了全 256 个 X 位置 × 8 槽的检查，并增加独立二进制 X 计数和并行字节装载模型。在 256～319 的每一个点分别中断一次取数，模拟帧重锚后完整预渲染，再比对四条连续行。共检查 64 × 4 × 341 = 87,296 个点，含密集重叠、右侧裁剪、空白和 CE 暂停。此测试检查重装后的恢复，不要求被中断时的中间图案寄存器完全相同，也未证明预渲染行里 CPU 非常规调色板访问的行为。
+[PPU 核心仿真](../tests/ppu_unit_core_tb.sv) 保留了全 256 个 X 位置 × 8 槽的检查，并增加独立二进制 X 计数和并行字节装载模型。在 256～319 的每一个点分别中断一次取数，模拟帧重锚后完整预渲染，再比对四条连续行。共检查 64 × 4 × 341 = 87,296 个点，含密集重叠、右侧裁剪、空白和 CE 暂停。此测试检查重装后的恢复，不要求被中断时的中间图案寄存器完全相同，也未证明预渲染行里 CPU 非常规调色板访问的行为。
 
 [V3.1.26 构建与验证方法](sprite_video_v3.1.26.md#构建与验证方法)所列的 19 组专项仿真全部通过。使用 Verilator 5.055 devel、VS 2022 C++ Build Tools 和 NROM 用例所需的 Git Bash / MinGW。日志位于 `build/regression-final`。未运行完整的 `test.ps1`。
 
