@@ -1,0 +1,30 @@
+标题
+把红白机塞进 4K FPGA：为了让它出声，我重写了 HyperRAM 接口
+
+简介
+《三只小猪》的地面里，怎么多出了一小块蓝色？从 332 帧的探针记录开始，聊聊我们怎样把 hi631 的 Tang Nano 9K NES 工程移植到 4K，修好上下卷绕和 Mario 卡在标题页的问题，再用底层 I/O 原语重写 HyperRAM PHY，让画面和四路音频一起从 HDMI 输出。
+
+本片使用项目留存的开发截图、V3.1.40 实板采集画面和游戏原声。中文旁白由 AI 合成，时序图为原理示意。38% 指同为四路有声的 V3.1.19 与 V3.1.40 之间的整机布线 Logic 降幅。当前测试范围为 Mapper 0，未启用 DMC，全局时序尚未签核。
+
+章节
+00:00  左下角这块蓝色，哪儿来的？
+00:22  把一台红白机装进 4K
+00:49  同一个源头，采样时刻却在变
+01:18  两行缓冲，挡不住整帧漂移
+01:57  读对了，也可能来不及
+02:25  四路声音回来了，只剩 65 个位置
+02:47  四个输出位置，送出两个字节
+03:15  看起来有 42 拍，实际能用几拍？
+03:42  一块存储器，三种用途
+03:58  四路轮流算，一起发声
+04:14  最后，留下了什么？
+
+项目主页
+https://github.com/stonechs/nes-porting-to-tang-nano-4K
+中文复盘
+https://github.com/stonechs/nes-porting-to-tang-nano-4K/blob/master/NES_TangNano4K/docs/NES_TangNano4K_development_retrospective.md
+位流、工程和加载工具
+https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.40
+
+标签建议
+FPGA、红白机、NES、数字电路、开源硬件、Tang Nano 4K、6502、硬件开发
