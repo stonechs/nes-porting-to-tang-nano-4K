@@ -7,7 +7,7 @@
 
 一块 Sipeed Tang Nano 4K 就能运行 NES 游戏，通过同一根 HDMI 线输出 **640×480 画面和 48 kHz 音频**。6502 CPU、PPU、四路音频、HyperRAM 控制器和 JTAG 加载器都在 FPGA 上运行。电脑只需通过 USB 加载游戏，再用键盘充当手柄。
 
-[下载 V3.1.31](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.31/NES4K_V3.1.31.zip) · [发布说明](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.31) · [运行游戏](#运行游戏) · [4K 工程说明](NES_TangNano4K/README.md) · [移植复盘](docs/NES_TangNano4K_development_retrospective.md) · [原版 9K 工程](#原版-9k-工程)
+[下载 V3.1.31](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.31/NES4K_V3.1.31.zip) · [发布说明](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.31) · [运行游戏](#运行游戏) · [4K 工程说明](NES_TangNano4K/README.md) · [移植复盘](NES_TangNano4K/docs/NES_TangNano4K_development_retrospective.md) · [原版 9K 工程](#原版-9k-工程)
 
 ## 有声实机演示
 
@@ -69,7 +69,7 @@ py -3 .\virtual_controller.py --channel 0
 - **视频和音频。** [两行缓冲](NES_TangNano4K/report/sprite_video_v3.1.26.md)把 256×240 画面放大到 640×480。[HDMI 音频封包电路](NES_TangNano4K/report/hdmi_area_v3.1.20.md)缓存四组立体声采样，在上一包发送结束前暂存下一组采样。
 - **CPU 微码。** 2,048 种操作码与微步骤组合中，有 933 种不可达。译码器利用这些无关项简化逻辑，再通过[共用重复的控制字](NES_TangNano4K/report/cpu_area_v3.1.32.md)减少微码从 BSRAM 移到 LUT 后增加的逻辑开销。
 
-[阅读完整移植复盘](docs/NES_TangNano4K_development_retrospective.md)，了解从 9K 到 4K 的资源取舍、实板故障排查和各版本的布线结果。
+[阅读完整移植复盘](NES_TangNano4K/docs/NES_TangNano4K_development_retrospective.md)，了解从 9K 到 4K 的资源取舍、实板故障排查和各版本的布线结果。
 
 ## 构建与测试
 

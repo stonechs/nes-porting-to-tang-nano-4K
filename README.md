@@ -39,7 +39,7 @@ Keep the controller window in focus. Use the **arrow keys** to move, **Z** for A
 
 ## How the NES fits on the 4K
 
-Read the [development retrospective (简体中文)](docs/NES_TangNano4K_development_retrospective.md) for the porting history, board captures and resource breakdown.
+Read the [development retrospective (简体中文)](NES_TangNano4K/docs/NES_TangNano4K_development_retrospective.md) for the porting history, board captures and resource breakdown.
 
 This port builds on [hi631's Tang Nano 9K project](https://github.com/hi631/tang-nano-9K) and Ludvig Strigeus's fpganes core. The 4K design replaces the 9K board's PSRAM interface with a HyperRAM controller and uses JTAG for both ROM loading and input. Two pulse channels, triangle and noise feed the same 16-bit PCM mix to both HDMI channels. DMC is disabled.
 
