@@ -90,8 +90,18 @@ module LoopyGen(input clk, input ce,
     end else if (read && ain == 2) begin
       ppu_address_latch <= 0; //Reset PPU address latch
     end else if ((read || write) && ain == 7 && !is_rendering) begin
-      // Increment address every time we accessed a reg
-      loopy_v <= loopy_v + (ppu_incr ? 32 : 1);
+      // PPUDATA: +1 advances X, +32 starts at Y. Reuse the rendering
+      // increments, with linear carry here (no special row-29 wrap).
+      if (!ppu_incr)
+        loopy_v[4:0] <= loopy_v[4:0] + 5'd1;
+      if (ppu_incr || &loopy_v[4:0]) begin
+        loopy_v[9:5] <= loopy_v[9:5] + 5'd1;
+        if (&loopy_v[9:5]) begin
+          loopy_v[11:10] <= loopy_v[11:10] + 2'd1;
+          if (&loopy_v[11:10])
+            loopy_v[14:12] <= loopy_v[14:12] + 3'd1;
+        end
+      end
     end
   end
   assign loopy = loopy_v;

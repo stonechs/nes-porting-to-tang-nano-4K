@@ -1,6 +1,7 @@
 `timescale 1ns/1ps
 module simple2x_scaler_tb;
   reg clk = 0;
+  reg [8:0] dot = 0;
   reg clk_pixel = 0;
   reg reset_frame = 0;
   reg reset_line = 0;
@@ -16,7 +17,7 @@ module simple2x_scaler_tb;
   always #4 clk_pixel = ~clk_pixel;
 
   Simple2x dut(
-    .clk(clk), .clk_pixel(clk_pixel), .inputpixel(inputpixel),
+    .clk(clk), .clk_pixel(clk_pixel), .inputpixel(inputpixel), .offs(dot),
     .reset_frame(reset_frame), .reset_line(reset_line),
     .read_active(read_x[9:0]<10'd640), .line_start(line_start),
     .frame_available(frame_available), .outpixel(outpixel)
@@ -32,12 +33,12 @@ module simple2x_scaler_tb;
     // A frame re-anchor must discard partial old-line state and begin writing
     // from the initial source bank without stopping the PPU clock.
     @(negedge clk);
-    dut.offs = 9'd123;
+    dot = 9'd340;
     dut.y = 8'd19;
     dut.last_reset_line = 1'b1;
     reset_frame = 1'b1;
     @(posedge clk); #1;
-    if (dut.offs !== 9'd0 || dut.y !== 8'd0 ||
+    if (dut.y !== 8'd0 ||
         dut.completed_bank !== 1'b1 || dut.last_reset_line !== 1'b0 ||
         dut.first_pixel !== 1'b1)
       $fatal(1, "frame re-anchor did not reset line-buffer writer state");
@@ -48,6 +49,7 @@ module simple2x_scaler_tb;
     // two-pixel rotation here would put source columns 0 and 1 at the right
     // edge of every displayed scanline.
     for (x = 0; x < 256; x = x + 1) begin
+      dot = x[8:0];
       inputpixel = x[14:0];
       @(posedge clk); #1;
       if (dut.linebuf[x] !== x[14:0])
@@ -55,8 +57,18 @@ module simple2x_scaler_tb;
                x, x, dut.linebuf[x]);
       @(negedge clk);
     end
-    if (dut.offs !== 9'd256)
-      $fatal(1, "writer must stop immediately after source column 255");
+    inputpixel = 15'h7fff;
+    for (x = 256; x <= 340; x = x + 1) begin
+      dot = x[8:0];
+      reset_line = x >= 336;
+      @(posedge clk); #1;
+      if (dut.linebuf[x-256] !== 15'(x-256) || dut.linebuf[x] !== 15'(x-256))
+        $fatal(1, "blanking dot %0d overwrote a line buffer", x);
+      @(negedge clk);
+    end
+    reset_line = 0;
+    dot = 0;
+    inputpixel = 0;
 
     @(negedge clk_pixel);
     line_start = 1'b1;

@@ -20,9 +20,26 @@ module cpu_pc_equivalence_tb;
   reg [7:0] din=0, t=0;
   wire [15:0] old_pc, new_pc;
   wire old_jump, new_jump;
+  reg [7:0] operand;
+  reg increment;
+  wire [7:0] intermediate, result;
+  wire carry, overflow, sign_out, zero_out;
+  // Right input M, first stage DEC/INC, second stage passthrough.
+  NewAlu alu({4'b0,2'b11,increment,3'b100,1'b0},8'd0,8'd0,8'd0,8'd0,
+             operand,8'd0,1'b1,1'b0,carry,overflow,sign_out,zero_out,result,intermediate);
   pc_reference original(clk,ce,load,irq,din,t,old_pc,old_jump);
   ProgramCounter candidate(clk,ce,load,irq,din,t,new_pc,new_jump);
   initial begin
+    for (int k=0; k<512; k++) begin
+      reg [7:0] expected;
+      {increment,operand} = k[8:0];
+      expected = increment ? operand + 8'd1 : operand - 8'd1;
+      #1;
+      if ({intermediate,result,sign_out,zero_out,carry,overflow} !==
+          {expected,expected,expected[7],expected == 0,2'b10})
+        $fatal(1,"INC/DEC mismatch for %h, increment=%b",operand,increment);
+    end
+    $display("PASS: INC/DEC all 512 inputs and flags");
     // Initialize both PCs through the public load interface.
     load=2; ce=1; #1; clk=1; #1; clk=0;
     // Exercise signed branch offsets around page and 16-bit boundaries.

@@ -285,8 +285,9 @@ wire [23:0] hdmi_rgb = 24'h00ff00;
 `else
 always @(posedge clk_pixel) begin
   if (!boot_ready && last_visible) begin
-    if (boot_frame == 239) boot_ready <= 1;
-    else boot_frame <= boot_frame + 1'b1;
+    // XNOR LFSR from zero. State after 239 advances releases frame 240.
+    if (boot_frame == 8'h0D) boot_ready <= 1;
+    else boot_frame <= {boot_frame[6:0], ~^(boot_frame & 8'hB8)};
   end
   // Release the NES core on the same blanking-line edge that emits the PPU
   // frame event. The two-stage PPU reset release completes before the event
@@ -894,7 +895,7 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
 */
   wire [14:0] pixel_in = pallut[color];
 `ifdef NES_4K_SIMPLE_DOUBLER
-  Simple2x simple2x(clk_nes, clk_pixel, pixel_in,
+  Simple2x simple2x(clk_nes, clk_pixel, pixel_in, cycle,
             ppu_frame_line_start, // reset writer at visible line 0 after pre-render fetch
             (cycle[8:3] == 42), // reset_line
             read_active,

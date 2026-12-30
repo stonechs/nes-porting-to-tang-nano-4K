@@ -7,10 +7,21 @@ module MyAddSub(input [7:0] A,B,
                 input CI,ADD,
                 output [7:0] S,
                 output CO,OFL);
-  // Use the native carry chain. The sign relation also covers borrow.
+  // Select addition or subtraction in the carry chain itself.
+`ifdef NES_4K_TRIM
+  wire [8:0] carry;
+  assign carry[0] = CI;
+  genvar i;
+  generate for (i=0; i<8; i=i+1) begin : addsub_bit
+    ALU #(.ALU_MODE(2)) cell_i(.I0(A[i]), .I1(B[i]), .I3(ADD),
+        .CIN(carry[i]), .SUM(S[i]), .COUT(carry[i+1]));
+  end endgenerate
+  assign CO = carry[8];
+`else
   wire [7:0] rhs = B ^ {8{~ADD}};
   assign {CO,S} = {1'b0,A} + {1'b0,rhs} + CI;
-  assign OFL = (A[7] == rhs[7]) && (S[7] != A[7]);
+`endif
+  assign OFL = (A[7] == (B[7] ^ ~ADD)) && (S[7] != A[7]);
 endmodule
 
 module NewAlu(input  [10:0] OP, // ALU Operation
@@ -37,6 +48,19 @@ module NewAlu(input  [10:0] OP, // ALU Operation
   wire o_fc;
   assign {o_left_input, o_right_input, o_first_op, o_second_op, o_fc} = OP;
   
+  // Bit i toggles on carry through all lower ones, or borrow through zeros.
+  function automatic [7:0] step_byte(input [7:0] value, input decrement);
+    integer i;
+    reg toggle;
+    begin
+      toggle = 1'b1;
+      for (i = 0; i < 8; i = i + 1) begin
+        step_byte[i] = value[i] ^ toggle;
+        toggle = toggle & (value[i] ^ decrement);
+      end
+    end
+  endfunction
+
   // Determine left, right inputs to Add/Sub ALU.
   reg [7:0] L = 'b0000_0000, R ='b0000_0000;
   reg CR = 0;
@@ -58,7 +82,7 @@ module NewAlu(input  [10:0] OP, // ALU Operation
     0: {CR, IntR} = {R, CI & o_first_op[0]};  // SHL, ROL
     1: {IntR, CR} = {CI & o_first_op[0], R};  // SHR, ROR
     2: IntR = R;                              // Passthrough
-    3: IntR = R + (o_first_op[0] ? 8'b1 : 8'b11111111); // INC/DEC
+    3: IntR = step_byte(R, !o_first_op[0]); // INC/DEC
     endcase
   end
   wire [7:0] AddR;
@@ -307,12 +331,11 @@ always @(posedge clk) begin
     JumpTaken <= 0;
   end else if (ce) begin      
     // Stack pointer control.
-    // The operand is an optimization that either
-    // returns -1,0,1 depending on LoadSP 
-    case (LoadSP)
-    0,2,3: SP <= SP + { {7{LoadSP[0]}}, LoadSP[1] };
-    1: SP <= X;
-    endcase 
+    if (LoadSP[1]) begin
+      SP[3:0] <= SP[3:0] + { {3{LoadSP[0]}}, 1'b1 };
+      if (SP[3:0] == {4{~LoadSP[0]}})
+        SP[7:4] <= SP[7:4] + { {3{LoadSP[0]}}, 1'b1 };
+    end else if (LoadSP[0]) SP <= X;
 
     // LoadT control
     case (LoadT)

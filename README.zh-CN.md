@@ -18,7 +18,7 @@
 
 点击截图即可在浏览器中播放对应视频，也可以[在同一页面观看三段演示](https://stonechs.github.io/nes-porting-to-tang-nano-4K/)。如需离线观看，下载完整仓库后，在本地打开 `NES_TangNano4K/docs/videos/index.html`。
 
-三段视频录自 **V3.1.40 开发版**，三个游戏的 ROM 都通过了 JTAG 全量回读校验。上方下载链接提供的是 **V3.1.31 发布版**。
+三段视频录自 **V3.1.40**，三个游戏的 ROM 都通过了 JTAG 全量回读校验。上方下载链接提供的是 **V3.1.31 发布版**。
 
 ## 运行游戏
 
@@ -61,8 +61,8 @@ py -3 .\virtual_controller.py --channel 0
 | [V3.1.28](NES_TangNano4K/report/compact_hyperram_v3.1.28.md) | 3,142 | 10 | 用底层 I/O 原语重写 HyperRAM PHY，每次传输一个 32 位字 |
 | [V3.1.29](NES_TangNano4K/report/area_v3.1.29.md) | 2,803 | 10 | 音频通道共用运算电路，查表分时使用 RAM 读口 |
 | [V3.1.31](NES_TangNano4K/report/microcode_joint_v3.1.31.md) | 2,972 | 9 | 发布版用 LUT 实现 CPU 微码，腾出一块 BSRAM |
-| [V3.1.36](NES_TangNano4K/docs/project_status.md) | 2,881 | 9 | 主线 RTL 对应提交 `401385e` |
-| V3.1.40 | 2,815 | 9 | 本地实板开发版 `61006f4`，优化 CPU 译码，恢复 USER1 两级采样 |
+| [V3.1.36](NES_TangNano4K/docs/project_status.md) | 2,881 | 9 | 此前的主线 RTL 对应提交 `401385e` |
+| [V3.1.40](NES_TangNano4K/report/jtag_sampling_v3.1.40.md) | 2,815 | 9 | 主线 RTL 来自 `61006f4`，优化 CPU 译码，恢复 USER1 两级采样 |
 
 - **存储访问。** 8 位 CPU 从缓存的 32 位 PRG 字中取出所需字节。HyperRAM 控制器每次只传一个对齐的字。CHR 和名称表放在片内，PPU 取图时无需等待外存。
 - **存储和运算复用。** 每个 CPU 周期有三个 PPU 点。每个点给精灵求值保留一次 RAM 读取机会，另一次由操作码译码和两张音频混音表轮流使用。四个音频通道各自保存状态，共用一套更新电路。

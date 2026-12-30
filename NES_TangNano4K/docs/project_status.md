@@ -1,3 +1,7 @@
+## 2026-12-30 · V3.1.40 合入 master
+
+合入 `exp/nes3139-cpu` 至 `61006f4` 的四个提交，保留主线文档和报告布局。RTL 与实验版一致。新增 Gowin 加减法穷举测试，33 个专项脚本、共享 PPU 启动及 nestest 对照通过。主线重建位流与实板版仅生成时间注释不同，本次未重新上板。详见[资源、时序及验证记录](../report/jtag_sampling_v3.1.40.md)。发布包仍为 V3.1.31。
+
 ## 2026-12-30 · 验证报告归档
 
 版本验证、资源优化和专项诊断记录已归入 [report/](../report/README.md)。设计方案与项目状态仍在 docs/。历史交付件沿用原路径，旧链接通过迁移说明指向新报告。
@@ -19,6 +23,36 @@
 更新仓库根目录 README，区分下载包 V3.1.31、主线 RTL V3.1.36（`401385e`）和本地实板版 V3.1.40（`61006f4`）。资源对照引用各版本已有的 Gowin 布线结果，本次未改 RTL 或重建位流。
 
 在板上已有的 NES 配置下，使用 V3.1.31 的 USER1 脚本依次加载 Pig、Balloon、Mario，三次均通过 18,434 个字全量回读，RESUME 为 `0x00`。通过虚拟手柄进入游戏，从 HDMI 采集 640×480 画面，原帧保存在 [screenshots](screenshots/)。最终保留 Mario。此次未写配置 Flash，未复测音频或长期稳定性。
+
+## 2026-12-25 · V3.1.40 恢复 USER1 两级采样
+
+保留 V3.1.39 CPU 优化，恢复 V3.1.31 的 USER1 两级采样。JTAG、PRG 和 Compact HyperRAM 专项通过，Gowin 构建和 SRAM 校验成功。Mario 18434 字全量回读一致，CPU 暂停已解除。随后确认进入游戏后有声，实机录像见 12 月 29 日记录。STA 仍有 276 个 setup、0 个 hold 违例端点。见[验证记录](../report/jtag_sampling_v3.1.40.md)。
+
+## 2026-12-25 · V3.1.39 CPU 纯 LUT 微码优化
+
+在 `exp/nes3139-cpu` 以 V3.1.38（`a99192c`）为基线，比较 32 组整机实现。微码允许控制字子集共享，按 LUT4 估算代价并删除冗余 OR 输入。4K 加减法采用 Gowin ALU 模式 2。保留原有 B 表时隙，进一步使用 BSRAM 存放微操作序列的方案留作备选。
+
+CPU 综合 LUT 473 → 447（−5.50%），其中微码 160 → 129。CPU 仍为 32 ALU、117 FF。整机布线 Logic 2840 → 2815，CLS 1973 → 1956，FF 1667、BSRAM 9/10 不变。两次构建资源一致。STA 报告 293 个 setup 和 0 个 hold 违例端点，全局时序未签核。
+
+微码、原生加减法 262144 组输入及 60000 拍双 CPU 对照通过。CPU 压力、PC、共享 PPU 启动、Compact HyperRAM 和 DMA 专项通过。随后实板首字回读失败，处理结果见 V3.1.40。见[设计、候选比较与验证记录](../report/cpu_area_v3.1.39.md)。
+
+## 2026-12-25 · V3.1.38 回退 APU 组合查表
+
+在 `exp/nes3137-alu` 上以 V3.1.37（`315c9cc`）为基础，仅将 `apu.v`、`nes.v` 和 `apu_slots_tb.sv` 恢复到 V3.1.36（`401385e`）。已逐文件核对，保留 V3.1.37 的 CPU、PPU、HDMI、Simple2x 和启动 LFSR 优化。
+
+四通道运行时计算 `Pulse1 + Pulse2` 和 `3 × Triangle + 2 × Noise`，恢复 7 位索引。共享 SDPB 的 16 位字地址 0–75 为 TND 表，96–126 为 Pulse 表，128–159 为次级 OAM，256–511 为操作码译码。512–1023 不再存储音量组合表。保留原来的三点读取时序和 16 位混音加法。
+
+Gowin V1.9.11.03 Education 执行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1`，综合、布局布线及位流生成完成。对照 V3.1.37，APU 综合层级从 309 LUT、11 ALU 变为 310 LUT、24 ALU，共享存储层级仍为 25 LUT、16 ALU。整机布线 LUT 2700 → 2729，ALU 92 → 111，Logic 2792 → 2840，FF 1667 不变，CLS 1960 → 1973，BSRAM 仍为 2 SP + 7 SDPB。其他层级映射也有波动，整机差值不能全部归给 APU。
+
+像素、HyperRAM 用户、PPU、共享 SDPB 的同域 Fmax 分别为 52.145、78.540、11.273、47.988 MHz。全局 STA 报告 268 个 setup、0 个 hold 违例端点，尚未签核。位流 `NES/fpganes_4k/impl/pnr/NES4K.fs` 的 SHA256 为 `1D24B46BCFB34E01F1A7CD425DE77C0E28A7794E194A324D4DBED518098D3288`。
+
+专项仿真 `run_apu_slots_tb.ps1` 通过 10 万拍四通道、状态、IRQ 和 PCM 对照。`run_apu_rom_tb.ps1` 通过 6293 组完整混音、2356 组共享与本地四通道混音、6261 次 OAM 对照和 35000 个动态样本检查。`run_nrom_prg_start_tb.ps1 -SharedPPU` 在等待 0、7、30 拍时均启动成功。报告及日志在本地 `NES/fpganes_4k/impl/alu38/`。未运行全量回归，尚未上板，待复核实板声音和画面。
+
+## 2026-12-25 · V3.1.37 各模块 ALU 优化
+
+以 V3.1.36（`401385e`）为基线，在 `exp/nes3137-alu` 比较七组布线。选择 CPU 栈指针分段更新、PPU 分段进位、APU 音量组合查表、HDMI 与缩放计数优化及启动 LFSR。整机 ALU 184 → 92，LUT 2697 → 2700，Logic 2881 → 2792，FF 1676 → 1667，CLS 1971 → 1960，BSRAM 仍为 9/10。
+
+CPU、PPU、APU、Simple2x、HDMI 与共享内存启动专项通过。全局 STA 仍有 277 个 setup、0 个 hold 违例端点。尚未上板，下一步复核启动、画面边缘与四通道声音。见[方案对照、地址表与回归记录](../report/alu_v3.1.37.md)。
 
 ## 2026-12-25 · V3.1.36 保留 JTAG 采样精简
 

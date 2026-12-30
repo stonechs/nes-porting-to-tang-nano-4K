@@ -277,13 +277,13 @@ endmodule  // Hq2x
 // available for builds that do not define NES_4K_SIMPLE_DOUBLER.
 module Simple2x(input clk, input clk_pixel,
                 input [14:0] inputpixel,
+                input [8:0] offs, // PPU dot, same clock as inputpixel
                 input reset_frame,
                 input reset_line,
                 input read_active, input line_start,
                 output frame_available,
                 output reg [14:0] outpixel);
 reg [14:0] linebuf[0:511];
-reg [8:0] offs;
 reg [7:0] y;
 reg [1:0] yshort;
 reg last_reset_line;
@@ -312,17 +312,14 @@ always @(posedge clk) begin
   if (reset_frame) begin
     // Reinitialize the write-side line/bank state on each HDMI frame event.
     // The PPU clock keeps running; only the line-buffer scan position moves.
-    offs <= 9'd0;
     first_pixel <= 1;
     y <= 0;
     yshort <= 0;
     completed_bank <= 1'b1;
     last_reset_line <= 0;
   end else begin
-    offs <= offs + 9'b1;
     first_pixel <= 0;
     if (reset_line) begin
-      offs <= 9'd0;
       first_pixel <= 1;
       if (!last_reset_line) begin
         y <= y + 8'b1;
@@ -345,8 +342,10 @@ always @(posedge clk_pixel) begin
     outpixel <= linebuf[{selected_bank, 8'd0}];
   end else if (read_active) begin
     outpixel <= linebuf[{read_bank, read_source_x}];
-    if (read_phase == 3'd2 || read_phase == 3'd4)
-      read_source_x <= read_source_x + 8'd1;
+    if (read_phase == 3'd2 || read_phase == 3'd4) begin
+      read_source_x[3:0] <= read_source_x[3:0] + 4'd1;
+      if (&read_source_x[3:0]) read_source_x[7:4] <= read_source_x[7:4] + 4'd1;
+    end
     read_phase <= (read_phase == 3'd4) ? 3'd0 : read_phase + 3'd1;
   end else begin
     outpixel <= linebuf[{read_bank, read_source_x}];

@@ -13,6 +13,7 @@
 - [V3.1.11 板载按键裁剪](release_v3.1.11.md)
 - [V3.1.29 整机资源优化与验证](area_v3.1.29.md)
 - [V3.1.33 整机 FF 优化](soc_ff_v3.1.33.md)
+- [V3.1.37 各模块 ALU 优化](alu_v3.1.37.md)
 
 ## 时钟与数据访问时序
 
@@ -39,6 +40,7 @@
 - [V3.1.28 · 4K NES 单字 HyperRAM 控制器](compact_hyperram_v3.1.28.md)
 - [V3.1.31 CPU 微码联合 LUT](microcode_joint_v3.1.31.md)
 - [V3.1.32 6502 控制字共享优化](cpu_area_v3.1.32.md)
+- [V3.1.39 6502 微码与加减法优化](cpu_area_v3.1.39.md)
 
 ## JTAG、加载器与串口
 
@@ -48,6 +50,7 @@
 - [V3.1.7 JTAG ROM 桥透传](jtag_rom_passthrough_v3.1.7.md)
 - [V3.1.9 JTAG 读回透传](jtag_read_passthrough_v3.1.9.md)
 - [V3.1.30 JTAG 地址恢复与 HDMI 音频分频](jtag_hdmi_lfsr_v3.1.30.md)
+- [V3.1.40 USER1 两级采样与主线验证](jtag_sampling_v3.1.40.md)
 
 ## HDMI、PPU 与 APU
 

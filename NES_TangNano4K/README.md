@@ -1,6 +1,8 @@
-# Tang Nano 4K NES V3.1.31
+# Tang Nano 4K NES V3.1.40
 
-支持 HDMI 画面、双 Pulse、Triangle 和 Noise 四通道音频及虚拟手柄。DMC 关闭。当前版本将 CPU 微码 L+A+B 联合映射为 LUT，释放一块 BSRAM，布线 Logic 为 2972/4608。SRAM 校验和 Mario 画面验证通过。详见[设计与验证记录](report/microcode_joint_v3.1.31.md)及[交付件](dist/V3.1.31/README.md)。
+主线沿用四通道 HDMI 音频和虚拟手柄。V3.1.40 保留 6502 微码与加减法优化，恢复 USER1 两级采样。布线后使用 2,815/4,608 Logic、1,672 FF、1,964 CLS 和 9/10 BSRAM。详见[主线验证记录](report/jtag_sampling_v3.1.40.md)。
+
+已发布的[下载包](dist/V3.1.31/README.md)仍为 [V3.1.31](report/microcode_joint_v3.1.31.md)。
 
 历次构建、专项测试和资源优化结果见[验证报告索引](report/README.md)。
 

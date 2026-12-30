@@ -22,6 +22,7 @@ $tests = @(
     'run_ppu_ppudata_stress_tb.ps1',
     'run_chr_write_window_tb.ps1',
     'run_microcode_joint_tb.ps1',
+    'run_cpu_gowin_addsub_tb.ps1',
     'run_cpu_pc_equivalence_tb.ps1',
     'run_cpu_local_ppu_tb.ps1',
     'run_nrom_prg_start_tb.ps1',

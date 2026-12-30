@@ -112,7 +112,7 @@ module frame_reanchor_end_to_end_tb;
   wire line_start = (vga_hcounter == 10'd63);
   wire frame_available;
   Simple2x scaler(
-    .clk(ppu_clk), .clk_pixel(clk_pixel), .inputpixel(diagnostic_pixel),
+    .clk(ppu_clk), .clk_pixel(clk_pixel), .inputpixel(diagnostic_pixel), .offs(cycle),
     .reset_frame(ppu_frame_line_start), .reset_line(cycle[8:3] == 6'd42),
     .read_active(next_pixel_x[9:0]<10'd640), .line_start(line_start),
     .frame_available(frame_available), .outpixel(scaler_pixel)
