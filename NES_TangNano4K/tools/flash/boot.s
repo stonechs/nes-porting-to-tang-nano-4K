@@ -8,10 +8,8 @@ FINISH = $5003              ; bit 5 = failed, otherwise C1 mask of flags high by
 BANK = $5004
 SLOT = $5005
 ptr = $00
-lo_crc = $02
-hi_crc = $03
-slot = $04
-flags = $05
+slot = $02
+flags = $03
 .segment "CODE"
 reset:
     sei
@@ -47,9 +45,6 @@ bad_dir:
 selected:
     sta slot
     sta SLOT
-    lda #$ff
-    sta lo_crc
-    sta hi_crc
     lda #0
     sta ptr
     jsr copy_prg
@@ -62,38 +57,24 @@ selected:
     lda #32
     sta ptr+1
 chr_loop:
-    jsr checked
+    jsr receive
     sta $2007
     iny
     bne chr_loop
     dec ptr+1
     bne chr_loop
-    jsr checked
+    jsr receive
     cmp #0
     bne failed
-    jsr checked
+    jsr receive
     sta flags
     and #$3e
     bne failed
-    jsr checked
-    cmp #0
-    bne failed
-    jsr checked
+    jsr receive
     cmp #0
     bne failed
     jsr receive
-    cmp hi_crc
-    bne failed
-    jsr receive
-    cmp lo_crc
-    bne failed
-    jsr receive
-    eor #$ff
-    cmp hi_crc
-    bne failed
-    jsr receive
-    eor #$ff
-    cmp lo_crc
+    cmp #0
     bne failed
     lda flags
     jmp done
@@ -115,7 +96,7 @@ copy_prg:
     sta ptr+1
     ldy #0
 loop:
-    jsr checked
+    jsr receive
     sta (ptr),y
     iny
     bne loop
@@ -129,18 +110,6 @@ begin_read:
     sta CS
     lda #3
     jmp exchange
-checked:
-    jsr receive
-    pha
-    eor hi_crc
-    tax
-    lda high_table,x
-    eor lo_crc
-    sta hi_crc
-    lda low_table,x
-    sta lo_crc
-    pla
-    rts
 receive:
     lda #0
 exchange:
@@ -151,26 +120,5 @@ wait_spi:
     lda SPI
     rts
 
-.segment "CRC"
-; CCITT table, high and low bytes on separate page boundaries.
-.repeat 2, half
-    .repeat 256, i
-        c .set i << 8
-        .repeat 8
-            .if c & $8000
-                c .set ((c << 1) & $ffff) ^ $1021
-            .else
-                c .set (c << 1) & $ffff
-            .endif
-        .endrepeat
-        .if half = 0
-            .byte >c
-        .else
-            .byte <c
-        .endif
-    .endrepeat
-.endrepeat
-high_table = $fd00
-low_table = $fe00
 .segment "VECTORS"
     .word halt,reset,halt

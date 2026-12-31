@@ -1,3 +1,7 @@
+## 2026-12-30 · V3.1.43 去除软件 CRC
+
+6502 启动程序及 PC 镜像工具移除 CRC。启动 ROM 从 795 字节降至 224 字节，实板重载默认游戏从 3.61 秒降至 1.92 秒。原有三个槽的完整回读、旧槽校验、Flash 专项仿真和 17 项 Python 单测通过。新镜像需要新版位流，启动无法自动检测 PRG、CHR 损坏。最终资源保持 3,062 Logic、1,798 FF 和 10 块 BSRAM，STA 仍有 592 个 setup 违例端点。详见[操作说明](flash_boot.md)及[六组综合对照与实板验证](../report/flash_boot_v3.1.43.md)。
+
 ## 2026-12-30 · V3.1.42 独立 BSRAM 启动 ROM
 
 第 10 块 BSRAM 保存 6502 启动程序和 CRC 表。CPU 从 SPI 读取原有游戏槽，通过 HyperRAM 字节写和 PPU 端口填充游戏内存。实板自动启动 Mario、选槽及三款游戏完整回读、原有 JTAG 直载通过。选槽 0 重载默认游戏约 3.61 秒。最终布线 3,062 Logic、1,798 FF、10 块 BSRAM。未写 Flash，未验收画面和声音，STA 仍有 592 个 setup 违例端点。详见[操作说明](flash_boot.md)及[回归记录](../report/flash_boot_v3.1.42.md)。

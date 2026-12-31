@@ -1,7 +1,6 @@
 """Use the running NES 6502 to manage the external 4 MiB game flash."""
 from __future__ import annotations
 import argparse
-import binascii
 from pathlib import Path
 import struct
 import sys
@@ -21,8 +20,8 @@ PARTS = {0x856016: "PUYA P25Q32H"}
 def slot_image(rom: bytes) -> bytes:
     """32 KiB NROM (16 KiB mirrored twice), 8 KiB CHR and one metadata page."""
     payload = j.ines_to_payload(rom)
-    crc = binascii.crc_hqx(payload[:-4], 0xFFFF)
-    return (payload[32768:-4] + struct.pack(">HH", crc, crc ^ 0xFFFF)).ljust(0xA100, b"\xff")
+    # Keep the original slot offsets. Bytes after the flags stay erased.
+    return payload[32768:-4].ljust(0xA100, b"\xff")
 
 
 def default_page(slot: int) -> bytes:
@@ -89,7 +88,7 @@ class Board:
             raise RuntimeError(f"missing or damaged slot (status {status:08X}), CPU held")
         if resume:
             self.hold(False)
-        print(f"Flash slot {actual}: CRC OK, " + ("running" if resume else "CPU held"))
+        print(f"Flash slot {actual}: loaded, " + ("running" if resume else "CPU held"))
 
     def job(self, op, slot=0, page=0, pages=1, data=b""):
         if op not in range(5) or not 0 <= slot < 64 or not 1 <= pages <= 64 or not 0 <= page <= 256-pages:
@@ -151,7 +150,11 @@ class Board:
         for offset in range(0, len(image), 16384):
             chunk = image[offset:offset+16384]
             self.job(VERIFY if verify_only else PROGRAM, slot, first+offset//256, len(chunk)//256, chunk)
-            print(f"slot {slot}: verified {offset+len(chunk)}/{len(image)} bytes")
+            if verify_only and slot:
+                print(f"slot {slot}: checked through byte {offset+len(chunk)-1:#x} "
+                      "(legacy field 0xa004..0xa007 excluded)")
+            else:
+                print(f"slot {slot}: verified {offset+len(chunk)}/{len(image)} bytes")
 
 
 def main():

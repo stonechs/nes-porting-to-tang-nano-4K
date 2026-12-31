@@ -6,6 +6,7 @@
 
 ## 整机验证与版本记录
 
+- [V3.1.43 去除软件 CRC 与 Flash 逻辑分解](flash_boot_v3.1.43.md)
 - [V3.1.42 6502 从第 10 块 BSRAM 启动](flash_boot_v3.1.42.md)
 - [V3.1.41 单个位流实现 Flash 安装与启动](flash_boot_v3.1.41.md)
 - [V2 合入后验证](BUILD_VERIFICATION.md)

@@ -1,7 +1,5 @@
 """Offline tests for the 6502 service transport and compact slot format."""
-import binascii
 from pathlib import Path
-import struct
 import sys
 import unittest
 from unittest.mock import Mock
@@ -16,7 +14,7 @@ def rom(banks=2, chr_banks=1):
 
 
 class TestGameFlash(unittest.TestCase):
-    def test_mirror_and_crc(self):
+    def test_mirror_and_reserved_tail(self):
         for banks in (1, 2):
             for chr_banks in (0, 1):
                 raw = rom(banks, chr_banks)
@@ -24,9 +22,7 @@ class TestGameFlash(unittest.TestCase):
                 self.assertEqual(len(image), 0xa100)
                 expanded = image[:32768] + image[:0xa004]
                 self.assertEqual(expanded + b'NESL', f.j.ines_to_payload(raw))
-                crc, inv = struct.unpack(">HH", image[0xa004:0xa008])
-                self.assertEqual(crc, binascii.crc_hqx(expanded, 65535))
-                self.assertEqual(crc ^ inv, 65535)
+                self.assertEqual(image[0xa004:], b"\xff" * 252)
                 self.assertFalse(image[0xa003] & 128)
 
     def test_bad_inputs(self):

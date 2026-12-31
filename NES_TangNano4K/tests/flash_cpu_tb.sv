@@ -67,10 +67,11 @@ module flash_cpu_tb;
         timeout=timeout+1;
         if(timeout>6000000) $fatal(1,"CPU timed out %h %h",addr,reply);
     end
+    reg [7:0] page=0;
     task automatic job(input [7:0] cmd,input [7:0] count,input [7:0] expected);
         begin
             stop_cpu=1; repeat(12) @(negedge clk);
-            rom['h7b00]=cmd;rom['h7b01]=1;rom['h7b02]=0;rom['h7b03]=count;
+            rom['h7b00]=cmd;rom['h7b01]=1;rom['h7b02]=page;rom['h7b03]=count;
             stop_cpu=0; wait(reply[7:0]!=0);
             if(reply[7:0]!==expected) $fatal(1,"job=%d result=%h",cmd,reply);
             if(cmd==0 && reply!==32'h85601680) $fatal(1,"ID mismatch %h",reply);
@@ -90,6 +91,15 @@ module flash_cpu_tb;
         job(2,2,'h80);job(4,2,'h80);job(1,1,'he2);
         if(writes!=512 || erases!=1) $fatal(1,"wrong transaction count");
         for(integer k=0;k<512;k=k+1) if(rom[k]!==flash[k]) $fatal(1,"byte %d",k);
+        // The 4 KiB model aliases page A0 to page 00. Only VERIFY may
+        // ignore old slot bytes 4..7. Metadata, payload and other padding match.
+        for(integer k=4;k<8;k=k+1) rom[k]=~rom[k];
+        job(4,1,'he2);
+        page='ha0;job(4,1,'h80);
+        rom[3]=~rom[3];job(4,1,'he2);rom[3]=~rom[3];
+        rom[8]=~rom[8];job(4,1,'he2);rom[8]=~rom[8];
+        page=0;
+        for(integer k=4;k<8;k=k+1) rom[k]=~rom[k];
         rom[12]=~rom[12];job(4,2,'he2);
         $display("PASS 6502 RDID, sector erase, blank, page program, verify, mismatch");$finish;
     end

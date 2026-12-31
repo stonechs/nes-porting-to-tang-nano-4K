@@ -9,7 +9,7 @@ module flash_boot_tb;
     wire [21:0] pa;
     wire [12:0] ca;
     reg pack=0;
-    reg corrupt=0,blank=0,bad_flags=0;
+    reg legacy=1,blank=0,bad_flags=0;
     integer bits=0,reads=0,writes=0,timeout=0;
     reg [31:0] shift=0;
     reg [23:0] addr;
@@ -18,13 +18,14 @@ module flash_boot_tb;
         else if (a[23:2]==('hf000>>2)) flash=32'h4e344b3f >> (24-8*a[1:0]);
         else if (a[23:16]!=63) flash=255;
         else if (a[15:0]<'ha000) flash=a[15:0]*13+a[15:8];
+        else if (!legacy && a[15:0]>='ha004) flash=8'hff;
         else case (a[3:0])
             0: flash=0;
             1: flash=1;
             2: flash=0;
             3: flash=bad_flags ? 128 : 0;
             4: flash=5;
-            5: flash=corrupt ? 8'h06 : 8'h07;
+            5: flash=8'h07;
             6: flash=8'hfa;
             default: flash=8'hf8;
         endcase
@@ -38,6 +39,7 @@ module flash_boot_tb;
             if(shift[31:24]!==3) $fatal(1,"boot used unsafe opcode %h",shift);
             addr=shift[23:0]; reads=reads+1;
         end
+        if(bits>=32 && addr==24'h3fa004) $fatal(1,"boot read beyond flags");
         if(bits>=32 && bits%8==7) addr=addr+1;
         bits=bits+1;
     end
@@ -144,16 +146,16 @@ module flash_boot_tb;
         end
         if(cpu_addr!={flash(24'h3f7ffd),flash(24'h3f7ffc)}) $fatal(1,"game entry not reached");
         access('h12020,'h4e344b3f,1,1);
-        hold=1;repeat(12) @(negedge clk);writes=0;chr_count=0;corrupt=1;
+        hold=1;repeat(12) @(negedge clk);writes=0;chr_count=0;legacy=0;
         access('h12020,'h4e344b3f,1,0);wait(!busy);
-        if(loaded || !dut.failed || writes!=65536 || chr_count!=8192) $fatal(1,"CRC rejection");
-        repeat(12) @(negedge clk);writes=0;chr_count=0;bad_flags=1;corrupt=0;
+        if(!loaded || dut.failed || writes!=65536 || chr_count!=8192) $fatal(1,"erased tail");
+        repeat(12) @(negedge clk);writes=0;chr_count=0;bad_flags=1;
         access('h12020,'h4e344b3f,1,0);wait(!busy);
         if(loaded || flags[31] || writes!=65536) $fatal(1,"accepted service flags");
         repeat(12) @(negedge clk);blank=1;access('h12020,'h4e344b00,1,0);wait(!busy);
         if(loaded || !dut.failed) $fatal(1,"empty flash");
         access('h12000,'h8100,1,0);access('h12004,'h4c53454e,1,0);
         if(!loaded || flags!='h8100) $fatal(1,"JTAG fallback");
-        $display("PASS 6502 boot default/slot63, mirror, CRC, privilege, blank and JTAG fallback");$finish;
+        $display("PASS 6502 boot default/slot63, mirror, legacy and erased tails, privilege, blank and JTAG fallback");$finish;
     end
 endmodule
