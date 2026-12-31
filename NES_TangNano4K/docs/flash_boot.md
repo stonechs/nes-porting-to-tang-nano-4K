@@ -1,4 +1,4 @@
-# V3.1.47 · 自动分配游戏槽与 6502 菜单删除
+# V3.1.48 · 板载复位、游戏菜单与 Flash 管理
 
 **V3.1.46 的 N4K1 游戏槽可以直接保留。** V3.1.45 及更早的游戏槽不会出现在菜单里，直接选槽也会拒绝启动。迁移需用原始 `.nes` 文件重新安装，原来的默认目录和槽号可继续使用。请同时更新位流、`nes_flash.py` 和 `service.bin`。
 
@@ -21,7 +21,9 @@ py -3.12 -B dist/V3.1.40/virtual_controller.py
 - **↑ / ↓** 每次按下移动一项，长按不重复。每页 8 项，跨页自动换页，首尾循环。左侧数字是实际槽号，右上角是有效游戏总数。
 - **Enter（Start）** 加载高亮游戏，约 2 秒后游戏启动。菜单不会超时自动进入游戏，也不会改写默认槽。
 - **X（B）** 请求删除光标所在的游戏。核对画面底部的槽号和箭头旁的文件名，松开全部按键，再单独按 **Z（A）** 永久删除，或按 **X** 取消。按住 X 或同时按 X、Z 不会确认。删除成功后自动刷新列表。遇到 `DELETE FAILED`，按键返回后先检查槽位。
-- **返回菜单** 先关闭虚拟手柄，执行 `py -3.12 -B tools/flash/nes_flash.py menu`，再打开手柄。当前进度会丢失。本版没有游戏内返回菜单的组合键。
+- **板载复位** 元件面朝上，USB-C 在上、HDMI 在下。游戏中按一下 USB-C 左边靠 Sipeed 标志的按钮（[USR_KEY_2，15 脚](https://raw.githubusercontent.com/sipeed/sipeed_wiki/main/docs/hardware/zh/tang/Tang-Nano/assets/Tang_nano_4K_0813.jpg)），即可回到菜单，光标回到默认游戏。支持从 Flash 启动和 JTAG 直载的游戏。当前进度会丢失，游戏文件及默认设置不变。虚拟手柄可以保持连接。
+- **按键时间** 建议按住约 50 ms。长按只触发一次。列表显示中、复制游戏、运行 Flash 服务、菜单擦除或主机 HOLD 时忽略按键，操作完成后须松开再按。
+- **PC 返回菜单** 先关闭虚拟手柄，执行 `py -3.12 -B tools/flash/nes_flash.py menu`，再打开手柄。
 
 ![两个同名游戏，箭头和提示均指向临时测试槽 08](screenshots/delete_confirm_v3.1.47.png)
 
@@ -36,7 +38,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\flash\build_service.ps1
 ~~~
 
-用 Gowin Programmer 的 SRAM Program and Verify 下载 `build/V3.1.47/impl/pnr/NES4K.fs`。`build/V3.1.47/service.bin` 由 Python 自动装入，只在使用服务程序时需要。工具复用 [V3.1.40 加载器](../dist/V3.1.40/load_rom_user1.py) 和 FTDI D2XX，实测 Python 3.12、通道 0。使用前关闭虚拟手柄，避免争用 JTAG。
+用 Gowin Programmer 的 SRAM Program and Verify 下载 `build/V3.1.48/impl/pnr/NES4K.fs`。`build/V3.1.48/service.bin` 由 Python 自动装入，只在使用服务程序时需要。工具复用 [V3.1.40 加载器](../dist/V3.1.40/load_rom_user1.py) 和 FTDI D2XX，实测 Python 3.12、通道 0。使用前关闭虚拟手柄，避免争用 JTAG。
 
 启动 ROM 的初始化数据已经包含在 [NES4KBootRom.v](../NES/fpganes/src/NES4KBootRom.v) 中。直接构建 FPGA 时无需汇编器。修改 `boot.s` 或 `menu.inc` 后先运行 `powershell -NoProfile -ExecutionPolicy Bypass -File tools/flash/build_boot.ps1 -Update`，再构建位流。不加 `-Update` 时脚本只汇编并核对 ROM，不改 RTL。
 
@@ -102,6 +104,8 @@ py -3.12 -B dist/V3.1.40/load_rom_user1.py .\roms\chase.nes --channel 0
 | `B000–FFFF` | 保留，主机工具不擦写 |
 
 ## 启动过程
+
+[复位逻辑](../NES/fpganes/src/NES4KFlashBoot.v)将低有效按键同步到 PPU 域，借用已有的 60 Hz 帧脉冲采样。连续两帧按下时产生一次重启请求，连续两帧松开才重新允许触发。请求使卡带有效位清零，配置字变为 `0x40000000`。6502 从启动 ROM 复位向量开始执行，忽略游戏留在零页 `$02` 的旧槽号。进入菜单时先采样当前手柄，避免仍按住的 Start 直接启动游戏。见[按键验证记录](../report/flash_boot_v3.1.48.md)。
 
 第 10 块 BSRAM 配置为 2,048 × 8 位只读存储器，使用 PPU 下降沿取数。配置完成或 6502 请求重新启动时，先清除游戏有效标志。HyperRAM 就绪后，6502 从 `$FFFC–$FFFD` 读到指向 `$F800` 的启动向量。菜单显示时，HOLD 让启动程序交出总线，供 PC 载入选槽程序、烧录服务或游戏。实际搬运 PRG/CHR 时显示彩条，HOLD 只暂停随后启动的游戏，不中断搬运。
 

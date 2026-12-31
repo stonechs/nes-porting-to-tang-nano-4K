@@ -10,6 +10,17 @@ module flash_boot_tb;
     wire menu=busy && flags[29];
     wire deny=busy && !meta_read;
     reg [7:0] buttons=0;
+    reg menu_key_n=1,frame_tick=0;
+    integer returns=0;
+    // Compress the interval between frame strobes, keeping both synchronizer stages.
+    task automatic sample_key(input bit down);
+        begin
+            @(negedge clk); menu_key_n=!down;
+            repeat(4) @(negedge clk);
+            frame_tick=1;
+            @(negedge clk);frame_tick=0;
+        end
+    endtask
     wire [7:0] pad;
     wire strobe;
     wire [1:0] clocks;
@@ -139,6 +150,7 @@ module flash_boot_tb;
     NES4KFlashBoot dut(.clk(clk),.reset(reset),.cpu_reset(cpu_reset),
         .relinquish(menu && hold),.cpu_addr(cpu_addr),.cpu_we(cpu_we),.cpu_data(wr),.cpu_rd(spi_rd),
         .manager(flags[31]),.cart_tag(flags[21:16]),
+        .menu_key_n(menu_key_n),.frame_tick(frame_tick),.host_hold(hold),
         .meta_we(sys_we),.meta_valid(sys_valid),.meta_data(sys_flags),
         .loading(busy),.bank(bank),.restart(commit),
         .cs_n(cs),.sck(sck),.mosi(mosi),.miso(miso));
@@ -165,6 +177,11 @@ module flash_boot_tb;
                              flash(word_base+1),flash(word_base)};
     wire [7:0] game_byte = game_word[haddr[1:0]*8 +: 8];
     always @(posedge clk) begin
+        if (dut.menu_request) begin
+            if (busy || flags[31] || hold || !commit || sys_valid || sys_flags!=32'h40000000)
+                $fatal(1,"unsafe menu request");
+            returns=returns+1;
+        end
         timeout=timeout+1;
         if (timeout>85000000) $fatal(1,"timeout %h",cpu_addr);
         if(!hreq) begin pack<=0; delay<=0; end
@@ -236,6 +253,7 @@ module flash_boot_tb;
         access('h12000,0,0,0);if (!rd[30]) $fatal(1,"lost boot busy");
         access(0,0,1,1);
         wait(menu);
+        sample_key(0); sample_key(0);
         if(delete_test) begin
             if(ram[4]!=(last_game?1:9) || ram[5]!=(last_game?0:8)) $fatal(1,"bad selected row");
             press(3); // simultaneous A+B must not confirm
@@ -253,6 +271,9 @@ module flash_boot_tb;
             press(2);
             if(erase_count || !menu || wel) $fatal(1,"erase before confirmation");
             buttons=1;wait(!menu);buttons=0;
+            wait(erase_count==1);
+            sample_key(1); sample_key(1); sample_key(0); sample_key(0);
+            if (returns || !busy || menu) $fatal(1,"interrupted erase");
             wait(menu);
             if(erase_count!=12 || erased!=11'h7ff || !cs || wel) $fatal(1,"erase failed");
             if(last_game) begin
@@ -281,6 +302,8 @@ module flash_boot_tb;
         buttons=0;
         if (!busy || flags!='h403f0000) $fatal(1,"Start failed");
         $display("PASS menu default, sparse slots, title, wrap, edge-triggered input and Start");
+        sample_key(1); sample_key(1);
+        if(returns) $fatal(1,"interrupted game load");
         wait(!busy);
         if(!loaded || flags!='h3f0100 || writes!=65536 || chr_count!=8192)
             $fatal(1,"default boot %h %b %d %d %d",flags,loaded,writes,chr_count,reads);
@@ -291,7 +314,30 @@ module flash_boot_tb;
             if(cpu_addr==16'hc123) break;
         end
         if(cpu_addr!==16'hc123) $fatal(1,"game entry not reached: got %h, expected C123",cpu_addr);
+        // The press during copy is still held. A one-frame bounce after
+        // release must not cause a restart either.
+        sample_key(1); sample_key(1);
+        sample_key(0); sample_key(0);
+        sample_key(1); sample_key(0); sample_key(1);
+        if(returns || busy || !loaded) $fatal(1,"queued press or bounce");
+        ram[2]=63; buttons=8; // stale slot and Start must not auto-launch
+        sample_key(1);
+        if(returns!=1 || !busy || loaded || !cpu_reset || flags!='h40000000)
+            $fatal(1,"key did not reset NES to boot ROM");
+        writes=0;chr_count=0;menu_chr=0;
+        wait(menu);
+        sample_key(1);sample_key(1);
+        repeat(250000) @(negedge clk);
+        if(!menu || loaded || !menu_chr || flags!='h20000000 || ram[4]!=9 || ram[5]!=8 ||
+           !cs || erase_count || program_count || returns!=1) $fatal(1,"menu not restored");
+        buttons=0;
+        sample_key(0);sample_key(0);
+        $display("PASS game -> key reset -> menu, bounce, held Start, blocked copy");
         hold=1;
+        repeat(12) @(negedge clk);
+        sample_key(1);sample_key(1);
+        if(busy || returns!=1) $fatal(1,"interrupted host HOLD");
+        sample_key(0);sample_key(0);
         access('h12020,'h4e344b3f,1,1);
         access('h12024,0,0,1);
         // Direct PC selection uses the same header validation.
@@ -318,6 +364,12 @@ module flash_boot_tb;
         if(busy || loaded || flags!=0) $fatal(1,"host takeover from menu");
         access('h12000,'h8100,1,0);access('h12004,'h4c53454e,1,0);
         if(!loaded || flags!='h8100) $fatal(1,"JTAG fallback");
+        hold=0;
+        sample_key(0);sample_key(0);sample_key(1);sample_key(1);
+        wait(menu);
+        if(returns!=2 || loaded || flags!='h20000000 || ram[4]!=0)
+            $fatal(1,"JTAG game did not return to empty menu");
+        $display("PASS JTAG game -> key reset -> empty menu and host HOLD protection");
         $display("PASS 6502 boot default/slot63, mirror, N4K1 header, reject old slots, privilege, blank and JTAG fallback");$finish;
     end
 endmodule

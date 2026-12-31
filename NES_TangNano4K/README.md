@@ -1,4 +1,6 @@
-# Tang Nano 4K NES V3.1.47
+# Tang Nano 4K NES V3.1.48
+
+**游戏中按 USB-C 左侧的板载按钮即可复位回菜单。** 元件面朝上，USB-C 在上，HDMI 在下。无需关闭虚拟手柄。当前游戏进度会丢失。见[按键验证记录](report/flash_boot_v3.1.48.md)。
 
 安装游戏时可省略槽号，工具会自动查找第一个完全空白的游戏区。用 `py -3.12 -B tools/flash/nes_flash.py list` 查看已有游戏。菜单中用 ↑/↓ 选择、Enter 启动。按 X 请求删除，松开后按 Z 确认或 X 取消。V3.1.46 的 N4K1 游戏无需重装。见[使用说明](docs/flash_boot.md)与[实板报告](report/flash_boot_v3.1.47.md)。
 

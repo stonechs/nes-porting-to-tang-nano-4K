@@ -35,6 +35,7 @@
 
 module NES_TN4K(
         input           clk27M,
+        input           menu_key_n,
         input           flash_miso,
         output          flash_cs_n, flash_clk, flash_mosi,
         // VGA output vga_vo, output vga_ho, output vga_ro, output vga_go, output vga_bo,
@@ -869,6 +870,7 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
 `endif
   NES4KFlashBoot flash_boot(
     .clk(clk_nes), .reset(jtag_reset_ppu),
+    .menu_key_n(menu_key_n), .frame_tick(ppu_frame_start), .host_hold(jtag_hold),
     .cpu_reset(reset_nes), .relinquish(menu_active && jtag_hold), .cpu_addr(cpu_addr), .cpu_we(prg_write), .cpu_data(prg_din),
     .cpu_rd(flash_data), .manager(jtag_mapper_flags[31]), .cart_tag(jtag_mapper_flags[21:16]),
     .meta_we(cpu_cart_we), .meta_valid(cpu_cart_valid), .meta_data(cpu_cart_flags),

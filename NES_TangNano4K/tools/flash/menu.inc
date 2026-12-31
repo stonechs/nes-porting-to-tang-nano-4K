@@ -21,7 +21,6 @@ menu:
     lda #0
     sta cursor
     sta count
-    sta lastpad
     lda #1
     sta slot
 scan:
@@ -42,6 +41,8 @@ skip:
     jsr deselect
     jsr graphics
     jsr draw_page
+    jsr keys                 ; held game buttons are not new menu presses
+    sta lastpad
     lda #$80
     sta SLOT                 ; menu waiting, safe for PC takeover
 poll:
