@@ -1,6 +1,6 @@
 ## 2026-12-31 · V3.1.51 USER1 配置写入优化
 
-保留 22 位字计数器与完整入口译码，进入 META 后仅用地址第 2 位选写。JTAG 综合从 299 降至 291 LUT，整机布线后为 3,116 Logic、1,793 Register、2,022 CLS、10 BSRAM。6 项 RTL 和 39 项 Python 测试通过。全局 STA 报告 618 个 setup、0 个 hold 违例端点，未上板。见[验证报告](../report/jtag_meta_v3.1.51.md)。
+保留 22 位字计数器与完整入口译码，进入 META 后仅用地址第 2 位选写。JTAG 综合从 299 降至 291 LUT，整机布线后为 3,116 Logic、1,793 Register、2,022 CLS、10 BSRAM。6 项 RTL 和 39 项 Python 测试通过。全局 STA 报告 618 个 setup、0 个 hold 违例端点。实板从外置 Flash 启动两款 MMC1 和一款 UxROM，回读与 HDMI 画面均已检查。魂斗罗首次 JTAG 直载出现红屏，随后三次直载均进入第一关，原因待查。见[验证报告](../report/jtag_meta_v3.1.51.md)。
 
 ## 2026-12-31 · V3.1.50 USER1 线性寻址
 

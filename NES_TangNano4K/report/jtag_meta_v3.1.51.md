@@ -35,4 +35,22 @@ USER1 保留 22 位字计数器，HyperRAM 端保留 22 位字节地址和 4 MiB
 - Icarus 6 项通过，覆盖 JTAG 透传、诊断关闭和开启、ROM 复位、22 位地址边界及 1 MHz TCK 串行访问。测试包含非法高位地址、未对齐地址、配置与有效标记读写以及连续 256 KiB 访问。两份旧测试台仍有端口位宽补零警告。
 - Python 3.12 离线测试通过 39 项，包含 `tools/tests` 下 33 项和 `tests` 下 6 项。日志保存在 `build/V3.1.51/tester/`。
 - `tools/flash/build_service.ps1` 重新汇编的 1 KiB 服务程序与 V3.1.50 的 SHA256 相同。
-- 位流 `build/V3.1.51/impl/pnr/NES4K.fs` 的 SHA256 为 `6836525E2DF1DA51F02B18A0EF42A5BB24F53F1BC1F4493904B76663CA59DAAC`。本次未上板，未写 Flash。
+- 位流 `build/V3.1.51/impl/pnr/NES4K.fs` 的 SHA256 为 `6836525E2DF1DA51F02B18A0EF42A5BB24F53F1BC1F4493904B76663CA59DAAC`。
+
+## 2026-12-31 · 外置 Flash 实板启动
+
+使用提交 `9b65a80` 的上述位流。Gowin Programmer 以 2.5 MHz 对 GW1NSR-4C 执行 SRAM Program and Verify，校验成功，User Code 为 `0x00006E1B`。未写 FPGA 配置 Flash。使用源码版 `nes_flash.py` 的 Board 接口，USER1 标称 1 MHz，外置游戏 Flash 的 JEDEC ID 为 `856016`。
+
+写入前检查每个目标槽的 11 个扇区为空，写入时逐块校验，续槽完成后再发布首槽。从 Flash 选槽启动时保持游戏 CPU 暂停，经 USER1 比对全部 PRG、初始 CHR、配置及有效字，再释放 CPU。下表计数单位为 32 位字，32 KiB PRG 的镜像也参与比对。
+
+| 槽位 | 菜单文件名 | Mapper / PRG | 启动回读一致 | HDMI 采集与 Start 测试 |
+| --- | --- | --- | ---: | --- |
+| 12 | Mines.nes | MMC1 / 32 KiB | 18,434 | 进入扫雷棋盘 |
+| 13～16 | Contra.nes | UxROM / 128 KiB | 34,818 | 显示标题并进入第一关 |
+| 17～24 | chess.nes | MMC1 / 256 KiB | 67,586 | 进入国际象棋棋盘 |
+
+三款均使用 CHR RAM。原 1～11 号槽和默认 1 号保留。完成后重新扫描，菜单共 14 款，跨页选择可见 12、13、17 三个新首槽。只验证启动和基本输入，未覆盖长时间运行、所有关卡或存档。安装前另一次 JTAG 临时直载魂斗罗时，数据比对通过但画面呈红色。Flash 启动成功，直载异常原因未确定。采集图和日志仅保存在本地 `build/V3.1.51/board_mapper/`。
+
+## 2026-12-31 · 魂斗罗直载复测
+
+沿用板上位流，未重新配置 SRAM，未改写 Flash。用同一份 `Contra.nes` 分别从菜单、正在运行的魂斗罗和挖地雷切换到 JTAG 直载。三次均回读 34,818 个字一致，按 Start 后均到达第一关提示画面。第三次继续采集到丛林关卡的角色和背景，状态为 `flags=0000C302 slot=0 valid=True`。三次未复现红屏，尚未确定前一次异常原因。日志见本地 `build/V3.1.51/board_mapper/retest_direct.log`。
