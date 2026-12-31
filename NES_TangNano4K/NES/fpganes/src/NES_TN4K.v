@@ -17,6 +17,7 @@
 `endif
 `endif
 `define NES_4K_JTAG_ROM
+`define NES_4K_FLASH
 // The 4K project uses a shared compilation unit. Define NES_4K_VENDOR_PHY
 // for the original Gowin controller, or compile the memory unit alone for
 // its existing vendor-IP tests.
@@ -32,7 +33,9 @@
 `endif
 
 module NES_TN4K(
-        input 			clk27M,
+        input           clk27M,
+        input           flash_miso,
+        output          flash_cs_n, flash_clk, flash_mosi,
         // VGA output vga_vo, output vga_ho, output vga_ro, output vga_go, output vga_bo,
         // HDMI
         output       	tmds_clk_n,
@@ -82,7 +85,10 @@ module NES_TN4K(
   wire pll_lock = pll_lock1 && pll_lock2;
   wire display_pll_ready = pll_lock2;
   wire display_div_resetn = display_pll_ready;
-  wire jtag_hold, jtag_rom_valid;
+  wire jtag_hold, jtag_rom_valid, flash_loading;
+  wire [7:0] flash_data;
+  wire [31:0] bridge_addr, bridge_wr, bridge_rd;
+  wire bridge_cyc, bridge_we, bridge_ack, bridge_error;
   wire [31:0] jtag_mapper_flags, jtag_wb_addr, jtag_wb_wdata, jtag_wb_rdata;
   wire [3:0] jtag_wb_sel;
   wire jtag_wb_we, jtag_wb_cyc, jtag_wb_ack, jtag_wb_error;
@@ -689,7 +695,8 @@ wire audio_strobe;
   // Keep an ACK history for diagnostics and the delayed comparison sample.
   // This is not on the CPU read-data/ACK path.
   reg [1:0] cart_cpu_ack_history;
-  assign load_ready = load_done && !jtag_hold && !jtag_wb_cyc;
+  // Reading the flash mailbox must not reset the running 6502 service ROM.
+  assign load_ready = load_done && !jtag_hold && !flash_loading && !bridge_cyc;
   assign LED = load_ready ? 6'b111110 : 6'b111111;
   always @(posedge clk) begin
     cart_cpu_ack_history <= {cart_cpu_ack_history[0], cart_cpu_ack};
@@ -820,7 +827,7 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
          cart_cpu_req_word, cart_cpu_req_word_mask,
          dbg_access_probe_cpu_req, dbg_access_probe_cpu_advance,
        dbg_access_probe_response_ready,
-       ppu_frame_start, ppu_frame_line_start, cpu_pc, ram_clk, oam_slot );
+       ppu_frame_start, ppu_frame_line_start, cpu_pc, ram_clk, oam_slot, flash_data );
 
   // Single-port HyperRAM memory controller
   wire [23:0] cart_cpu_addr = {2'b00, prg_linaddr};
@@ -835,7 +842,7 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
   // Only USER1 writes external PRG. CPU work RAM uses cart_cpu_we.
   wire cart_cpu_req_we = jtag_prg_req && jtag_prg_we;
 
-  gw_jtag_user1_word_loader #(.MEM_BYTES(32'h00012020), .WORD_ADDR_WIDTH(16), .USE_SYSCLK_TCK(1), .USER1_LOOPBACK(0)) jtag_rom_loader(
+  gw_jtag_user1_word_loader #(.MEM_BYTES(32'h00012028), .WORD_ADDR_WIDTH(16), .USE_SYSCLK_TCK(1), .USER1_LOOPBACK(0)) jtag_rom_loader(
     .i_sys_clk(clk_nes), .i_rst(jtag_reset_ppu), .tck_pad_i(1'b0), .tms_pad_i(1'b0), .tdi_pad_i(1'b0), .tdo_pad_o(),
     .o_wb_adr(jtag_wb_addr), .o_wb_dat(jtag_wb_wdata), .o_wb_sel(jtag_wb_sel), .o_wb_we(jtag_wb_we), .o_wb_cyc(jtag_wb_cyc),
     .i_wb_rdt(jtag_wb_rdata), .i_wb_ack(jtag_wb_ack), .i_wb_error(jtag_wb_error),
@@ -852,10 +859,21 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
 `else
   localparam ENABLE_USER1_ACCESS_PROBE = 0;
 `endif
+  NES4KFlashBoot flash_boot(
+    .clk(clk_nes), .reset(jtag_reset_ppu), .calibrated(ps_calib),
+    .cpu_reset(reset_nes), .cpu_addr(cpu_addr), .cpu_we(prg_write), .cpu_data(prg_din),
+    .cpu_rd(flash_data), .manager(mapper_flags[31]), .rom_valid(jtag_rom_valid),
+    .jtag_hold(jtag_hold), .j_cyc(jtag_wb_cyc), .j_we(jtag_wb_we),
+    .j_addr(jtag_wb_addr), .j_data(jtag_wb_wdata), .j_rd(jtag_wb_rdata),
+    .j_ack(jtag_wb_ack), .j_error(jtag_wb_error),
+    .b_cyc(bridge_cyc), .b_we(bridge_we), .b_addr(bridge_addr), .b_data(bridge_wr),
+    .b_rd(bridge_rd), .b_ack(bridge_ack), .b_error(bridge_error),
+    .loading(flash_loading), .cs_n(flash_cs_n), .sck(flash_clk),
+    .mosi(flash_mosi), .miso(flash_miso));
   NES4KJtagRomBridge #(.ENABLE_DIAGNOSTICS(ENABLE_USER1_DIAGNOSTICS),
                       .ENABLE_ACCESS_PROBE(ENABLE_USER1_ACCESS_PROBE)) jtag_rom_bridge(
-    .clk(clk_nes), .reset(jtag_reset_ppu), .wb_cyc(jtag_wb_cyc), .wb_we(jtag_wb_we), .wb_addr(jtag_wb_addr), .wb_wdata(jtag_wb_wdata),
-    .wb_rdata(jtag_wb_rdata), .wb_ack(jtag_wb_ack), .wb_error(jtag_wb_error),
+    .clk(clk_nes), .reset(jtag_reset_ppu), .wb_cyc(bridge_cyc), .wb_we(bridge_we), .wb_addr(bridge_addr), .wb_wdata(bridge_wr),
+    .wb_rdata(bridge_rd), .wb_ack(bridge_ack), .wb_error(bridge_error),
     .prg_req(jtag_prg_req), .prg_addr(jtag_prg_addr), .prg_wdata(jtag_prg_wdata), .prg_we(jtag_prg_we),
     .prg_ack_async(cart_cpu_ack), .prg_rdata_async(cart_cpu_req_word),
     .chr_we(jtag_chr_we), .chr_re(jtag_chr_re), .chr_addr(jtag_chr_addr), .chr_wdata(jtag_chr_wdata), .chr_rdata(jtag_chr_rdata),

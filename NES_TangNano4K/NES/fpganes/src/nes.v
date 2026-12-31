@@ -211,6 +211,9 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
            output ppu_frame_line_start,
            output [15:0] debug_cpu_pc,
            input ram_clk, input oam_slot
+`ifdef NES_4K_FLASH
+           , input [7:0] flash_data
+`endif
            );
   reg [7:0] from_data_bus;
   wire [7:0] cpu_dout;
@@ -841,6 +844,10 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
         from_data_bus = apu_dout;
     end else if (ppu_cs) begin
       from_data_bus = ppu_dout;
+`ifdef NES_4K_FLASH
+    end else if (mapper_flags[31] && addr[15:2] == 14'h1400) begin
+      from_data_bus = flash_data;
+`endif
     end else if(sarcs) begin
       from_data_bus = sardt;
     end else if (prg_allow) begin

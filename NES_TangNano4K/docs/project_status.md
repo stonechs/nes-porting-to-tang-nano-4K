@@ -1,3 +1,7 @@
+## 2026-12-30 · V3.1.41 外置 Flash 游戏槽
+
+同一位流通过 6502 安装游戏，通过只读加载器启动。Mario、Pig、Balloon 分别写入槽 1～3，逐款从 Flash 加载并回读 18,434 个字通过。选择 Pig 后重配 SRAM，自动载入默认槽 1 的 Mario，完整回读通过。布线后 3,213 Logic、1,789 FF、9 BSRAM，专项仿真与 17 项 Python 单测通过。未写 FPGA 配置 Flash，未做断电和视听验收，全局 STA 仍有 setup 违例。详见[操作说明](flash_boot.md)和[验证记录](../report/flash_boot_v3.1.41.md)。
+
 ## 2026-12-30 · 同步主线目录
 
 4K 回归目录统一为 [tests/](../tests/)，包含 V3.1.40 新增的加减法测试在内共 137 个文件。清理根目录的[旧实验记录](https://github.com/stonechs/nes-porting-to-tang-nano-4K/blob/V3.1.40/EXPERIMENT.md)、9K 工程的两份解析缓存和 4K 独立诊断工程。历史诊断源码可在 [V3.1.40 标签](https://github.com/stonechs/nes-porting-to-tang-nano-4K/tree/V3.1.40/NES_TangNano4K/diagnostics) 查看。9K 和 4K 主工程的 RTL、约束及发布包保持原样。本次核对了全部 137 个迁移文件和 33 个专项入口，PowerShell 语法检查、6 项 Python 单元测试及微码仿真通过。

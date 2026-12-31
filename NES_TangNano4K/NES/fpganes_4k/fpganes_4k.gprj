@@ -49,6 +49,8 @@
         <File path="src/NES_TN4K_V1_0_120.cst" type="file.cst" enable="1"/>
         <File path="src/NES4K_V1_0_120.sdc" type="file.sdc" enable="1"/>
         <File path="../fpganes/src/gao/fpganes_vga.rao" type="file.gao" enable="0"/>
+        <File path="../fpganes/src/NES4KSpiShift.v" type="file.verilog" enable="1"/>
+        <File path="../fpganes/src/NES4KFlashBoot.v" type="file.verilog" enable="1"/>
         <File path="../fpganes/src/NES4KJtagRomBridge.v" type="file.verilog" enable="1"/>
         <File path="../fpganes/src/jtag_loader/gw_jtag_user1_word_loader.v" type="file.verilog" enable="1"/>
         <File path="../fpganes/src/jtag_loader/gw_jtag.v" type="file.verilog" enable="1"/>

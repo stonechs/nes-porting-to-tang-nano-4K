@@ -32,11 +32,15 @@ $tests = @(
     'run_litex_hyperram_word_tb.ps1',
     'run_jtag_passthrough_tb.ps1',
     'run_jtag_busy_guard_tb.ps1',
-    'run_nes4k_jtag_prg_word_tb.ps1'
+    'run_nes4k_jtag_prg_word_tb.ps1',
+    'run_flash_tb.ps1'
 )
 Write-Host 'Running virtual controller Python unit tests'
 & py -3 -B -m unittest discover -s (Join-Path $PSScriptRoot 'tests') -p 'test_virtual_controller.py'
 if ($LASTEXITCODE -ne 0) { throw "Virtual controller Python tests failed ($LASTEXITCODE)" }
+Write-Host 'Running flash image and loader Python unit tests'
+& py -3 -B -m unittest discover -s (Join-Path $PSScriptRoot 'tools/tests')
+if ($LASTEXITCODE -ne 0) { throw "Flash/loader Python unit tests failed ($LASTEXITCODE)" }
 foreach ($test in $tests) {
     Write-Host "Running $test"
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "tests/$test")

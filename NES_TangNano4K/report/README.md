@@ -6,6 +6,7 @@
 
 ## 整机验证与版本记录
 
+- [V3.1.41 单个位流实现 Flash 安装与启动](flash_boot_v3.1.41.md)
 - [V2 合入后验证](BUILD_VERIFICATION.md)
 - [V3.1.8 正式版本](release_v3.1.8.md)
 - [V3.1.9 正式版本](release_v3.1.9.md)

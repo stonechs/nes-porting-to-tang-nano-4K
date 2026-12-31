@@ -1,4 +1,8 @@
-# Tang Nano 4K NES V3.1.40
+# Tang Nano 4K NES V3.1.41
+
+V3.1.41 在同一个位流中加入外置 SPI Flash 自动加载和 6502 烧录功能。普通游戏仍可通过原有 JTAG 工具直载，无需改写 Flash。参见[操作说明](docs/flash_boot.md)和[构建与测试记录](report/flash_boot_v3.1.41.md)。新增 6502 固件的汇编测试需要 ca65、ld65，路径可在专项脚本中通过 `-Cc65` 指定。
+
+## 已发布的 V3.1.40
 
 主线沿用四通道 HDMI 音频和虚拟手柄。V3.1.40 保留 6502 微码与加减法优化，恢复 USER1 两级采样。布线后使用 2,815/4,608 Logic、1,672 FF、1,964 CLS 和 9/10 BSRAM。详见[主线验证记录](report/jtag_sampling_v3.1.40.md)。
 
