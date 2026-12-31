@@ -5,7 +5,7 @@ module loader_bounds_tb;
   reg [32:0] token=0;
   wire [31:0] addr;
   wire cyc, err;
-  jtag_user1_word_loader_ram #(.MEM_BYTES(32'h12024),.WORD_ADDR_WIDTH(16)) dut(
+  jtag_user1_word_loader_ram #(.MEM_BYTES(32'h0100_0000),.WORD_ADDR_WIDTH(22)) dut(
     .i_clk(clk),.i_rst(reset),.i_read_capture(1'b0),.i_token(token),
     .i_token_valid(valid),.i_write_mode(1'b1),.i_read_mode(1'b0),
     .i_wb_rdt(32'b0),.i_wb_ack(cyc),.i_wb_error(1'b0),
@@ -30,13 +30,15 @@ module loader_bounds_tb;
   initial begin
     repeat (3) @(negedge clk); reset=0;
     set_addr(0,0);
-    for (integer i=0;i<32'h12024;i=i+4) send_word(i,0);
-    send_word(32'h12024,1);
-    set_addr(24'h011ffc,0); send_word(32'h11ffc,0); send_word(32'h12000,0);
-    set_addr(24'h012020,0); send_word(32'h12020,0); send_word(32'h12024,1);
-    set_addr(24'h012024,1); set_addr(24'h020000,1); set_addr(24'h000001,1);
-    set_addr(24'hffffff,1); send_word(0,1);
-    $display("PASS USER1 16-bit counter, 18441 aligned addresses, end guard and aliases");
+    // The counter transports all 24 address bits. Device selection and
+    // holes are checked by the bridge, not by truncating SET_ADDR.
+    for (integer i=0;i<32'h40000;i=i+4) send_word(i,0);
+    set_addr(24'h3ffffc,0); send_word(32'h3ffffc,0); send_word(32'h400000,0);
+    set_addr(24'h801ffc,0); send_word(32'h801ffc,0); send_word(32'h802000,0);
+    set_addr(24'hfffffc,0); send_word(32'hfffffc,0); send_word(0,1);
+    set_addr(24'h000001,1); set_addr(24'hffffff,1); send_word(0,1);
+    set_addr(24'h800000,0); send_word(32'h800000,0);
+    $display("PASS USER1 22-bit word counter, continuous 256 KiB, high addresses and wrap guard");
     $finish;
   end
 endmodule

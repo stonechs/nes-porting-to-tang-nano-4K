@@ -6,6 +6,7 @@
 
 ## 整机验证与版本记录
 
+- [V3.1.50 USER1 线性地址、回归与资源变化](jtag_linear_v3.1.50.md)
 - [V3.1.49 Mapper 2、MMC1 与多槽启动](mapper_v3.1.49.md)
 - [V3.1.48 板载按键复位返回菜单](flash_boot_v3.1.48.md)
 - [V3.1.47 自动分配空槽与菜单、PC 删除实测](flash_boot_v3.1.47.md)

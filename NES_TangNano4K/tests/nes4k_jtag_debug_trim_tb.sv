@@ -56,19 +56,27 @@ module nes4k_jtag_debug_trim_tb;
     @(negedge clk);
     reset = 0;
 
-    access_word(32'h0001_2008, 1'b0, 0, value, error);
+    access_word(32'h0040_0000, 1'b1, 32'hdeadbeef, value, error);
+    if (!error) $fatal(1, "HyperRAM overrun must not alias CHR");
+    access_word(32'h00c0_2004, 1'b1, 32'h4c53454e, value, error);
+    if (!error || rom_valid) $fatal(1, "high address alias");
+    access_word(32'h0080_2020, 1'b0, 0, value, error);
+    if (!error) $fatal(1, "unused metadata must fail");
+    access_word(32'h003f_fffd, 1'b0, 0, value, error);
+    if (!error) $fatal(1, "unaligned PRG address");
+    access_word(32'h0080_2008, 1'b0, 0, value, error);
     if (!error) $fatal(1, "access probe metadata must be disabled");
-    access_word(32'h0001_2010, 1'b0, 0, value, error);
+    access_word(32'h0080_2010, 1'b0, 0, value, error);
     if (!error) $fatal(1, "runtime debug metadata must be disabled");
 
-    access_word(32'h0001_2000, 1'b1, 32'h0000_00A5, value, error);
+    access_word(32'h0080_2000, 1'b1, 32'h0000_00A5, value, error);
     if (error) $fatal(1, "mapper metadata write must remain available");
-    access_word(32'h0001_2000, 1'b0, 0, value, error);
+    access_word(32'h0080_2000, 1'b0, 0, value, error);
     if (error || value !== 32'h0000_00A5)
       $fatal(1, "mapper metadata read mismatch: %08X", value);
-    access_word(32'h0001_2004, 1'b1, 32'h4C53_454E, value, error);
+    access_word(32'h0080_2004, 1'b1, 32'h4C53_454E, value, error);
     if (error) $fatal(1, "ROM valid metadata write must remain available");
-    access_word(32'h0001_2004, 1'b0, 0, value, error);
+    access_word(32'h0080_2004, 1'b0, 0, value, error);
     if (error || !rom_valid || value !== 32'h4C53_454E)
       $fatal(1, "ROM valid metadata mismatch: %08X", value);
 

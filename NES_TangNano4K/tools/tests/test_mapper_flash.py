@@ -3,7 +3,7 @@ from pathlib import Path
 import struct
 import sys
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "flash"))
 import nes_flash as f
@@ -16,8 +16,8 @@ def game(mapper=1, banks=8, chr_rom=0, options=0):
 
 class Memory(f.Board):
     def __init__(self):
-        self.index = 0
-        self.prg = [bytearray(65536) for _ in range(4)]
+        self.prg = bytearray(262144)
+        self.writes = []
         self.meta = {}
         self.held = False
 
@@ -29,44 +29,64 @@ class Memory(f.Board):
 
     def write(self, addr, words):
         assert self.held
-        if addr == f.PAGE:
-            self.index = words[0]
-        elif addr == 0:
-            self.prg[self.index][:] = struct.pack(f"<{len(words)}I", *words)
+        self._check_range(addr, len(words))
+        self.writes.append((addr, len(words)))
+        if addr < f.HYPER_BYTES:
+            self.prg[addr:addr+4*len(words)] = struct.pack(f"<{len(words)}I", *words)
         else:
             self.meta[addr] = words
 
     def read(self, addr, count=1):
         assert self.held
-        if addr == f.PAGE:
-            return [f.PAGE_ID | self.index]
-        if addr == 0:
-            return list(struct.unpack(f"<{count}I", self.prg[self.index]))
+        self._check_range(addr, count)
+        if addr < f.HYPER_BYTES:
+            return list(struct.unpack_from(f"<{count}I", self.prg, addr))
         return self.meta[addr]
 
 
 class TestBanked(unittest.TestCase):
-    def test_sizes_and_pages(self):
+    def test_metadata_probe_rejects_old_bitstream_before_writing(self):
+        dev = Mock()
+        with (patch.object(f.j, "configure"), patch.object(f.j, "tap_reset"),
+              patch.object(f.j, "select_ir"), patch.object(f.j, "send_tokens") as send,
+              patch.object(f.j, "read_words", return_value=[0, 0]),
+              patch.object(f.j, "read_status", return_value=f.j.STATUS_ADDRESS_ERROR)):
+            with self.assertRaisesRegex(RuntimeError, "V3.1.50"):
+                f.Board(dev, None)
+            send.assert_called_once_with(dev, [f.j.control_token(f.j.OP_SET_ADDR, 0x802000),
+                                                f.j.control_token(f.j.OP_READ)])
+
+    def test_address_map(self):
+        self.assertEqual((f.CHR, f.FLAGS, f.VALID), (0x800000, 0x802000, 0x802004))
+        for start, count in ((0, 1<<20), (0x3ffffc, 1), (0xfffc, 2), (0x12020, 1),
+                             (f.CHR, 2048), (f.FLAGS, 2)):
+            f.Board._check_range(start, count)
+        for start, count in ((-4, 1), (1, 1), (0, 0), (0x3ffffc, 2), (0x400000, 1),
+                             (0x801ffc, 2), (0x802008, 1), (0xc02004, 1)):
+            with self.assertRaises(ValueError):
+                f.Board._check_range(start, count)
+
+    def test_sizes_and_linear_addresses(self):
         for mapper in (1, 2):
             for n in (2, 4, 8, 16):
                 board = Memory()
                 raw = game(mapper, n, options=1)
                 board.stage(raw)
                 self.assertFalse(board.held)
-                self.assertEqual(board.index, 0)
-                self.assertEqual(b"".join(board.prg)[:len(raw)-16], raw[16:])
+                self.assertEqual(board.prg[:len(raw)-16], raw[16:])
+                self.assertEqual(board.writes, [(f.VALID, 1), (0, max(16384, n*4096)),
+                                                (f.CHR, 2048), (f.FLAGS, 2)])
                 self.assertEqual(board.meta[f.CHR], [0]*2048)
                 expected = 0xc000 | ((n.bit_length()-1)<<8) | mapper
                 self.assertEqual(board.meta[f.FLAGS], [expected, f.MAGIC])
                 board.meta[f.FLAGS][0] |= 56 << 16
                 board.hold(True)
                 board.stage(raw, 56)
-                board.prg[0][99] ^= 1
+                board.prg[99] ^= 1
                 board.hold(True)
                 with self.assertRaisesRegex(RuntimeError, "mismatch"):
                     board.stage(raw, 56)
                 self.assertTrue(board.held)
-                self.assertEqual(board.index, 0)
 
     def test_rejections(self):
         for raw in (game(3), game(1, 3), game(2, 32), game(1, 4, 1), game(2, 2, 1),

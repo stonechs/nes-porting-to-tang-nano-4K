@@ -88,33 +88,38 @@ module compact_nes_tb;
   initial begin
     #105; rst=0; wait(ok);
     if ($test$plusargs("BANKED")) begin
-      // Distinct bytes in the same offset in all four USER1 windows.
-      for(i=0;i<4;i=i+1) begin
-        transfer('h12020,1,i);
-        transfer('h12020,0,'h4d415000+i);
-        load_word(0,'h11223340+i);
-      end
+      // Same low 16 bits at distinct physical offsets, including the
+      // former CHR/metadata window and the last word of the 4 MiB port.
+      for(i=0;i<4;i=i+1)
+        load_word(i<<16,'h11223340+i);
+      load_word('h12020,'h12345678);
+      load_word('h3ffffc,'hdeadcafe);
+      load_word('h00fffc,'haabbccdd);
+      transfer('h3ffffc,0,'hdeadcafe);
+      transfer('h12020,0,'h12345678);
+      for(i=0;i<4;i=i+1)
+        transfer(i<<16,0,'h11223340+i);
       // Reset at $C100 in the last physical bank. Select bank 8 ($20000)
       // with five separate writes. Read its signature into $6003, then
       // fetch that byte through the real PHY and store it in CPU RAM.
       for(i=0;i<5;i=i+1) begin
-        load_word('hc100+8*i,i==3 ? 'h008d01a9 : 'h008d00a9);
-        load_word('hc104+8*i,'heaeaeae0);
+        load_word('h3c100+8*i,i==3 ? 'h008d01a9 : 'h008d00a9);
+        load_word('h3c104+8*i,'heaeaeae0);
       end
-      load_word('hc128,'h8d8000ad);
-      load_word('hc12c,'h03ad6003);
-      load_word('hc130,'h02038d60);
-      load_word('hc134,'heac1344c);
-      load_word('hfffc,'hc100c100);
+      load_word('h3c128,'h8d8000ad);
+      load_word('h3c12c,'h03ad6003);
+      load_word('h3c130,'h02038d60);
+      load_word('h3c134,'heac1344c);
+      load_word('h3fffc,'hc100c100);
       // Physical byte index zero is the first byte on DQ (word bits 31:24).
       ram.mem['h3c0001]=8'h96;
-      load_word('h12000,'h8401);
-      transfer('h12004,1,'h4c53454e);
+      load_word('h802000,'h8401);
+      transfer('h802004,1,'h4c53454e);
       wait(memory.cpuram.mem['h203]===8'h42);
       if(ram.mem['h3c0001]!==8'h96 || ram.mem['h3c0000]!==8'h42 ||
          ram.mem[3]!==8'h40 || ram.mem['h30003]!==8'h43)
         $fatal(1,"bank alias or WRAM byte enable");
-      $display("PASS USER1 4 pages -> MMC1 bank 8 -> HyperBus WRAM $6003 -> CPU RAM");
+      $display("PASS USER1 direct 4 MiB -> MMC1 bank 8 -> HyperBus WRAM $6003 -> CPU RAM");
       $finish;
     end
     for(i=0;i<256;i=i+4)
@@ -124,8 +129,8 @@ module compact_nes_tb;
     load_word(0,32'h148d81a9); load_word(4,32'h8101ad40);
     load_word(8,32'ha902008d); load_word(12,32'h02038d5a); load_word(16,32'hea80104c);
     load_word('h3ffc,32'h80008000); load_word('h7ffc,32'h80008000);
-    load_word('h12000,32'h8100);
-    transfer('h12004,1,32'h4c53454e);
+    load_word('h802000,32'h8100);
+    transfer('h802004,1,32'h4c53454e);
     wait(memory.cpuram.mem['h203]===8'h5a);
     if(n!=256 || memory.cpuram.mem['h200]!==pattern(1) || misses!=0 || accesses<64)
       $fatal(1,"DMA=%d CPU=%h misses=%d accesses=%d",n,memory.cpuram.mem['h200],misses,accesses);

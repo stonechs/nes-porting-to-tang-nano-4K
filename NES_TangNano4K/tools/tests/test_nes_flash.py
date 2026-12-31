@@ -37,9 +37,9 @@ class TestGameFlash(unittest.TestCase):
             self.assertEqual(code[-4:-2], b"\xf0\xff")
             original = f.j.ines_to_payload(rom())
             tagged = f.tagged_payload(rom(), slot)
-            self.assertEqual(tagged[:f.FLAGS+2], original[:f.FLAGS+2])
-            self.assertEqual(tagged[f.FLAGS+2], slot)
-            self.assertEqual(tagged[f.FLAGS+3:], original[f.FLAGS+3:])
+            self.assertEqual(tagged[:-6], original[:-6])
+            self.assertEqual(tagged[-6], slot)
+            self.assertEqual(tagged[-5:], original[-5:])
         for slot in (-1, 64):
             with self.assertRaises(ValueError):
                 f.selector(slot)

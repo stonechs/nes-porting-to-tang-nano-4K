@@ -1,3 +1,7 @@
+## 2026-12-31 · V3.1.50 USER1 线性寻址
+
+JTAG 字地址计数器扩至 22 位，取消 64 KiB 分页，通过现有 HyperRAM 接口直接访问 4 MiB。CHR、配置和有效字移至 `0x800000`、`0x802000` 和 `0x802004`。请配套使用源码版下载工具。整机 3,154 Logic、1,793 Register、2,017 CLS、10 BSRAM。STA 报告 371 个 setup 和 0 个 hold 违例端点。已验证跨 64 KiB 连续访问、末字地址、越界保护及 MMC1 工作 RAM，未上板。见[使用说明](flash_boot.md)和[验证报告](../report/jtag_linear_v3.1.50.md)。
+
 ## 2026-12-31 · V3.1.49 Mapper 2 和 Mapper 1 + CHR RAM
 
 新增 UxROM、MMC1 换页与 MMC1 易失工作 RAM。源码版 `nes_flash.py load` 可直载，`install` 会连续分配 1～8 槽。旧 NROM 槽位不动。37 项 Python 测试、Mapper 与 HyperRAM 仿真、6502 从 SPI 启动及菜单删除验证通过。整机构建为 3,177 Logic、1,789 Register、2,059 CLS、10 BSRAM。STA 报告 363 个 setup 和 0 个 hold 违例端点，未实板验证。见[使用说明](flash_boot.md)和[验证报告](../report/mapper_v3.1.49.md)。

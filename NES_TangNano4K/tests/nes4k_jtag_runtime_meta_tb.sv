@@ -84,19 +84,19 @@ module nes4k_jtag_runtime_meta_tb;
     @(negedge clk);
     reset = 0;
 
-    read_word(32'h0001_2010, value);
+    read_word(32'h0080_2010, value);
     if (value !== 32'hC123_8000)
       $fatal(1, "CPU runtime metadata mismatch: %08X", value);
-    read_word(32'h0001_2014, value);
+    read_word(32'h0080_2014, value);
     if (value !== {9'd239, 9'd321, 8'h1E, 2'b11, 4'b1101})
       $fatal(1, "PPU runtime metadata mismatch: %08X", value);
-    read_word(32'h0001_2018, value);
+    read_word(32'h0080_2018, value);
     if (value !== {1'b0, 15'h1234, 16'hCAFE})
       $fatal(1, "runtime stats metadata mismatch: %08X", value);
-    read_word(32'h0001_201C, value);
+    read_word(32'h0080_201C, value);
     if (value !== {26'b0, 6'b101101})
       $fatal(1, "runtime flags metadata mismatch: %08X", value);
-    write_word(32'h0001_2010, 32'h0);
+    write_word(32'h0080_2010, 32'h0);
 
     $display("PASS: USER1 reads CPU/PPU runtime snapshots and rejects writes");
     $finish;

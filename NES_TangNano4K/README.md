@@ -1,6 +1,8 @@
-# Tang Nano 4K NES V3.1.49
+# Tang Nano 4K NES V3.1.50
 
-源码版新增 **Mapper 2（UxROM）和 Mapper 1（MMC1 + CHR RAM）**。支持 32、64、128、256 KiB PRG，图案表仍使用片内 8 KiB RAM。使用本版位流并关闭虚拟手柄后，在本目录执行以下命令即可临时运行游戏。
+本版 JTAG 可直接读写 HyperRAM 接口的 4 MiB 地址范围，取消了 64 KiB 分页。**请使用下方源码版脚本，旧版下载工具的 CHR 和配置地址不兼容。** 已安装的游戏和默认目录无需改动。见[地址与验证记录](report/jtag_linear_v3.1.50.md)。
+
+源码版支持 Mapper 0、**Mapper 2（UxROM）和 Mapper 1（MMC1 + CHR RAM）**。支持 32、64、128、256 KiB PRG，图案表仍使用片内 8 KiB RAM。使用本版位流并关闭虚拟手柄后，在本目录执行以下命令即可临时运行游戏。
 
 ~~~powershell
 py -3.12 -B tools/flash/nes_flash.py load .\roms\game.nes

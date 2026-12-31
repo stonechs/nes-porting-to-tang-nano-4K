@@ -80,8 +80,8 @@ module nes4k_jtag_rom_reset_tb;
     if (rom_valid || mapper_flags != RESET_FLAGS || !reset_nes)
       $fatal(1, "bad cold reset state");
 
-    write_word(32'h0001_2000, 32'h0001_4100);
-    write_word(32'h0001_2004, 32'h4c53_454e);
+    write_word(32'h0080_2000, 32'h0001_4100);
+    write_word(32'h0080_2004, 32'h4c53_454e);
     @(negedge clk);
     hold_cpu = 0;
     repeat (3) @(negedge clk);
@@ -93,7 +93,7 @@ module nes4k_jtag_rom_reset_tb;
       $fatal(1, "HOLD must reset the core and retain the loaded cartridge");
 
     // The manager explicitly invalidates the cartridge before replacing PRG.
-    write_word(32'h0001_2004, 0);
+    write_word(32'h0080_2004, 0);
     @(negedge clk);
     wb_addr = 0;
     wb_wdata = 32'h1234_5678;
@@ -109,7 +109,7 @@ module nes4k_jtag_rom_reset_tb;
     @(negedge clk);
     prg_ack_async = 0;
     repeat (4) @(negedge clk);
-    write_word(32'h0001_2004, 32'h4c53_454e);
+    write_word(32'h0080_2004, 32'h4c53_454e);
     @(negedge clk);
     if (!rom_valid) $fatal(1, "replacement metadata was not accepted");
 

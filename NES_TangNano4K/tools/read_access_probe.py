@@ -20,7 +20,7 @@ def main():
         tap_reset(dev)
         loader.select_ir(dev, loader.IR_USER1)
         loader.send_tokens(dev, [
-            loader.control_token(loader.OP_SET_ADDR, 0x12008),
+            loader.control_token(loader.OP_SET_ADDR, 0x802008),
             loader.control_token(loader.OP_READ),
         ])
         counts, ticks = loader.read_words(dev, 2)

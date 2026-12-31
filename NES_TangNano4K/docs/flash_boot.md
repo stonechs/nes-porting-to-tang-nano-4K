@@ -1,4 +1,4 @@
-# V3.1.49 · 多 Mapper 游戏菜单与 Flash 管理
+# V3.1.50 · 多 Mapper 游戏菜单与 Flash 管理
 
 使用 [V3.1.48 完整包](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.48/NES4K_V3.1.48.zip) 时，请按[游戏下载脚本与手柄使用说明](../dist/V3.1.48/README.md)操作。发布包的脚本和 `service.bin` 放在同一目录。下文命令适用于源码工作区。
 
@@ -16,7 +16,7 @@
 | 2 · UxROM | 32 / 64 / 128 / 256 KiB | 8 KiB CHR RAM | 1 / 2 / 4 / 8 |
 | 1 · MMC1 | 32 / 64 / 128 / 256 KiB | 8 KiB CHR RAM | 1 / 2 / 4 / 8 |
 
-**先试运行，再决定是否安装。** 在本目录执行 `py -3.12 -B tools/flash/nes_flash.py load .\roms\game.nes`，将文件名换成自己的游戏。直载只写运行内存，全部回读通过后释放 CPU。修改后的脚本和位流需要配套使用，V3.1.48 包内的工具及旧 `load_rom_user1.py` 只处理 Mapper 0。
+**先试运行，再决定是否安装。** 在本目录执行 `py -3.12 -B tools/flash/nes_flash.py load .\roms\game.nes`，将文件名换成自己的游戏。直载只写运行内存，全部回读通过后释放 CPU。**必须配套使用 V3.1.50 位流和源码版 `nes_flash.py`。** V3.1.49 及更早的脚本会把 CHR 和配置写到现在的 HyperRAM 区域，不能正确启动。新工具连接时先读元数据并检查 USER2 错误位。
 
 Mapper 1 和 2 要求 iNES 头的 CHR 数量为 0。没有新增 PPU 外存访问。Mapper 2 不模拟总线冲突。Mapper 1 支持一块 8 KiB 易失 PRG RAM，所有游戏共用，切换时不保证清零。**即使卡带标记带电池，进度也不会保存到 Flash。** 不支持大于 256 KiB 的 PRG、额外 RAM 分页、特殊板型接线、NES 2.0、Trainer 或四屏镜像。
 
@@ -54,7 +54,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\flash\build_service.ps1
 ~~~
 
-用 Gowin Programmer 的 SRAM Program and Verify 下载 `build/V3.1.49/impl/pnr/NES4K.fs`。`build/V3.1.49/service.bin` 由 Python 自动装入，只在使用服务程序时需要。工具复用 [V3.1.40 加载器](../dist/V3.1.40/load_rom_user1.py) 和 FTDI D2XX，实测 Python 3.12、通道 0。使用前关闭虚拟手柄，避免争用 JTAG。
+用 Gowin Programmer 的 SRAM Program and Verify 下载 `build/V3.1.50/impl/pnr/NES4K.fs`。`build/V3.1.50/service.bin` 由 Python 自动装入，只在使用服务程序时需要。工具复用 [V3.1.40 加载器](../dist/V3.1.40/load_rom_user1.py) 和 FTDI D2XX，实测 Python 3.12、通道 0。使用前关闭虚拟手柄，避免争用 JTAG。
 
 启动 ROM 的初始化数据已经包含在 [NES4KBootRom.v](../NES/fpganes/src/NES4KBootRom.v) 中。直接构建 FPGA 时无需汇编器。修改 `boot.s` 或 `menu.inc` 后先运行 `powershell -NoProfile -ExecutionPolicy Bypass -File tools/flash/build_boot.ps1 -Update`，再构建位流。不加 `-Update` 时脚本只汇编并核对 ROM，不改 RTL。
 
@@ -98,10 +98,10 @@ py -3.12 -B tools/flash/nes_flash.py default 1
 
 **覆盖会永久删除目标扇区的原内容。** 默认先检查所有目标扇区，只要有一个字节不是 `FF` 就停下。仅在确认可丢弃时给 `install` 或 `default` 加 `--replace`。前者擦除该槽起始的 11 个 4 KiB 扇区，后者擦除 `0x00F000–0x00FFFF` 一整个扇区。安装和更改默认选择都没有掉电回滚。当前主机工具仅允许对实测 ID `85 60 16` 写入。
 
-PC 直接启动时，若目录、槽号或 Mapper 标志无效，游戏有效字为 0。可使用 `menu` 返回列表、`select` 选择其他正常槽或沿用原有直载方式。
+PC 直接启动时，若目录、槽号或 Mapper 标志无效，游戏有效字为 0。可使用 `menu` 返回列表、`select` 选择其他正常槽或使用源码版工具直载。
 
 ~~~powershell
-py -3.12 -B dist/V3.1.40/load_rom_user1.py .\roms\chase.nes --channel 0
+py -3.12 -B tools/flash/nes_flash.py --channel 0 load .\roms\chase.nes
 ~~~
 
 ## 地址和校验
@@ -132,7 +132,7 @@ py -3.12 -B dist/V3.1.40/load_rom_user1.py .\roms\chase.nes --channel 0
 - 确认删除后，6502 在片内启动 ROM 中复查目标槽号、槽头及 JEDEC ID `85 60 16`。每次擦写先发 `06h` 并检查写使能，用 `20h` 擦除 4 KiB 扇区，用 `05h` 限次轮询忙状态，逐字节读回判空。如需设置新的默认槽，用 `02h` 写目录前四字节并核对。擦除时位 30 标记忙，完成后重新扫描。菜单删除不依赖 PC 服务程序。
 - 启动程序使用 CPU 零页 `$00–$13`、硬件栈和槽号表，不占用工作 RAM 存放代码。游戏改写工作 RAM 后仍可重新选槽。完成时切换映射、复位 NES 并从游戏复位向量重新开始。失败时保持游戏无效，可重新选槽或 JTAG 直载。
 
-**从 V3.1.43 开始不计算 CRC。** 启动程序在标志合法后提交 Mapper 标志并使 USER1 的 `0x12004` 读回 `0x4C53454E`。它仍禁止游戏镜像开启服务模式，但不能自动发现 PRG 或 CHR 数据损坏。对内容有疑问时，请使用 `check` 和原 ROM 做逐字节比对。
+**从 V3.1.43 开始不计算 CRC。** 启动程序在标志合法后提交 Mapper 标志并使 USER1 的 `0x802004` 读回 `0x4C53454E`。它仍禁止游戏镜像开启服务模式，但不能自动发现 PRG 或 CHR 数据损坏。对内容有疑问时，请使用 `check` 和原 ROM 做逐字节比对。
 
 服务程序不再跳过 `0xA004–0xA007`。这些字节现在是 CHR 数据，必须参与逐字节校验。
 
@@ -159,13 +159,16 @@ py -3.12 -B dist/V3.1.40/load_rom_user1.py .\roms\chase.nes --channel 0
 
 操作码 5 批量读取槽头。参数依次为起始槽号、0、记录数（最多 32 条）。第 0 条对应默认目录，其余为各槽起始的 136 字节。结果从 CHR 偏移 4 连续写入，分两批即可读完 64 条记录。
 
+V3.1.50 的 USER1 `SET_ADDR` 仍为 24 位字节地址，要求 4 字节对齐。硬件将地址右移两位装入 22 位字计数器，每传送一个 32 位字自增一次。PRG 从地址 0 连续写入，跨过 64 KiB 时无需切页。CHR 和配置各自设置一次起始地址。原来的 `0x012020` 现在是普通 HyperRAM 地址。CPU 的 Mapper 换页、6502 启动时的 `$5004` 及 Flash 物理布局保持不变。
+
 | USER1 字节地址 | 内容 |
 | --- | --- |
-| `0x00000–0x0FFFF` | 当前 64 KiB PRG 窗口 |
-| `0x10000` | 服务结束时的 CHR 首字。最低字节为结果码，高 24 位为回复。加载游戏后恢复为图案数据 |
-| `0x12000` | 卡带配置字。位 31 标记服务程序或软件重启来源，位 30 表示正在加载，位 29 表示菜单可交互，位 21～16 记录实际槽号。送给游戏 Mapper 前会屏蔽加载和槽号字段 |
-| `0x12004` | 卡带有效字。运行游戏或服务程序时为 `0x4C53454E`，无效时为 0 |
-| `0x12020` | 写 0～3 选 PRG 页，读回 `0x4D415000 + 页号`。写配置、有效字或 CPU 交接时回到第 0 页 |
+| `0x000000–0x3FFFFF` | HyperRAM 接口直通，最后一个字从 `0x3FFFFC` 开始。包含 MMC1 工作 RAM，直载游戏只写实际 PRG 镜像范围 |
+| `0x400000–0x7FFFFF` | 未映射，拒绝访问 |
+| `0x800000–0x801FFF` | 片内 CHR RAM。服务结束时首字存放回复。最低字节为结果码，高 24 位为回复。加载游戏后恢复为图案数据 |
+| `0x802000` | 卡带配置字。位 31 标记服务程序或软件重启来源，位 30 表示正在加载，位 29 表示菜单可交互，位 21～16 记录实际槽号。送给游戏 Mapper 前会屏蔽加载和槽号字段 |
+| `0x802004` | 卡带有效字。运行游戏或服务程序时为 `0x4C53454E`，无效时为 0 |
+| `0x802008–0x80201F` | 可选只读诊断寄存器，默认构建关闭。其余未映射地址均拒绝访问 |
 
 结果码 `80` 表示成功，`E1` 参数错误，`E2` 非空或比对错误，`E3` 写使能失败，`E4` 超时。读 ID 时的 `0x85601680` 表示芯片 ID 为 `85 60 16` 且操作成功。执行 `id` 后 CPU 暂停，使用 `select 0` 恢复默认游戏。
 

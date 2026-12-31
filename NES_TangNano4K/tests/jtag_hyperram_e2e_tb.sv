@@ -21,7 +21,7 @@ module jtag_hyperram_e2e_tb;
  reg [7:0] dev_dq=0;
  assign dq=dev_oe ? dev_dq : 8'bz;
  assign rwds[0]=dev_oe ? dev_rwds : 1'bz;
- jtag_user1_word_loader_sync_ip #(.MEM_BYTES(32'h12020)) loader(
+ jtag_user1_word_loader_sync_ip #(.MEM_BYTES(32'h0100_0000), .WORD_ADDR_WIDTH(22)) loader(
   .i_sys_clk(ppu), .i_rst(rst), .i_jtag_tck(tck), .i_jtag_tdi(tdi),
   .i_jtag_capture_shift(cap), .i_jtag_update(upd), .i_jtag_user1(user1), .i_jtag_user2(1'b0),
   .o_jtag_tdo(tdo), .o_wb_adr(adr), .o_wb_dat(wdat), .o_wb_sel(sel), .o_wb_we(we),

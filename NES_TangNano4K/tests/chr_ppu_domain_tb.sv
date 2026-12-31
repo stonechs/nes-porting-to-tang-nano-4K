@@ -15,7 +15,7 @@ module chr_ppu_domain_tb;
   wire [12:0] ca;
   reg pack=0;
   reg [31:0] prdata=0;
-  reg [7:0] prg[0:65535];
+  reg [7:0] prg[0:4194303];
   reg [31:0] last_read=0;
   integer read_count=0;
   always @(posedge ppu_clk)
@@ -26,14 +26,14 @@ module chr_ppu_domain_tb;
     else if (!preq) pack<=0;
     else if (!pack) begin
       if (pwe) begin
-        prg[pa[15:0]]<=pd[7:0]; prg[pa[15:0]+1]<=pd[15:8];
-        prg[pa[15:0]+2]<=pd[23:16]; prg[pa[15:0]+3]<=pd[31:24];
+        prg[pa]<=pd[7:0]; prg[pa+1]<=pd[15:8];
+        prg[pa+2]<=pd[23:16]; prg[pa+3]<=pd[31:24];
       end
-      prdata<={prg[pa[15:0]+3],prg[pa[15:0]+2],prg[pa[15:0]+1],prg[pa[15:0]]};
+      prdata<={prg[pa+3],prg[pa+2],prg[pa+1],prg[pa]};
       pack<=1;
     end
   end
-  jtag_user1_word_loader_sync_ip #(.MEM_BYTES(32'h12020)) loader(
+  jtag_user1_word_loader_sync_ip #(.MEM_BYTES(32'h0100_0000), .WORD_ADDR_WIDTH(22)) loader(
     .i_sys_clk(ppu_clk), .i_rst(rst), .i_jtag_tck(tck), .i_jtag_tdi(tdi),
     .i_jtag_capture_shift(shift), .i_jtag_update(update_dr),
     .i_jtag_user1(user1), .i_jtag_user2(1'b0), .o_jtag_tdo(tdo),
@@ -123,19 +123,36 @@ module chr_ppu_domain_tb;
   endtask
   initial begin
     #2000; rst=0;
-    write_at(24'h012000,32'h00001234);
+    write_at(24'h802000,32'h00001234);
     if(flags!==32'h00001234) $fatal(1,"flags %h",flags);
-    write_at(24'h010120,32'h78563412);
+    write_at(24'h800120,32'h78563412);
     if(mem.chr_mem[11'h048]!==32'h78563412)
       $fatal(1,"USER1 CHR write failed");
-    token({1'b1,8'h01,24'h010120});
+    token({1'b1,8'h01,24'h800120});
     token({1'b1,8'h03,24'd0});
     if(read_count==0 || last_read!==32'h78563412)
       $fatal(1,"USER1 CHR read %h count %d",last_read,read_count);
     write_at(24'h000040,32'hdeadbeef);
     if({prg[16'h43],prg[16'h42],prg[16'h41],prg[16'h40]}!==32'hdeadbeef)
       $fatal(1,"PRG handshake failed");
-    write_at(24'h012004,32'h4c53454e);
+    // Cross the former 64 KiB page boundary with a single SET_ADDR.
+    write_at(24'h00fffc,32'haabbccdd);
+    token({1'b0,32'h12345678});
+    token({1'b1,8'h01,24'h00fffc});
+    token({1'b1,8'h03,24'd0});
+    if(last_read!==32'haabbccdd) $fatal(1,"first PRG word");
+    token(33'd0);
+    if(last_read!==32'h12345678) $fatal(1,"64 KiB carry");
+    token({1'b1,8'h06,24'd0});
+    write_at(24'h012020,32'hfeedface);
+    write_at(24'h3ffffc,32'h87654321);
+    token({1'b1,8'h01,24'h3ffffc});
+    token({1'b1,8'h03,24'd0});
+    if(last_read!==32'h87654321 || flags!==32'h1234 ||
+       mem.chr_mem[11'h048]!==32'h78563412 || prg[22'h12020]!==8'hce)
+      $fatal(1,"full address width or CHR/META alias");
+    token({1'b1,8'h06,24'd0});
+    write_at(24'h802004,32'h4c53454e);
     if(!valid) $fatal(1,"ROM valid failed");
     @(posedge ppu_clk); #1;
     paddr={11'h100,13'h120}; pdat=8'ha5; wp=1;
@@ -153,7 +170,7 @@ module chr_ppu_domain_tb;
     @(negedge ppu_clk); #1;
     if(cpu_q!==8'h6d) $fatal(1,"CPU RAM read %h",cpu_q);
     check_joy();
-    $display("PASS: USER1 1 MHz, flags, CHR, PRG handshake, ROM valid and PPU CHR");
+    $display("PASS: USER1 1 MHz, flags, CHR, 64 KiB carry, 4 MiB PRG handshake, ROM valid and PPU CHR");
     $finish;
   end
   initial begin #5000000; $fatal(1,"timeout"); end

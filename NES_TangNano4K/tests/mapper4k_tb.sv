@@ -26,20 +26,6 @@ module mapper4k_tb;
     if(!allow || prg!==hi*16384+'h3ffc) $fatal(1,"high bank %h expected %d",prg,hi);
   endtask
 
-  reg cyc=0,we=0;
-  reg [31:0] wa=0,wd=0;
-  wire [31:0] rd;
-  wire [21:0] pa;
-  wire ack,err;
-  NES4KJtagRomBridge #(.ENABLE_DIAGNOSTICS(0)) bridge(
-    .clk(clk),.reset(reset),.wb_cyc(cyc),.wb_we(we),.wb_addr(wa),.wb_wdata(wd),
-    .wb_rdata(rd),.wb_ack(ack),.wb_error(err),.prg_addr(pa),.prg_ack_async(1'b0));
-  task automatic meta(input [31:0] a,d,input bit w);
-    wa=a;wd=d;we=w;cyc=1;
-    repeat(2) @(negedge clk);
-    if(!ack || err) $fatal(1,"META %h rejected",wa);
-    cyc=0; repeat(2) @(negedge clk);
-  endtask
   initial begin
     repeat(3) @(negedge clk); reset=0;
     windows(0,0);
@@ -81,13 +67,7 @@ module mapper4k_tb;
     addr='h7fff;#1;if(!ram || !allow || prg!=='h3c1fff) $fatal(1,"WRAM");
     serial('h8000,12);
     if(chr!=='h201003) $fatal(1,"8 KiB CHR");
-    for(integer page=0;page<4;page=page+1) begin
-      meta('h12020,page,1);meta('h12020,0,0);
-      if(rd!=='h4d415000+page) $fatal(1,"page readback");
-      wa='hfffc;#1;if(pa!==page*65536+'hfffc) $fatal(1,"page addr");
-    end
-    meta('h12004,0,1);wa=0;#1;if(pa!==0) $fatal(1,"stale page");
-    $display("PASS 4K NROM, UxROM, MMC1 PRG/CHR/mirroring/RMW/WRAM, USER1 pages");
+    $display("PASS 4K NROM, UxROM, MMC1 PRG/CHR/mirroring/RMW/WRAM");
     $finish;
   end
 endmodule

@@ -18,7 +18,10 @@ else:
     DEFAULT = ROOT / "build" / (ROOT / "VERSION").read_text(encoding="utf-8-sig").strip() / "service.bin"
 import load_rom_user1 as j
 
-FLAGS, VALID, CHR = 0x12000, 0x12004, 0x10000
+# SET_ADDR takes bytes. Keep the legacy .bin layout independent of hardware.
+CHR, FLAGS, VALID = 0x800000, 0x802000, 0x802004
+NROM_PRG_BYTES = 65536
+HYPER_BYTES = 1 << 22
 MAGIC, SERVICE = 0x4C53454E, 0x80008100
 MANAGER, LOADING, TAG = 1 << 31, 1 << 30, 0x003F0000
 MENU = 1 << 29
@@ -36,7 +39,6 @@ class FlashMismatch(RuntimeError):
     """Service returned E2. Communication errors must never count as free space."""
 
 
-PAGE, PAGE_ID = 0x12020, 0x4D415000  # USER1 PRG window, "MAP" + page
 CONT = b"N4KC"
 
 
@@ -48,7 +50,7 @@ def cartridge(rom: bytes) -> tuple[bytes, bytes, int]:
     mapper = f6 >> 4 | f7 & 0xf0
     if not mapper:
         payload = j.ines_to_payload(rom)
-        return payload[:CHR], payload[CHR:FLAGS], int.from_bytes(payload[FLAGS:VALID], "little")
+        return payload[:NROM_PRG_BYTES], payload[NROM_PRG_BYTES:-8], int.from_bytes(payload[-8:-4], "little")
     if mapper not in (1, 2) or chr_banks:
         raise ValueError("expected Mapper 0 or Mapper 1/2 with CHR RAM (no CHR ROM)")
     if f7 & 15 or f6 & 12:
@@ -143,7 +145,7 @@ def tagged_payload(raw: bytes, slot: int) -> bytes:
     """Only the six reporting bits differ from a direct USER1 load."""
     prg, chr_data, flags = cartridge(raw)
     payload = bytearray(prg + chr_data + struct.pack("<II", flags, MAGIC))
-    payload[FLAGS + 2] = slot
+    payload[-6] = slot
     return bytes(payload)
 
 
@@ -153,15 +155,33 @@ class Board:
         j.configure(dev)
         j.tap_reset(dev)
         self.user1()
+        # A pre-3.1.50 bitstream rejects the relocated metadata address.
+        # Check USER2 before staging any data or running a Flash operation.
+        self.status()
+        errors = j.status_errors(j.read_status(dev))
+        self.user1()
+        if errors:
+            raise RuntimeError("Check V3.1.50 bitstream and USER1 connection: " + ", ".join(errors))
 
     def user1(self):
         j.select_ir(self.dev, j.IR_USER1)
 
+    @staticmethod
+    def _check_range(address, count):
+        end = address + 4*count
+        if address % 4 or count < 1 or not (
+                0 <= address < end <= HYPER_BYTES or
+                CHR <= address < end <= FLAGS or
+                FLAGS <= address < end <= VALID+4):
+            raise ValueError(f"unaligned or out-of-range USER1 transfer at {address:#x}")
+
     def read(self, address, count=1):
+        self._check_range(address, count)
         j.send_tokens(self.dev, [j.control_token(j.OP_SET_ADDR, address), j.control_token(j.OP_READ)])
         return j.read_words(self.dev, count)
 
     def write(self, address, words):
+        self._check_range(address, len(words))
         j.send_tokens(self.dev, [j.control_token(j.OP_SET_ADDR, address), j.control_token(j.OP_WRITE)]
                       + [j.data_token(w) for w in words])
 
@@ -230,20 +250,12 @@ class Board:
             self.hold(False)
         print(f"Flash slot {actual}: loaded, " + ("running" if resume else "CPU held"))
 
-    def page(self, index):
-        self.write(PAGE, [index])
-        if self.read(PAGE) != [PAGE_ID | index]:
-            raise RuntimeError("PRG page not selected, requires V3.1.49 or newer")
-
     def stage(self, raw, slot=0):
         """Load a volatile game, or compare an already held Flash boot."""
         prg, chr_data, flags = cartridge(raw)
         if not slot:
             self.wait()
             self.hold(True)
-        if flags & 255 and self.read(PAGE)[0] >> 8 != PAGE_ID >> 8:
-            raise RuntimeError("banked ROM needs the V3.1.49 bitstream, CPU held")
-        if not slot:
             self.checked(VALID, bytes(4))
 
         def block(address, data):
@@ -252,14 +264,7 @@ class Board:
             elif struct.pack(f"<{len(data)//4}I", *self.read(address, len(data)//4)) != data:
                 raise RuntimeError(f"post-boot mismatch at {address:#x}, CPU held")
 
-        try:
-            for offset in range(0, len(prg), CHR):
-                if flags & 255:
-                    self.page(offset // CHR)
-                block(0, prg[offset:offset+CHR])
-        finally:
-            if flags & 255:
-                self.page(0)
+        block(0, prg)
         block(CHR, chr_data)
         block(FLAGS, struct.pack("<II", flags | (slot << 16), MAGIC))
         self.hold(False)
@@ -516,11 +521,6 @@ def main():
                     b.menu()
                     raise
                 print(f"Auto-selected blank slot {args.slot}")
-            if images[0][132]:
-                b.wait()
-                b.hold(True)
-                if b.read(PAGE)[0] >> 8 != PAGE_ID >> 8:
-                    raise RuntimeError("banked ROM needs the V3.1.49 bitstream, CPU held")
             b.transfer(args.slot, images, getattr(args, "replace", False), action=="verify")
             b.select(args.slot)
     finally:

@@ -703,7 +703,7 @@ wire audio_strobe;
   reg [1:0] cart_cpu_ack_history;
   // Only metadata reads are nonintrusive. Never poll CHR while the CPU
   // is writing a service reply through PPUDATA.
-  wire meta_read = !jtag_wb_we && jtag_wb_addr[16:3] == (17'h12000 >> 3);
+  wire meta_read = !jtag_wb_we && jtag_wb_addr[31:3] == (32'h0080_2000 >> 3);
   wire deny_access = flash_loading && !meta_read;
   assign jtag_wb_error = bridge_error || (jtag_wb_cyc && deny_access);
   assign load_ready = load_done && !jtag_hold && !flash_loading && (!jtag_wb_cyc || meta_read);
@@ -847,7 +847,9 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
   // USER1 writes whole words. Boot PRG and MMC1 work RAM use byte stores.
   wire cart_cpu_req_we = jtag_prg_req ? jtag_prg_we : nes_hyper_we;
 
-  gw_jtag_user1_word_loader #(.MEM_BYTES(32'h00012024), .WORD_ADDR_WIDTH(16), .USE_SYSCLK_TCK(1), .USER1_LOOPBACK(0)) jtag_rom_loader(
+  // SET_ADDR carries a 24-bit byte address. Keep all 22 word bits and let
+  // the bridge reject unmapped regions without truncating high addresses.
+  gw_jtag_user1_word_loader #(.MEM_BYTES(32'h0100_0000), .WORD_ADDR_WIDTH(22), .USE_SYSCLK_TCK(1), .USER1_LOOPBACK(0)) jtag_rom_loader(
     .i_sys_clk(clk_nes), .i_rst(jtag_reset_ppu), .tck_pad_i(1'b0), .tms_pad_i(1'b0), .tdi_pad_i(1'b0), .tdo_pad_o(),
     .o_wb_adr(jtag_wb_addr), .o_wb_dat(jtag_wb_wdata), .o_wb_sel(jtag_wb_sel), .o_wb_we(jtag_wb_we), .o_wb_cyc(jtag_wb_cyc),
     .i_wb_rdt(jtag_wb_rdata), .i_wb_ack(jtag_wb_ack), .i_wb_error(jtag_wb_error),
