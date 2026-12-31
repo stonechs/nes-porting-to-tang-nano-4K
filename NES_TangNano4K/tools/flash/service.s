@@ -53,7 +53,10 @@ idloop:
     adc PAGE
     bcs invalid
     lda JOB
-    cmp #1
+    cmp #5
+    bne :+
+    jmp headers
+:   cmp #1
     beq scan
     cmp #4
     beq scan
@@ -152,6 +155,51 @@ next:
     inc ptr+1
     dex
     rts
+
+; Job 5 streams up to 32 contiguous 136-byte headers to CHR at byte 4.
+; Slot 0 is the default record at $00F000. No new JTAG or SPI registers.
+headers:
+    cpx #33
+    bcs bad_batch
+    lda PAGE
+    bne bad_batch
+    txa
+    clc
+    adc SLOT
+    cmp #65
+    bcs bad_batch
+    bit $2002
+    lda #0
+    sta $2006
+    lda #4
+    sta $2006
+    lda SLOT
+    sta ptr
+header_loop:
+    lda #3
+    jsr command
+    lda ptr
+    jsr exchange
+    lda ptr
+    bne :+
+    lda #$f0
+    bne offset
+:   lda #0
+offset:
+    jsr exchange
+    jsr read
+    ldy #136
+:   jsr read
+    sta $2007
+    dey
+    bne :-
+    jsr release
+    inc ptr
+    dex
+    bne header_loop
+    jmp success
+bad_batch:
+    jmp invalid
 
 enable:
     lda #$06

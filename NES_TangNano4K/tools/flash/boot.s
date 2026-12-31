@@ -124,11 +124,13 @@ slot_offset:
     txa
     jmp exchange
 begin_read:
-    lda #1
-    sta CS
+    lda #3
+command:
+    pha
+    jsr deselect
     lda #0
     sta CS
-    lda #3
+    pla
     jmp exchange
 receive:
     lda #0

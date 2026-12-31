@@ -15,12 +15,34 @@ MAGIC, SERVICE = 0x4C53454E, 0x80008100
 MANAGER, LOADING, TAG = 1 << 31, 1 << 30, 0x003F0000
 MENU = 1 << 29
 DEFAULT = ROOT / "build" / (ROOT / "VERSION").read_text(encoding="utf-8-sig").strip() / "service.bin"
-PROBE, BLANK, PROGRAM, ERASE, VERIFY = range(5)
+PROBE, BLANK, PROGRAM, ERASE, VERIFY, HEADERS = range(6)
 PARTS = {0x856016: "PUYA P25Q32H"}
 
 
 SLOT_MAGIC = b"N4K1"
 SLOT_BYTES = 0xA100
+HEADER_BYTES = 136
+GAME_PAGES = 176  # 11 erasable sectors, excluding the reserved 20 KiB tail
+
+
+class FlashMismatch(RuntimeError):
+    """Service returned E2. Communication errors must never count as free space."""
+
+
+def valid_header(record: bytes) -> bool:
+    return (len(record) == HEADER_BYTES and record[128:132] == SLOT_MAGIC and
+            not int.from_bytes(record[132:136], "little") & ~0xC100)
+
+
+def filename(record: bytes) -> str:
+    text = record[:128].split(b"\0", 1)[0].decode("utf-8", "replace")
+    return "".join(ch if ch.isprintable() else "?" for ch in text) or "(unnamed)"
+
+
+def preferred_slot(record: bytes) -> int:
+    if record[:3] == b"N4K" and 1 <= record[3] < 64:
+        return record[3]
+    return 0
 
 
 def slot_image(rom: bytes, filename: str) -> bytes:
@@ -141,15 +163,17 @@ class Board:
         print(f"Flash slot {actual}: loaded, " + ("running" if resume else "CPU held"))
 
     def job(self, op, slot=0, page=0, pages=1, data=b""):
-        if op not in range(5) or not 0 <= slot < 64 or not 1 <= pages <= 64 or not 0 <= page <= 256-pages:
+        if op not in range(6) or not 0 <= slot < 64 or not 1 <= pages <= 64 or not 0 <= page <= 256-pages:
             raise ValueError("invalid 6502 job")
+        if op == HEADERS and (page or pages > 32 or slot + pages > 64):
+            raise ValueError("invalid header range")
         if op == ERASE and (page % 16 or pages != 16):
             raise ValueError("unaligned sector")
         if len(data) != (pages * 256 if op in (PROGRAM, VERIFY) else 0):
             raise ValueError("wrong payload size")
         if op in (PROGRAM, ERASE):
             end = page + pages
-            if (not slot and (page != 240 or end > 256)) or (slot and end > 176):
+            if (not slot and (page != 240 or end > 256)) or (slot and end > GAME_PAGES):
                 raise ValueError("outside reserved flash sectors")
         code = self.firmware.read_bytes()
         if len(code) != 1024 or code[-4:-2] != b"\x00\xfc":
@@ -175,7 +199,8 @@ class Board:
             return v >> 8
         cause = {0xE1: "invalid job", 0xE2: "nonblank/compare mismatch",
                  0xE3: "write enable rejected", 0xE4: "flash timeout"}
-        raise RuntimeError(f"slot {slot}: {cause.get(v & 255, 'bad result')} ({v:08X})")
+        error = FlashMismatch if (v & 255) == 0xE2 else RuntimeError
+        raise error(f"slot {slot}: {cause.get(v & 255, 'bad result')} ({v:08X})")
 
     def identify(self, writing=False):
         part = self.job(PROBE)
@@ -184,11 +209,75 @@ class Board:
             raise RuntimeError("unrecognized chip: refusing to write")
         return part
 
+    def catalog(self):
+        # The CPU streams 32 headers per batch into CHR after the reply word.
+        # Include record zero for the default selection, never as a game slot.
+        records = []
+        for first in (0, 32):
+            if self.job(HEADERS, first, 0, 32) not in PARTS:
+                raise RuntimeError("unrecognized Flash during header scan")
+            n = 32 * HEADER_BYTES // 4
+            data = struct.pack(f"<{n}I", *self.read(CHR + 4, n))
+            records.extend(data[i:i+HEADER_BYTES] for i in range(0, len(data), HEADER_BYTES))
+        return records
+
+    def is_blank(self, slot):
+        if not 1 <= slot <= 63:
+            raise ValueError("game slots are 1..63")
+        try:
+            for first in range(0, GAME_PAGES, 64):
+                self.job(BLANK, slot, first, min(64, GAME_PAGES-first))
+        except FlashMismatch:
+            return False
+        return True
+
+    def first_free(self):
+        records = self.catalog()
+        for slot in range(1, 64):
+            if records[slot] == b"\xff" * HEADER_BYTES and self.is_blank(slot):
+                return slot
+        raise RuntimeError("no completely blank game slot; no data written")
+
+    def list_slots(self):
+        records = self.catalog()
+        default = preferred_slot(records[0])
+        print("Slot  Header    Filename   (* default)")
+        for slot, record in enumerate(records[1:], 1):
+            state = "valid" if valid_header(record) else (
+                "erased" if record == b"\xff" * HEADER_BYTES else "invalid")
+            mark = "*" if slot == default else " "
+            name = filename(record) if state == "valid" else ""
+            print(f"{mark}{slot:02d}   {state:<9} {name}")
+        print("Header only. Auto-install also checks all 11 sectors before writing.")
+
+    def delete(self, slot, *, yes=False):
+        if not 1 <= slot <= 63:
+            raise ValueError("game slots are 1..63")
+        records = self.catalog()
+        if not valid_header(records[slot]):
+            raise RuntimeError(f"slot {slot} is not a valid game; refusing to erase")
+        change_default = preferred_slot(records[0]) == slot
+        fallback = next((i for i in range(1, 64) if i != slot and valid_header(records[i])), 0)
+        print(f"Delete slot {slot}: {filename(records[slot])} (11 sectors)")
+        if change_default:
+            print(f"New default: {fallback or 'none'}")
+        if not yes and input("Type DELETE to erase permanently: ").strip() != "DELETE":
+            print("Cancelled")
+            return
+        self.identify(writing=True)
+        for page in range(0, GAME_PAGES, 16):
+            self.job(ERASE, slot, page, 16)  # each erase includes a full blank check
+        if change_default:
+            if fallback:
+                self.transfer(0, default_page(fallback), replace=True)
+            else:
+                self.job(ERASE, 0, 240, 16)
+        print(f"Slot {slot} erased and verified")
+
     def transfer(self, slot, image, replace=False, verify_only=False):
         if not 0 <= slot <= 63 or len(image) != (SLOT_BYTES if slot else 256):
             raise ValueError("invalid slot image")
-        if slot and (image[128:132] != SLOT_MAGIC or
-                     int.from_bytes(image[132:136], "little") & ~0xC100):
+        if slot and not valid_header(image[:HEADER_BYTES]):
             raise ValueError("invalid N4K1 header or mapper flags")
         self.identify(writing=not verify_only)
         # Never touch the 20 KiB tail outside the 11 game sectors, or the
@@ -216,14 +305,17 @@ class Board:
             print(f"slot {slot}: header programmed and verified")
 
 
-def main():
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--channel", type=int, default=0)
     parser.add_argument("--firmware", type=Path, default=DEFAULT)
     sub = parser.add_subparsers(dest="action", required=True)
-    for name in ("id", "status", "menu", "install", "verify", "default", "select", "check"):
+    for name in ("id", "status", "menu", "list", "delete", "install", "verify", "default", "select", "check"):
         p = sub.add_parser(name)
-        if name not in ("id", "status", "menu"):
+        if name == "install":
+            p.add_argument("slot", type=int, nargs="?", choices=range(1, 64), metavar="SLOT",
+                           help="default: first fully blank slot")
+        elif name not in ("id", "status", "menu", "list"):
             p.add_argument("slot", type=int, choices=range(0 if name=="select" else 1,64), metavar="SLOT")
         if name in ("install", "verify", "check"):
             p.add_argument("rom", type=Path)
@@ -231,7 +323,16 @@ def main():
             p.add_argument("--title", help="override the stored filename (128 UTF-8 bytes, defaults to ROM name including extension)")
         if name in ("install", "default"):
             p.add_argument("--replace", action="store_true", help="erase the target sectors first")
-    args = parser.parse_args()
+        if name == "delete":
+            p.add_argument("--yes", action="store_true", help="skip the permanent erase confirmation")
+    args = parser.parse_args(argv)
+    if args.action == "install" and args.slot is None and args.replace:
+        parser.error("--replace needs an explicit game slot")
+    return args
+
+
+def main():
+    args = parse_args()
     action = args.action
     if hasattr(args, "rom"):
         raw = args.rom.read_bytes()
@@ -248,6 +349,14 @@ def main():
             b.identify()
         elif action == "menu":
             b.menu()
+        elif action in ("list", "delete"):
+            try:
+                if action == "list":
+                    b.list_slots()
+                else:
+                    b.delete(args.slot, yes=args.yes)
+            finally:
+                b.menu()
         elif action == "select":
             b.select(args.slot)
         elif action == "default":
@@ -263,6 +372,13 @@ def main():
             b.hold(False)
             print("Flash -> PRG/CHR/META: 18434 words verified, running")
         else:
+            if args.slot is None:
+                try:
+                    args.slot = b.first_free()
+                except Exception:
+                    b.menu()
+                    raise
+                print(f"Auto-selected blank slot {args.slot}")
             b.transfer(args.slot, image, getattr(args, "replace", False), action=="verify")
             b.select(args.slot)
     finally:

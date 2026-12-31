@@ -23,9 +23,19 @@ module flash_boot_tb;
     integer bits=0,reads=0,writes=0,timeout=0;
     reg [31:0] shift=0;
     reg [23:0] addr;
+    reg [7:0] opcode=0;
+    reg wel=0;
+    reg [31:0] directory=32'h4e344b3f;
+    reg [10:0] erased=0;
+    integer erase_count=0,program_count=0;
+    wire delete_test=$test$plusargs("DELETE");
+    wire last_game=$test$plusargs("LAST");
+    reg bad_id=0;
     function automatic [7:0] flash(input [23:0] a);
         if (blank) flash=255;
-        else if (a[23:2]==('hf000>>2)) flash=32'h4e344b3f >> (24-8*a[1:0]);
+        else if (a[23:2]==('hf000>>2)) flash=directory >> (24-8*a[1:0]);
+        else if (a[23:16]==63 && a[15:12]<11 && erased[a[15:12]]) flash=255;
+        else if (last_game && a[23:16]!=63) flash=255;
         // Slot 9 looks like an old cartridge (valid old flags but no header).
         else if (a[23:16]==9 && a[15:2]==('ha000>>2)) flash=0;
         else if (a[23:16]!=63 && (a[23:16]<1 || a[23:16]>8)) flash=255;
@@ -56,17 +66,50 @@ module flash_boot_tb;
         else flash=255;
     endfunction
     wire [7:0] out_byte=flash(addr);
-    wire miso=(bits>=32) ? out_byte[7-(bits%8)] : 1;
-    always @(posedge cs) bits=0;
-    always @(posedge sck) if(!cs) begin
-        shift={shift[30:0],mosi};
-        if(bits==31) begin
-            if(shift[31:24]!==3) $fatal(1,"boot used unsafe opcode %h",shift);
-            addr=shift[23:0]; reads=reads+1;
+    wire [23:0] jedec=bad_id ? 24'hffffff : 24'h856016;
+    wire miso=(opcode==8'h9f && bits>=8 && bits<32) ? jedec[31-bits] :
+              (opcode==5 && bits>=8) ? (wel && bits%8==6) :
+              (opcode==3 && bits>=32) ? out_byte[7-(bits%8)] : 1;
+    always @(posedge cs or posedge sck) begin
+        if(cs) begin
+            if(opcode==6) wel=1;
+            if(opcode==2 || opcode=='h20) wel=0;
+            bits=0;
+            opcode=0;
+        end else begin
+            shift={shift[30:0],mosi};
+            if(bits==7) begin
+                opcode=shift[7:0];
+                if(opcode!=3 && (!delete_test || !(opcode inside {8'h9f,5,6,2,8'h20})))
+                    $fatal(1,"unexpected SPI command %h",opcode);
+                if((opcode==2 || opcode=='h20) && (!wel || menu || !busy || bad_id))
+                    $fatal(1,"unprotected write or unrecognized chip");
+            end
+            if(bits==31) begin
+                addr=shift[23:0];
+                if(opcode==3) reads=reads+1;
+                if(opcode=='h20) begin
+                    if(erase_count<11) begin
+                        if(addr!=24'h3f0000+4096*erase_count) $fatal(1,"erase outside target %h",addr);
+                        erased[erase_count]=1;
+                    end else if(erase_count==11 && addr=='hf000) directory='1;
+                    else $fatal(1,"illegal directory erase %h",addr);
+                    erase_count=erase_count+1;
+                end
+                if(opcode==2 && (last_game || addr!='hf000 || erase_count!=12))
+                    $fatal(1,"unexpected program %h",addr);
+            end
+            if(bits>=32 && bits%8==7) begin
+                if(opcode==2) begin
+                    if(program_count>=4) $fatal(1,"directory overflow");
+                    directory={directory[23:0],shift[7:0]};
+                    program_count=program_count+1;
+                end
+                if(!delete_test && addr==24'h3fa100) $fatal(1,"boot read beyond CHR");
+                addr=addr+1;
+            end
+            bits=bits+1;
         end
-        if(bits>=32 && addr==24'h3fa100) $fatal(1,"boot read beyond CHR");
-        if(bits>=32 && bits%8==7) addr=addr+1;
-        bits=bits+1;
     end
     wire [15:0] cpu_addr;
     wire [7:0] wr,spi_rd,chr_byte,hdata;
@@ -176,6 +219,14 @@ module flash_boot_tb;
             wait(!busy);
         end
     endtask
+    task automatic press(input [7:0] value);
+        begin
+            buttons=value;
+            repeat(250000) @(negedge clk);
+            buttons=0;
+            repeat(250000) @(negedge clk);
+        end
+    endtask
     initial begin
         repeat(4) @(negedge clk);reset=0;
         ram[2]=8'hff;
@@ -185,6 +236,33 @@ module flash_boot_tb;
         access('h12000,0,0,0);if (!rd[30]) $fatal(1,"lost boot busy");
         access(0,0,1,1);
         wait(menu);
+        if(delete_test) begin
+            if(ram[4]!=(last_game?1:9) || ram[5]!=(last_game?0:8)) $fatal(1,"bad selected row");
+            press(3); // simultaneous A+B must not confirm
+            press(2);press(2); // request and cancel
+            if(erase_count || !menu || wel) $fatal(1,"cancel changed flash");
+            if(!last_game) begin
+                bad_id=1;
+                press(2);press(1);
+                if(erase_count || !menu || wel) $fatal(1,"unknown ID allowed");
+                bad_id=0;
+                press(8); // acknowledge error
+                repeat(450000) @(negedge clk);
+                wait(menu);
+            end
+            press(2);
+            if(erase_count || !menu || wel) $fatal(1,"erase before confirmation");
+            buttons=1;wait(!menu);buttons=0;
+            wait(menu);
+            if(erase_count!=12 || erased!=11'h7ff || !cs || wel) $fatal(1,"erase failed");
+            if(last_game) begin
+                if(directory!='1 || program_count || ram[4]!=0) $fatal(1,"default not cleared");
+            end else if(directory!=32'h4e344b01 || program_count!=4 || ram[4]!=8 || ram[5]!=0)
+                $fatal(1,"default not reassigned: %h",directory);
+            $display("PASS menu delete cancel, guarded erase, blank verify, default %h",directory);
+            $finish;
+            @(negedge clk);
+        end
         if (loaded || flags!='h20000000 || ram[4]!=9 || ram[5]!=8 || !cs)
             $fatal(1,"bad menu count/default: %h %d %d",flags,ram[4],ram[5]);
         if (!menu_chr) $fatal(1,"font not installed");

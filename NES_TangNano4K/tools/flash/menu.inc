@@ -45,17 +45,7 @@ skip:
     lda #$80
     sta SLOT                 ; menu waiting, safe for PC takeover
 poll:
-    jsr vblank
-    lda #1
-    sta PAD1
-    lda #0
-    sta PAD1
-    ldx #8
-:   lda PAD1
-    lsr
-    ror pad
-    dex
-    bne :-
+    jsr keys
     lda lastpad
     eor #$ff
     and pad
@@ -63,7 +53,13 @@ poll:
     stx lastpad
     ldx count
     beq poll
-    tax
+    cmp #2
+    bne :+
+    lda pad
+    cmp #2
+    bne poll
+    jmp ask_delete
+:   tax
     and #8                   ; Start
     bne launch
     txa
@@ -107,6 +103,21 @@ launch:
     lda slots,x
     jmp selected
 
+keys:
+    jsr vblank
+    lda #1
+    sta PAD1
+    lda #0
+    sta PAD1
+    ldx #8
+:   lda PAD1
+    lsr
+    ror pad
+    dex
+    bne :-
+    lda pad
+    rts
+
 vblank:
     bit STATUS
     bpl vblank
@@ -147,12 +158,7 @@ draw_page:
     jsr rule
     lda #$e3
     jsr rule_end
-    lda #$23
-    sta ADDR
-    lda #$24
-    sta ADDR
-    ldx #help-labels
-    jsr text
+    jsr show_help
     lda count
     bne has_games
     lda #$21
@@ -252,6 +258,15 @@ decimal:
     ora #'0'
     sta VRAM
     rts
+footer:
+    lda #$23
+    sta ADDR
+    lda #$24
+    sta ADDR
+    rts
+show_help:
+    jsr footer
+    ldx #help-labels
 text:
     lda labels,x
     beq text_done
@@ -277,7 +292,11 @@ next_char:
     bcc continuation
     bcs unknown
 ascii:
-    cmp #'a'
+    cmp #'_'
+    bne :+
+    lda #3
+    bne emit
+:   cmp #'a'
     bcc printable
     cmp #'z'+1
     bcs unknown
@@ -299,8 +318,181 @@ continuation:
 title_done:
     rts
 
+; Only enter from a single B edge. The selected row stays visible.
+; Require a full release before accepting a separate A press.
+target = $0c
+sector = $0d
+fallback = $0e
+ask_delete:
+    ldx cursor
+    lda slots,x
+    sta target
+    jsr footer
+    ldx #question-labels
+    jsr text
+    lda target
+    jsr decimal
+    ldx #choices-labels
+    jsr text
+    jsr scroll
+release_keys:
+    jsr keys
+    bne release_keys
+    jsr keys
+    bne release_keys
+confirm:
+    jsr keys
+    beq confirm
+    cmp #1
+    beq delete_slot
+    jsr show_help
+    jsr scroll
+    jmp poll
+
+delete_slot:
+    ; Block loader takeover while erasing, exactly as for the game copy.
+    lda target
+    sta SLOT
+    sta slot
+    beq fault
+    cmp #64
+    bcs fault
+    jsr header
+    bcs fault
+    lda #$9f
+    jsr command
+    jsr receive
+    cmp #$85
+    bne fault
+    jsr receive
+    cmp #$60
+    bne fault
+    jsr receive
+    cmp #$16
+    bne fault
+    lda #0
+erase_next:
+    sta sector
+    jsr erase_sector
+    lda sector
+    clc
+    adc #16
+    cmp #$b0
+    bcc erase_next
+    lda target
+    cmp preferred
+    beq new_default
+finished:
+    jmp menu
+fault:
+    ; Unwind any nested SPI helpers. Re-scan after acknowledging the error.
+    ldx #$ff
+    txs
+    jsr deselect
+    jsr vblank
+    jsr footer
+    ldx #error_msg-labels
+    jsr text
+    jsr scroll
+    lda #$80
+    sta SLOT
+:   jsr keys
+    bne :-
+:   jsr keys
+    beq :-
+    jmp menu
+
+new_default:
+    lda #0
+    sta slot
+    lda #$f0
+    sta sector
+    jsr erase_sector
+    lda count
+    cmp #2
+    bcc finished
+    lda slots
+    cmp target
+    bne :+
+    lda slots+1
+:   sta fallback
+    lda #2
+    jsr modify
+    ldx #0
+:   lda signature,x
+    jsr exchange
+    inx
+    cpx #3
+    bne :-
+    lda fallback
+    jsr exchange
+    jsr ready
+    jsr read_default
+    cmp fallback
+    bne fault
+    jmp menu
+
+; Each sector is erased, polled to completion and checked byte by byte.
+erase_sector:
+    lda #$20
+    jsr modify
+    jsr ready
+    lda sector
+    jsr slot_read
+    ldx #16
+    ldy #0
+:   jsr receive
+    cmp #$ff
+    bne io_error
+    iny
+    bne :-
+    dex
+    bne :-
+    jmp deselect
+io_error:
+    jmp fault
+modify:
+    pha
+    lda #6
+    jsr command
+    jsr read_status
+    and #3
+    cmp #2
+    bne io_error
+    pla
+    jsr command
+    lda slot
+    jsr exchange
+    lda sector
+    jsr exchange
+    jmp receive
+ready:
+    ldx #0
+    ldy #0
+:   jsr read_status
+    lsr
+    bcc idle
+    iny
+    bne :-
+    inx
+    bne :-
+    beq io_error
+idle:
+    rts
+read_status:
+    lda #5
+    jsr command
+    jsr receive
+    pha
+    jsr deselect
+    pla
+    rts
+
 labels: .byte "NES   GAME SELECT     ",0
-help:   .byte "UP/DOWN MOVE  START PLAY",0
+help:   .byte "UP/DOWN START PLAY X DEL",0
+question: .byte "DELETE ",0
+choices: .byte "? Z YES  X NO  ",0
+error_msg: .byte "DELETE FAILED  PRESS KEY",0
 empty:  .byte "NO GAMES FOUND",0
 deselect:
     lda #1
@@ -328,7 +520,7 @@ graphics:
 :   lda shapes,x
     sta VRAM
     inx
-    cpx #48
+    cpx #64
     bne :-
     lda #2
     sta ADDR
@@ -368,6 +560,8 @@ shapes:
     .repeat 2
     .byte $40,$60,$70,$78,$70,$60,$40,0
     .endrepeat
+    .byte 0,0,0,0,0,0,0,$7c
+    .res 8,0
 glyphs:
     .byte $00,$00,$00,$00,$00,$00,$00  ; space
     .byte $10,$10,$10,$10,$10,$00,$10  ; !

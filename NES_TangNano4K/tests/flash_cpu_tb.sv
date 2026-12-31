@@ -11,10 +11,14 @@ module flash_cpu_tb;
     wire [21:0] chr_addr;
     wire [7:0] chr_byte;
     wire ctrl,meta_we,meta_valid,chr_we;
-    integer reply_count=0;
+    integer reply_count=0, header_bytes=0;
     always @(negedge clk) begin
-        if(stop_cpu) begin reply=0;reply_count=0; end
-        else if(chr_we) begin
+        if(stop_cpu) begin reply=0;reply_count=0;header_bytes=0; end
+        else if(chr_we && chr_addr>='h200004) begin
+            if(chr_addr!='h200004+header_bytes || header_bytes>=136 ||
+               chr_byte!==flash[header_bytes]) $fatal(1,"header[%0d] %h",header_bytes,chr_byte);
+            header_bytes=header_bytes+1;
+        end else if(chr_we) begin
             if(chr_addr!='h200000+reply_count || reply_count>=4)
                 $fatal(1,"bad service reply address %h",chr_addr);
             reply[reply_count*8 +: 8]=chr_byte;
@@ -104,6 +108,10 @@ module flash_cpu_tb;
         repeat(5) @(negedge clk);rst=0;wait(!loading);
         job(0,1,'h80);job(3,16,'h80);job(1,1,'h80);
         job(2,2,'h80);job(4,2,'h80);job(1,1,'he2);
+        job(5,1,'h80);
+        if(header_bytes!=136) $fatal(1,"header length");
+        job(5,33,'he1);
+        page=1;job(5,1,'he1);page=0;
         if(writes!=512 || erases!=1) $fatal(1,"wrong transaction count");
         for(integer k=0;k<512;k=k+1) if(rom[k]!==flash[k]) $fatal(1,"byte %d",k);
         // A004..A007 now hold CHR data and must be verified too.
@@ -115,6 +123,6 @@ module flash_cpu_tb;
         end
         page=0;
         rom[12]=~rom[12];job(4,2,'he2);
-        $display("PASS CHR reply, 6502 RDID, sector erase, blank, page program, verify, mismatch");$finish;
+        $display("PASS CHR reply and header batch, 6502 RDID, sector erase, blank, page program, verify, mismatch");$finish;
     end
 endmodule

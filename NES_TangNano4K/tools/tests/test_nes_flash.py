@@ -2,7 +2,9 @@
 from pathlib import Path
 import sys
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, call, patch
+from contextlib import redirect_stderr
+from io import StringIO
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "flash"))
 import nes_flash as f
@@ -118,6 +120,89 @@ class TestGameFlash(unittest.TestCase):
         board.wait.return_value = (0, False)
         with self.assertRaises(RuntimeError):
             f.Board.menu(board)
+
+    def test_install_cli(self):
+        self.assertIsNone(f.parse_args(["install", "test.nes"]).slot)
+        self.assertEqual(f.parse_args(["install", "63", "test.nes", "--replace"]).slot, 63)
+        self.assertTrue(f.parse_args(["delete", "1", "--yes"]).yes)
+        for argv in (["install", "test.nes", "--replace"], ["delete", "0"], ["delete", "64"]):
+            with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
+                f.parse_args(argv)
+
+    def test_batched_headers(self):
+        board = Mock()
+        board.job.return_value = 0x856016
+        records = [bytes([i])*136 for i in range(64)]
+        board.read.side_effect = [[i*0x01010101 for i in range(start, start+32)
+                                   for _ in range(34)] for start in (0, 32)]
+        self.assertEqual(f.Board.catalog(board), records)
+        self.assertEqual(board.job.call_args_list, [call(f.HEADERS, i, 0, 32) for i in (0, 32)])
+        self.assertEqual(board.read.call_args_list, [call(f.CHR+4, 1088)]*2)
+        for slot, page, count in ((0, 1, 1), (32, 0, 33), (63, 0, 2)):
+            with self.assertRaises(ValueError):
+                f.Board.job(None, f.HEADERS, slot, page, count)
+
+    def test_first_free_skips_damaged_and_partial(self):
+        board = Mock()
+        records = [b"\xff"*136]*64
+        records[1] = bytes(136)
+        records[2] = f.slot_image(rom(), "test.nes")[:136]
+        board.catalog.return_value = records
+        board.is_blank.side_effect = [False, True]
+        self.assertEqual(f.Board.first_free(board), 4)
+        self.assertEqual(board.is_blank.call_args_list, [call(3), call(4)])
+        board.is_blank.side_effect = None
+        board.is_blank.return_value = False
+        with self.assertRaisesRegex(RuntimeError, "no completely blank"):
+            f.Board.first_free(board)
+        board.job.assert_not_called()
+
+    def test_blank_scan_fail_closed(self):
+        board = Mock()
+        self.assertTrue(f.Board.is_blank(board, 63))
+        self.assertEqual(board.job.call_args_list, [call(f.BLANK, 63, i, n)
+                         for i, n in ((0, 64), (64, 64), (128, 48))])
+        board.job.side_effect = [f.FlashMismatch(), TimeoutError()]
+        self.assertFalse(f.Board.is_blank(board, 1))
+        with self.assertRaises(TimeoutError):
+            f.Board.is_blank(board, 1)
+
+    def test_delete_guards(self):
+        board = Mock()
+        records = [b"\xff"*136]*64
+        records[2] = f.slot_image(rom(), "test.nes")[:136]
+        board.catalog.return_value = records
+        with self.assertRaises(ValueError):
+            f.Board.delete(board, 0, yes=True)
+        with self.assertRaises(RuntimeError):
+            f.Board.delete(board, 3, yes=True)
+        with patch("builtins.input", return_value="no"):
+            f.Board.delete(board, 2)
+        board.identify.assert_not_called()
+        board.identify.side_effect = RuntimeError("unknown chip")
+        with self.assertRaises(RuntimeError):
+            f.Board.delete(board, 2, yes=True)
+        board.job.assert_not_called()
+        board.transfer.assert_not_called()
+
+    def test_delete_exact_range_and_default(self):
+        for default, others in ((1, [1]), (63, [7, 3]), (63, [])):
+            board = Mock()
+            records = [b"\xff"*136]*64
+            records[0] = f.default_page(default)[:136]
+            for i in [63] + others:
+                records[i] = f.slot_image(rom(), "test.nes")[:136]
+            board.catalog.return_value = records
+            with patch("builtins.input", return_value="DELETE"):
+                f.Board.delete(board, 63)
+            expected = [call(f.ERASE, 63, i, 16) for i in range(0, 176, 16)]
+            if not others:
+                expected.append(call(f.ERASE, 0, 240, 16))
+            self.assertEqual(board.job.call_args_list, expected)
+            if default == 63 and others:
+                board.transfer.assert_called_once_with(0, f.default_page(3), replace=True)
+            else:
+                board.transfer.assert_not_called()
 
     def test_bad_inputs(self):
         for s in (-1, 0, 64):

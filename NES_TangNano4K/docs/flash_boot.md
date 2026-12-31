@@ -1,6 +1,6 @@
-# V3.1.46 · 6502 文件名菜单与 Flash 管理
+# V3.1.47 · 自动分配游戏槽与 6502 菜单删除
 
-**本版只识别 N4K1 槽头。** V3.1.45 及更早的游戏槽不会出现在菜单里，直接选槽也会拒绝启动。迁移需用原始 `.nes` 文件重新安装，原来的默认目录和槽号可继续使用。请同时更新位流、`nes_flash.py` 和 `service.bin`。
+**V3.1.46 的 N4K1 游戏槽可以直接保留。** V3.1.45 及更早的游戏槽不会出现在菜单里，直接选槽也会拒绝启动。迁移需用原始 `.nes` 文件重新安装，原来的默认目录和槽号可继续使用。请同时更新位流、`nes_flash.py` 和 `service.bin`。
 
 同一个 FPGA 位流负责安装和运行。安装时，PC 经 USER1 临时装入 1 KiB 的 [6502 程序](../tools/flash/service.s)，6502 通过 SPI 操作板载 4 MiB Flash。启动时，6502 运行[片内启动程序](../tools/flash/boot.s)，将所选游戏还原到原来的 PRG 和 CHR 存储区。游戏执行仍从 HyperRAM 取指，无需从 SPI 取指。
 
@@ -10,7 +10,7 @@
 
 配置 FPGA 后，6502 扫描 Flash，HDMI 显示游戏列表。黄色箭头指向默认游戏。默认目录缺失或默认槽无效时选中第一个有效槽。空槽和不支持的 Mapper 标志会被跳过。没有有效槽时显示 `NO GAMES FOUND`，可以从 PC 安装游戏或直载 ROM。
 
-![实板 HDMI 菜单，Mario、Pig 和 Balloon 分别位于槽 1、2、3](screenshots/boot_menu_v3.1.46.png)
+![实板 HDMI 菜单，7 个游戏，默认选中 1 号槽](screenshots/boot_menu_v3.1.47.png)
 
 在 `NES_TangNano4K` 目录执行以下命令打开虚拟手柄。让手柄窗口保持焦点。
 
@@ -20,7 +20,10 @@ py -3.12 -B dist/V3.1.40/virtual_controller.py
 
 - **↑ / ↓** 每次按下移动一项，长按不重复。每页 8 项，跨页自动换页，首尾循环。左侧数字是实际槽号，右上角是有效游戏总数。
 - **Enter（Start）** 加载高亮游戏，约 2 秒后游戏启动。菜单不会超时自动进入游戏，也不会改写默认槽。
+- **X（B）** 请求删除光标所在的游戏。核对画面底部的槽号和箭头旁的文件名，松开全部按键，再单独按 **Z（A）** 永久删除，或按 **X** 取消。按住 X 或同时按 X、Z 不会确认。删除成功后自动刷新列表。遇到 `DELETE FAILED`，按键返回后先检查槽位。
 - **返回菜单** 先关闭虚拟手柄，执行 `py -3.12 -B tools/flash/nes_flash.py menu`，再打开手柄。当前进度会丢失。本版没有游戏内返回菜单的组合键。
+
+![两个同名游戏，箭头和提示均指向临时测试槽 08](screenshots/delete_confirm_v3.1.47.png)
 
 菜单由[6502 汇编程序](../tools/flash/menu.inc)在板上绘制，按键由 PC 的 JTAG 虚拟手柄发送。安装与比对文件名来自命令行传入的文件名，含扩展名，不含路径。
 
@@ -33,7 +36,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\flash\build_service.ps1
 ~~~
 
-用 Gowin Programmer 的 SRAM Program and Verify 下载 `build/V3.1.46/impl/pnr/NES4K.fs`。`build/V3.1.46/service.bin` 由 Python 自动装入，只在使用服务程序时需要。工具复用 [V3.1.40 加载器](../dist/V3.1.40/load_rom_user1.py) 和 FTDI D2XX，实测 Python 3.12、通道 0。使用前关闭虚拟手柄，避免争用 JTAG。
+用 Gowin Programmer 的 SRAM Program and Verify 下载 `build/V3.1.47/impl/pnr/NES4K.fs`。`build/V3.1.47/service.bin` 由 Python 自动装入，只在使用服务程序时需要。工具复用 [V3.1.40 加载器](../dist/V3.1.40/load_rom_user1.py) 和 FTDI D2XX，实测 Python 3.12、通道 0。使用前关闭虚拟手柄，避免争用 JTAG。
 
 启动 ROM 的初始化数据已经包含在 [NES4KBootRom.v](../NES/fpganes/src/NES4KBootRom.v) 中。直接构建 FPGA 时无需汇编器。修改 `boot.s` 或 `menu.inc` 后先运行 `powershell -NoProfile -ExecutionPolicy Bypass -File tools/flash/build_boot.ps1 -Update`，再构建位流。不加 `-Update` 时脚本只汇编并核对 ROM，不改 RTL。
 
@@ -46,13 +49,30 @@ py -3.12 -B tools/flash/nes_flash.py select 2
 py -3.12 -B tools/flash/nes_flash.py select 0
 ~~~
 
-首次安装到空白槽的示例，ROM 文件由使用者提供。`id` 会用服务程序替换 RAM 中正在运行的游戏。`install` 完成写入、逐字节校验和加载。`verify` 让 6502 直接比对 Flash 内容。`check` 则重新加载后暂停 CPU，通过 JTAG 比对全部 18,434 个 32 位字，成功后恢复 CPU。`default` 先验证目标能加载，再写入默认选择并按默认路径启动。
+### 自动安装与删除
+
+关闭虚拟手柄后，按需执行以下命令。`list` 和 `delete` 会中断当前游戏，执行完返回菜单。安装成功后直接启动新游戏。
+
+~~~powershell
+py -3.12 -B tools/flash/nes_flash.py list
+py -3.12 -B tools/flash/nes_flash.py install .\roms\chase.nes
+~~~
+
+`list` 显示槽号、文件名和默认标记 `*`。状态根据前 136 字节判断，`valid` 表示槽头有效，`invalid` 表示格式或标志异常，`erased` 只表示槽头全为 FF。省略槽号时，工具从 1 到 63 依次找槽头全空的候选槽，再检查其前 11 个扇区共 45,056 字节。若主体有残留数据就继续找，通信错误则停止。没有可用槽时不会覆盖游戏。自动分配不能配合 `--replace` 使用。
+
+PC 删除时先用 `list` 查清实际槽号。例如要删除 **8 号槽**，执行 `py -3.12 -B tools/flash/nes_flash.py delete 8`，核对文件名再输入大写 `DELETE`。其他输入取消。脚本可用 `--yes` 跳过确认。
+
+**删除不可撤销。** 两种方式都只接受有效游戏，逐扇区擦除并判空，保留该槽末尾 20 KiB。删除默认游戏时，默认目录改为剩余有效槽中编号最小的一个。删除最后一个默认游戏时清空目录。删除其他游戏不写目录。擦写期间不要断电，若中断可能留下无效槽或残余数据，自动分配会跳过它。确认内容可丢弃后才能指定槽号覆盖。
+
+### 指定槽位与校验
+
+以下以空白的 1 号槽为例。`id` 会用服务程序替换 RAM 中正在运行的游戏。`install` 完成写入、逐字节校验和加载。`verify` 让 6502 直接比对 Flash 内容。`check` 则重新加载后暂停 CPU，通过 JTAG 比对全部 18,434 个 32 位字，成功后恢复 CPU。`default` 先验证目标能加载，再写入默认选择并按默认路径启动。
 
 ~~~powershell
 py -3.12 -B tools/flash/nes_flash.py id
-py -3.12 -B tools/flash/nes_flash.py install 1 .\roms\mario.NES
-py -3.12 -B tools/flash/nes_flash.py verify 1 .\roms\mario.NES
-py -3.12 -B tools/flash/nes_flash.py check 1 .\roms\mario.NES
+py -3.12 -B tools/flash/nes_flash.py install 1 .\roms\chase.nes
+py -3.12 -B tools/flash/nes_flash.py verify 1 .\roms\chase.nes
+py -3.12 -B tools/flash/nes_flash.py check 1 .\roms\chase.nes
 py -3.12 -B tools/flash/nes_flash.py default 1
 ~~~
 
@@ -63,7 +83,7 @@ py -3.12 -B tools/flash/nes_flash.py default 1
 PC 直接启动时，若目录、槽号或 Mapper 标志无效，游戏有效字为 0。可使用 `menu` 返回列表、`select` 选择其他正常槽或沿用原有直载方式。
 
 ~~~powershell
-py -3.12 -B dist/V3.1.40/load_rom_user1.py .\roms\mario.NES --channel 0
+py -3.12 -B dist/V3.1.40/load_rom_user1.py .\roms\chase.nes --channel 0
 ~~~
 
 ## 地址和校验
@@ -88,8 +108,9 @@ py -3.12 -B dist/V3.1.40/load_rom_user1.py .\roms\mario.NES --channel 0
 - 冷启动检查每个槽的 `N4K1` 标记和 Mapper 标志。有效槽号保存到 `$0300–$033E`，只读当前页游戏的文件名。菜单和 PC 直接启动都会在搬运数据前复查槽头。同名文件按左侧槽号区分。
 - 菜单把启动 ROM 内的字形写入 CHR RAM，用 PPU 背景显示文字和光标。每帧读取 `$4016`，仅响应按下沿。同页移动只更新两个图块，换页时暂时关闭渲染。启动游戏后正常的 CHR 搬运会替换菜单字库。
 - 启动期间，CPU 读 `$8000–$FFFF` 按地址低 11 位访问启动 ROM。写同一窗口则通过原有 REQ/ACK 握手访问 HyperRAM，按地址低两位选择字节。游戏阶段恢复 NROM 只读映射。普通 USER1 仍整字读写。
-- 启动程序只发 SPI `03h` 读命令。从偏移 `0x0100` 开始读 32 KiB PRG 两遍，通过 `$5004` 的位 0 选择 64 KiB 镜像的上半或下半。第二遍后连续读取 8 KiB CHR，关闭渲染，通过 `$2006/$2007` 写入图案表。
-- 启动程序使用 CPU 零页 `$00–$0B`、硬件栈和槽号表，不占用工作 RAM 存放代码。游戏改写工作 RAM 后仍可重新选槽。完成时切换映射、复位 NES 并从游戏复位向量重新开始。失败时保持游戏无效，可重新选槽或 JTAG 直载。
+- 加载游戏使用 SPI `03h` 读命令。从偏移 `0x0100` 开始读 32 KiB PRG 两遍，通过 `$5004` 的位 0 选择 64 KiB 镜像的上半或下半。第二遍后连续读取 8 KiB CHR，关闭渲染，通过 `$2006/$2007` 写入图案表。
+- 确认删除后，6502 在片内启动 ROM 中复查目标槽号、槽头及 JEDEC ID `85 60 16`。每次擦写先发 `06h` 并检查写使能，用 `20h` 擦除 4 KiB 扇区，用 `05h` 限次轮询忙状态，逐字节读回判空。如需设置新的默认槽，用 `02h` 写目录前四字节并核对。擦除时位 30 标记忙，完成后重新扫描。菜单删除不依赖 PC 服务程序。
+- 启动程序使用 CPU 零页 `$00–$0E`、硬件栈和槽号表，不占用工作 RAM 存放代码。游戏改写工作 RAM 后仍可重新选槽。完成时切换映射、复位 NES 并从游戏复位向量重新开始。失败时保持游戏无效，可重新选槽或 JTAG 直载。
 
 **从 V3.1.43 开始不计算 CRC。** 启动程序在标志合法后提交 Mapper 标志并使 USER1 的 `0x12004` 读回 `0x4C53454E`。它仍禁止游戏镜像开启服务模式，但不能自动发现 PRG 或 CHR 数据损坏。对内容有疑问时，请使用 `check` 和原 ROM 做逐字节比对。
 
@@ -116,6 +137,8 @@ py -3.12 -B dist/V3.1.40/load_rom_user1.py .\roms\mario.NES --channel 0
 
 主机将服务程序装到 CPU `$FC00–$FFFF`，将操作码、槽号、起始页、页数写到 `$FB00` 起的四个字节。数据放在 `$8000–$BFFF`，每批至多 64 页。主机先清空 CHR 首字，设置服务标志 `0x80008100` 和有效字，再释放 CPU。服务程序独占 SPI，通过 `$2006/$2007` 将四个结果字节写入 CHR，最后清除卡带有效状态并停止。主机只轮询元数据，确认结束后暂停 CPU，再回读 CHR 首字，避免占用 PPU 正在写入的端口。
 
+操作码 5 批量读取槽头。参数依次为起始槽号、0、记录数（最多 32 条）。第 0 条对应默认目录，其余为各槽起始的 136 字节。结果从 CHR 偏移 4 连续写入，分两批即可读完 64 条记录。
+
 | USER1 字节地址 | 内容 |
 | --- | --- |
 | `0x10000` | 服务结束时的 CHR 首字。最低字节为结果码，高 24 位为回复。加载游戏后恢复为图案数据 |
@@ -126,4 +149,4 @@ py -3.12 -B dist/V3.1.40/load_rom_user1.py .\roms\mario.NES --channel 0
 
 `status` 仅读配置和有效字，不复位 CPU。直载游戏的槽号为 0。执行 `check` 时，主机会把预期槽号加入原始镜像的配置字，再比较全部 18,434 个字。SPI 移位器由启动和服务程序共用，使用 PPU 域，SCLK 约 2.679 MHz。原理图 U11 的 CS、CLK、MOSI、MISO 对应引脚 2、1、48、47，工程将 MSPI 复用为普通 I/O。[Sipeed 3603 原理图](https://dl.sipeed.com/fileList/TANG/Nano%204K/HDK/02_Schematic/Tang_Nano_4K_3603_Schematic_.pdf) · [PUYA P25Q32H 手册](https://www.puyasemi.com/download_path/%E6%95%B0%E6%8D%AE%E6%89%8B%E5%86%8C/Flash%20%E8%8A%AF%E7%89%87/P25Q32H_Datasheet_V1.4.pdf)
 
-[V3.1.46 槽头迁移与实测](../report/flash_boot_v3.1.46.md) · [V3.1.45 菜单实测](../report/flash_boot_v3.1.45.md) · [V3.1.44 SPI 与 JTAG 解耦](../report/flash_boot_v3.1.44.md) · [V3.1.43 无 CRC 启动与资源分析](../report/flash_boot_v3.1.43.md) · [V3.1.42 启动验证](../report/flash_boot_v3.1.42.md) · [V3.1.41 原硬件加载器验证](../report/flash_boot_v3.1.41.md)
+[V3.1.47 自动分配与删除实测](../report/flash_boot_v3.1.47.md) · [V3.1.46 槽头迁移与实测](../report/flash_boot_v3.1.46.md) · [V3.1.45 菜单实测](../report/flash_boot_v3.1.45.md) · [V3.1.44 SPI 与 JTAG 解耦](../report/flash_boot_v3.1.44.md) · [V3.1.43 无 CRC 启动与资源分析](../report/flash_boot_v3.1.43.md) · [V3.1.42 启动验证](../report/flash_boot_v3.1.42.md) · [V3.1.41 原硬件加载器验证](../report/flash_boot_v3.1.41.md)

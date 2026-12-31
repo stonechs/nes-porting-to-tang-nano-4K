@@ -1,6 +1,6 @@
-# Tang Nano 4K NES V3.1.46
+# Tang Nano 4K NES V3.1.47
 
-V3.1.46 使用 256 字节的 N4K1 槽头，6502 菜单直接显示文件名。**旧槽需要从原始 ROM 重新安装**，原默认目录和 JTAG 直载不变。使用虚拟手柄的 ↑/↓ 选游戏、Enter 启动。见[格式和操作说明](docs/flash_boot.md)及[实板迁移报告](report/flash_boot_v3.1.46.md)。
+安装游戏时可省略槽号，工具会自动查找第一个完全空白的游戏区。用 `py -3.12 -B tools/flash/nes_flash.py list` 查看已有游戏。菜单中用 ↑/↓ 选择、Enter 启动。按 X 请求删除，松开后按 Z 确认或 X 取消。V3.1.46 的 N4K1 游戏无需重装。见[使用说明](docs/flash_boot.md)与[实板报告](report/flash_boot_v3.1.47.md)。
 
 ## 已发布的 V3.1.40
 

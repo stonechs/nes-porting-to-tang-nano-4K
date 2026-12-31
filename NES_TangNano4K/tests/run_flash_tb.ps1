@@ -17,6 +17,12 @@ function Invoke-FlashTest([string]$Top, [string[]]$Files) {
         if ($LASTEXITCODE) {throw "$Top compilation failed"}
         & "$sim/V$Top.exe" "+ROM=$build/service.bin"
         if ($LASTEXITCODE) {throw "$Top failed"}
+        if ($Top -eq 'flash_boot_tb') {
+            & "$sim/V$Top.exe" +DELETE
+            if ($LASTEXITCODE) {throw 'Menu delete regression failed'}
+            & "$sim/V$Top.exe" +DELETE +LAST
+            if ($LASTEXITCODE) {throw 'Last game delete regression failed'}
+        }
     } finally {Pop-Location}
 }
 & "$root/tools/flash/build_boot.ps1" -Cc65 $Cc65
