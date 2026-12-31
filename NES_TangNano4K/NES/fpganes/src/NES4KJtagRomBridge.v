@@ -2,11 +2,12 @@
 `default_nettype none
 module NES4KJtagRomBridge #(
  parameter ENABLE_DIAGNOSTICS = 1,
- parameter ENABLE_ACCESS_PROBE = 0
+ parameter ENABLE_ACCESS_PROBE = 0,
+ parameter [31:0] RESET_FLAGS = 0
 )(
  input wire clk, input wire reset,
-`ifdef NES_4K_FLASH
- input wire boot_busy, boot_commit, input wire [7:0] boot_flags,
+`ifdef NES_4K_CPU_CART
+ input wire sys_meta_we, sys_valid, input wire [31:0] sys_flags,
 `endif
  input wire wb_cyc, input wire wb_we, input wire [31:0] wb_addr, input wire [31:0] wb_wdata,
  output reg [31:0] wb_rdata, output wire wb_ack, output reg wb_error,
@@ -91,14 +92,7 @@ module NES4KJtagRomBridge #(
    if (reset) begin
      state <= IDLE;
      wb_error <= 0;
-     mapper_flags <= 0; rom_valid <= 0; prg_ack_meta <= 0; prg_ack_sync <= 0;
-`ifdef NES_4K_FLASH
-   end else if (boot_busy) begin
-     state <= IDLE;
-     wb_error <= 0;
-     rom_valid <= boot_commit;
-     mapper_flags <= boot_commit ? {16'b0,boot_flags[7:6],5'b0,boot_flags[0],8'b0} : 0;
-`endif
+     mapper_flags <= RESET_FLAGS; rom_valid <= 0; prg_ack_meta <= 0; prg_ack_sync <= 0;
    end else begin
      case (state)
        IDLE: begin
@@ -171,6 +165,14 @@ module NES4KJtagRomBridge #(
        end
        default: begin wb_error <= 1; state <= WB_REJECT; end
      endcase
+`ifdef NES_4K_CPU_CART
+     // A CPU cartridge handoff can coincide with a read of the old metadata.
+     // Keep the bus state machine independent so its ACK is never lost.
+     if (sys_meta_we) begin
+       mapper_flags <= sys_flags;
+       rom_valid <= sys_valid;
+     end
+`endif
    end
  end
 endmodule

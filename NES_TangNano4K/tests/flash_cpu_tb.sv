@@ -7,12 +7,26 @@ module flash_cpu_tb;
     wire [15:0] addr;
     wire [7:0] wr, spi_rd;
     wire cpu_we, loaded, cs, sck, mosi, loading;
-    wire [31:0] reply;
+    reg [31:0] reply;
+    wire [21:0] chr_addr;
+    wire [7:0] chr_byte;
+    wire ctrl,meta_we,meta_valid,chr_we;
+    integer reply_count=0;
+    always @(negedge clk) begin
+        if(stop_cpu) begin reply=0;reply_count=0; end
+        else if(chr_we) begin
+            if(chr_addr!='h200000+reply_count || reply_count>=4)
+                $fatal(1,"bad service reply address %h",chr_addr);
+            reply[reply_count*8 +: 8]=chr_byte;
+            reply_count=reply_count+1;
+        end
+    end
     reg [7:0] rom[0:32767], ram[0:2047], flash[0:4095];
     wire [7:0] din = addr[15] ? rom[addr[14:0]] : ram[addr[10:0]];
     always @(posedge clk) if (cpu_we && addr<8192) ram[addr[10:0]]<=wr;
     NES #(.USE_LOGIC_MICROCODE(1),.ENABLE_DMC(0),.ENABLE_APU(0),.ENABLE_UART(0)) nes(
-        .clk(clk),.reset(stop_cpu),.ce(1'b1),.mapper_flags(32'h80000100),
+        .clk(clk),.reset(stop_cpu),.ce(1'b1), .mapper_flags(32'h80008100),
+        .chr_write(chr_we),.chr_linaddr(chr_addr),.chr_from_ppu(chr_byte),
         .flash_data(spi_rd),.flash_boot(1'b0),.flash_bank(1'b0),.addr(addr),.prg_din(wr),.prg_write(cpu_we),
         .joypad_data(0),.audio_channels(0),.memory_din_cpu(din),.memory_din_ppu(0),
         .hyperram_ack(0),.hyperram_word(0),.hyperram_word_mask(0),
@@ -24,9 +38,8 @@ module flash_cpu_tb;
     wire miso=response[7-bits%8];
     NES4KFlashBoot #(.POWER_ON_BOOT(0)) dut(.clk(clk),.reset(rst),
         .cpu_reset(stop_cpu),.cpu_addr(addr),.cpu_we(cpu_we),.cpu_data(wr),
-        .cpu_rd(spi_rd),.manager(1'b1),.rom_valid(1'b1),.jtag_hold(1'b0),
-        .j_cyc(0),.j_we(0),.j_addr(32'h12024),.j_data(0),.j_rd(reply),
-        .b_rd(0),.b_ack(1'b1),.b_error(0),.loading(loading),
+        .cpu_rd(spi_rd),.manager(1'b1),.cart_tag(0),
+        .meta_we(meta_we),.meta_valid(meta_valid),.restart(ctrl),.loading(loading),
         .cs_n(cs),.sck(sck),.mosi(mosi),.miso(miso));
     always @(posedge sck or posedge cs) begin
         if(cs) begin
@@ -65,14 +78,16 @@ module flash_cpu_tb;
     end
     always @(posedge clk) begin
         timeout=timeout+1;
-        if(timeout>6000000) $fatal(1,"CPU timed out %h %h",addr,reply);
+        if(timeout>7000000) $fatal(1,"CPU timed out %h %h",addr,reply);
     end
     reg [7:0] page=0;
     task automatic job(input [7:0] cmd,input [7:0] count,input [7:0] expected);
         begin
             stop_cpu=1; repeat(12) @(negedge clk);
             rom['h7b00]=cmd;rom['h7b01]=1;rom['h7b02]=page;rom['h7b03]=count;
-            stop_cpu=0; wait(reply[7:0]!=0);
+            stop_cpu=0; wait(ctrl);
+            if(!meta_we || meta_valid || reply_count!=4 || wr!=8'h80)
+                $fatal(1,"service handoff before reply was complete");
             if(reply[7:0]!==expected) $fatal(1,"job=%d result=%h",cmd,reply);
             if(cmd==0 && reply!==32'h85601680) $fatal(1,"ID mismatch %h",reply);
             @(negedge clk);
@@ -101,6 +116,6 @@ module flash_cpu_tb;
         page=0;
         for(integer k=4;k<8;k=k+1) rom[k]=~rom[k];
         rom[12]=~rom[12];job(4,2,'he2);
-        $display("PASS 6502 RDID, sector erase, blank, page program, verify, mismatch");$finish;
+        $display("PASS CHR reply, 6502 RDID, sector erase, blank, page program, verify, mismatch");$finish;
     end
 endmodule

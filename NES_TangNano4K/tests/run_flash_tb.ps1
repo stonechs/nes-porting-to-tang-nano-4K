@@ -9,7 +9,7 @@ function Invoke-FlashTest([string]$Top, [string[]]$Files) {
     $sim = Join-Path $build ("sim/" + $Top + "_" + (Get-Date -Format yyyyMMdd_HHmmss_fff))
     New-Item -ItemType Directory -Path $sim -Force | Out-Null
     $rtl = $Files | ForEach-Object { Join-Path $src $_ }
-    & $verilator --cc --exe --main --timing -DNES_4K_FLASH -Wno-fatal -Wno-WIDTH -Wno-PINMISSING -Wno-TIMESCALEMOD -Wno-COMBDLY -Wno-CASEINCOMPLETE -CFLAGS '-D_GLIBCXX_USE_CXX11_ABI=0' --top-module $Top --Mdir $sim @rtl $gowinSim "$PSScriptRoot/$Top.sv"
+    & $verilator --cc --exe --main --timing -DNES_4K_FLASH -DNES_4K_CPU_CART -Wno-fatal -Wno-WIDTH -Wno-PINMISSING -Wno-TIMESCALEMOD -Wno-COMBDLY -Wno-CASEINCOMPLETE -CFLAGS '-D_GLIBCXX_USE_CXX11_ABI=0' --top-module $Top --Mdir $sim @rtl $gowinSim "$PSScriptRoot/$Top.sv"
     if ($LASTEXITCODE) {throw "$Top elaboration failed"}
     Push-Location $sim
     try {
@@ -22,8 +22,8 @@ function Invoke-FlashTest([string]$Top, [string[]]$Files) {
 & "$root/tools/flash/build_boot.ps1" -Cc65 $Cc65
 $gowinSim = 'C:/Gowin/Gowin_V1.9.11.03_Education_x64/IDE/simlib/gw1n/prim_sim.v'
 $flash = @('NES4KSpiShift.v','NES4KFlashBoot.v','NES4KBootRom.v','MicroCode.v','apu.v','compat.v','cpu.v','mmu.v','nes.v','ppu.v','rs232c_tx_rx.v')
-Invoke-FlashTest 'flash_boot_tb' ($flash + 'NES4KJtagRomBridge.v')
 if (!$BootOnly) {
     & "$root/tools/flash/build_service.ps1" -Cc65 $Cc65
     Invoke-FlashTest 'flash_cpu_tb' $flash
 }
+Invoke-FlashTest 'flash_boot_tb' ($flash + 'NES4KJtagRomBridge.v')

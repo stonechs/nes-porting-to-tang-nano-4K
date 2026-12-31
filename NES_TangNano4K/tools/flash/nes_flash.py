@@ -10,8 +10,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "dist" / "V3.1.40"))
 import load_rom_user1 as j
 
-FLAGS, VALID, CONTROL, RESULT = 0x12000, 0x12004, 0x12020, 0x12024
-MAGIC, SERVICE = 0x4C53454E, 0x80000100
+FLAGS, VALID, CHR = 0x12000, 0x12004, 0x10000
+MAGIC, SERVICE = 0x4C53454E, 0x80008100
+MANAGER, LOADING, TAG = 1 << 31, 1 << 30, 0x003F0000
 DEFAULT = ROOT / "build" / (ROOT / "VERSION").read_text(encoding="utf-8-sig").strip() / "service.bin"
 PROBE, BLANK, PROGRAM, ERASE, VERIFY = range(5)
 PARTS = {0x856016: "PUYA P25Q32H"}
@@ -28,6 +29,21 @@ def default_page(slot: int) -> bytes:
     if not 1 <= slot <= 63:
         raise ValueError("game slots are 1..63")
     return (b"N4K" + bytes([slot])).ljust(256, b"\xff")
+
+
+def selector(slot: int) -> bytes:
+    """16 bytes at $FFF0. Pass the slot in zero page, then enter resident ROM."""
+    if not 0 <= slot <= 63:
+        raise ValueError("select 1..63 or 0 for default")
+    # LDA #slot / STA $02 / STA $5003 / JMP $FFF7 / NMI, RESET, IRQ
+    return bytes([0xA9, slot, 0x85, 2, 0x8D, 3, 0x50, 0x4C, 0xF7, 0xFF]) + bytes.fromhex("f0ff" * 3)
+
+
+def tagged_payload(raw: bytes, slot: int) -> bytes:
+    """Only the six reporting bits differ from a direct USER1 load."""
+    payload = bytearray(j.ines_to_payload(raw))
+    payload[FLAGS + 2] = slot
+    return bytes(payload)
 
 
 class Board:
@@ -60,32 +76,46 @@ class Board:
         self.user1()
 
     def status(self):
-        v = self.read(CONTROL)[0]
-        if v >> 16 != 0x4E34:
-            raise RuntimeError(f"not a flash-capable NES image: {v:08X}")
-        return v
+        # Ordinary read-only cartridge metadata. This does not touch PRG/CHR.
+        flags, valid = self.read(FLAGS, 2)
+        if valid not in (0, MAGIC):
+            raise RuntimeError(f"invalid cartridge marker: {valid:08X}")
+        return flags, valid == MAGIC
 
     def wait(self, seconds=15):
-        until = time.monotonic() + seconds
+        deadline = time.monotonic() + seconds
         while True:
-            status = self.status()
-            if not status & 1:
-                return status
-            if time.monotonic() >= until:
-                raise TimeoutError("automatic load still busy")
+            flags, valid = self.status()
+            if not flags & (LOADING | MANAGER):
+                return flags, valid
+            if time.monotonic() >= deadline:
+                raise TimeoutError("6502 busy: check bitstream and service firmware versions")
             time.sleep(.02)
 
     def select(self, slot, resume=True):
-        if not 0 <= slot <= 63:
-            raise ValueError("select 1..63 or 0 for default")
+        code = selector(slot)
         self.wait()
         self.hold(True)
-        self.write(CONTROL, [0x4E344B00 | slot])
-        time.sleep(.005)
-        status = self.wait()
-        actual = (status >> 8) & 63
-        if (status & 15) != 2 or not actual or (slot and slot != actual):
-            raise RuntimeError(f"missing or damaged slot (status {status:08X}), CPU held")
+        self.checked(VALID, bytes(4))
+        self.checked(0x7ff0, code)
+        self.checked(FLAGS, struct.pack("<II", SERVICE, MAGIC))
+        self.hold(False)
+        # The stub executes from PRG before the boot ROM takes ownership.
+        # Park the game during the copy so a CHR-RAM title cannot modify it
+        # before a check. The resident ROM continues to run under HOLD.
+        deadline = time.monotonic() + 15
+        while True:
+            flags, valid = self.status()
+            if flags & LOADING or not flags & MANAGER:
+                break
+            if time.monotonic() >= deadline:
+                raise TimeoutError("selector did not enter the resident boot ROM")
+            time.sleep(.01)
+        self.hold(True)
+        flags, valid = self.wait()
+        actual = (flags & TAG) >> 16
+        if not valid or not actual or (slot and slot != actual):
+            raise RuntimeError(f"missing or damaged slot (flags {flags:08X}), CPU held")
         if resume:
             self.hold(False)
         print(f"Flash slot {actual}: loaded, " + ("running" if resume else "CPU held"))
@@ -107,23 +137,25 @@ class Board:
         self.wait()
         self.hold(True)
         self.checked(VALID, bytes(4))
+        self.checked(CHR, bytes(4))  # no stale successful reply after a failed job
         self.checked(0x7c00, code)
         if data:
             self.checked(0, data)
         self.checked(0x7b00, bytes([op, slot, page, pages]))
         self.checked(FLAGS, struct.pack("<II", SERVICE, MAGIC))
         self.hold(False)
-        deadline = time.monotonic() + 12
-        while time.monotonic() < deadline:
-            time.sleep(.04)
-            v = self.read(RESULT)[0]
-            if v & 255:
-                if (v & 255) == 0x80:
-                    return v >> 8
-                cause = {0xE1: "invalid job", 0xE2: "nonblank/compare mismatch",
-                         0xE3: "write enable rejected", 0xE4: "flash timeout"}
-                raise RuntimeError(f"slot {slot}: {cause.get(v & 255, 'bad result')} ({v:08X})")
-        raise TimeoutError("6502 service did not finish")
+        # The program publishes its last CHR byte before invalidating the
+        # cartridge. Polling CHR earlier would steal the PPU memory port.
+        _, valid = self.wait()
+        self.hold(True)
+        if valid:
+            raise RuntimeError("6502 service did not stop")
+        v = self.read(CHR)[0]
+        if (v & 255) == 0x80:
+            return v >> 8
+        cause = {0xE1: "invalid job", 0xE2: "nonblank/compare mismatch",
+                 0xE3: "write enable rejected", 0xE4: "flash timeout"}
+        raise RuntimeError(f"slot {slot}: {cause.get(v & 255, 'bad result')} ({v:08X})")
 
     def identify(self, writing=False):
         part = self.job(PROBE)
@@ -178,10 +210,10 @@ def main():
     dev = j.FTDI(j.DEFAULT_DLL, args.channel)
     try:
         b = Board(dev, args.firmware)
-        state = b.wait()
         if action == "status":
-            print(f"status={state:08X} slot={(state>>8)&63} valid={bool(state&2)} "
-                  f"boot_error={bool(state&4)} service={bool(state&8)}")
+            flags, valid = b.status()
+            print(f"flags={flags:08X} slot={(flags & TAG)>>16} valid={valid} "
+                  f"loading={bool(flags & LOADING)} service={bool(flags & MANAGER and not flags & LOADING)}")
         elif action == "id":
             b.identify()
         elif action == "select":
@@ -194,7 +226,7 @@ def main():
         elif action == "check":
             b.select(args.slot, resume=False)
             actual = b.read(0, 18434)
-            if struct.pack("<18434I", *actual) != j.ines_to_payload(raw):
+            if struct.pack("<18434I", *actual) != tagged_payload(raw, args.slot):
                 raise RuntimeError("post-boot memory does not match the supplied game")
             b.hold(False)
             print("Flash -> PRG/CHR/META: 18434 words verified, running")

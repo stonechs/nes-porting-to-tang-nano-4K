@@ -5,7 +5,8 @@
 SPI = $5000
 CS  = $5001
 BUSY = $5002
-RESULT = $5003
+FINISH = $5003
+reply = $05
 JOB = $fb00
 SLOT = JOB+1
 PAGE = JOB+2
@@ -32,7 +33,7 @@ reset:
     ldx #3
 idloop:
     jsr read
-    sta BUSY                ; append one JEDEC byte to reply
+    sta reply-1,x           ; JEDEC in little-endian order
     dex
     bne idloop
     jsr release
@@ -76,7 +77,23 @@ invalid:
 success:
     lda #$80
 exit:
-    sta RESULT
+    ; Send the four-byte reply through the normal CHR RAM port. Publish
+    ; completion only after the last PPUDATA write has drained.
+    pha
+    bit $2002
+    lda #0
+    sta $2006
+    sta $2006
+    pla
+    sta $2007
+    lda reply
+    sta $2007
+    lda reply+1
+    sta $2007
+    lda reply+2
+    sta $2007
+    lda #$80
+    sta FINISH
 halt:
     jmp halt
 
@@ -140,9 +157,8 @@ advance:
 mismatch:
     jsr release
     lda page
-    sta BUSY
-    tya
-    sta BUSY
+    sta reply+1
+    sty reply
     lda #$e2
     jmp exit
 next:

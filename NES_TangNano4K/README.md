@@ -1,6 +1,6 @@
-# Tang Nano 4K NES V3.1.43
+# Tang Nano 4K NES V3.1.44
 
-V3.1.43 使用第 10 块 BSRAM 存放 6502 启动程序。CPU 从外置 SPI Flash 加载游戏，跳过 CRC，仍检查目录和 Mapper 标志。可直接使用旧槽位。新版写入的槽位需使用 V3.1.43 或兼容位流。普通游戏仍可通过原有 JTAG 工具直载，无需改写 Flash。参见[操作说明](docs/flash_boot.md)和[构建与测试记录](report/flash_boot_v3.1.43.md)。新增 6502 固件的汇编测试需要 ca65、ld65，路径可在专项脚本中通过 `-Cc65` 指定。
+V3.1.44 将 SPI Flash 改为 6502 独占的外设。JTAG 只通过现有 PRG、CHR 和卡带元数据通路完成选槽与传送烧录任务。第 10 块 BSRAM 保存启动程序。现有 Flash 游戏槽和原 USER1 直载脚本仍可用。请使用本版位流配套的 `nes_flash.py` 和 `service.bin`，旧版 Flash 专用 JTAG 命令已移除。参见[操作说明](docs/flash_boot.md)和[验证及资源对比](report/flash_boot_v3.1.44.md)。
 
 ## 已发布的 V3.1.40
 

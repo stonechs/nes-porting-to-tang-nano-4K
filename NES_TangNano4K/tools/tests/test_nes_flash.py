@@ -25,6 +25,57 @@ class TestGameFlash(unittest.TestCase):
                 self.assertEqual(image[0xa004:], b"\xff" * 252)
                 self.assertFalse(image[0xa003] & 128)
 
+    def test_selector_and_tag(self):
+        for slot in (0, 1, 63):
+            code = f.selector(slot)
+            self.assertEqual(code[:7], bytes([0xA9, slot, 0x85, 2, 0x8D, 3, 0x50]))
+            self.assertEqual(len(code), 16)
+            self.assertEqual(code[-4:-2], b"\xf0\xff")
+            original = f.j.ines_to_payload(rom())
+            tagged = f.tagged_payload(rom(), slot)
+            self.assertEqual(tagged[:f.FLAGS+2], original[:f.FLAGS+2])
+            self.assertEqual(tagged[f.FLAGS+2], slot)
+            self.assertEqual(tagged[f.FLAGS+3:], original[f.FLAGS+3:])
+        for slot in (-1, 64):
+            with self.assertRaises(ValueError):
+                f.selector(slot)
+
+    def test_metadata_only_poll_and_hand_off(self):
+        board = Mock()
+        board.status.side_effect = [(f.SERVICE, True), (f.LOADING, False), (2 << 16, True)]
+        self.assertEqual(f.Board.wait(board), (2 << 16, True))
+        board.read.return_value = [2 << 16, f.MAGIC]
+        self.assertEqual(f.Board.status(board), (2 << 16, True))
+        board.read.assert_called_once_with(f.FLAGS, 2)
+
+    def test_selector_uses_only_prg_and_meta(self):
+        board = Mock()
+        board.wait.side_effect = [(0, False), (2 << 16, True)]
+        board.status.side_effect = [(f.SERVICE, True), (f.LOADING, False)]
+        f.Board.select(board, 2, resume=False)
+        self.assertEqual([c.args[0] for c in board.checked.call_args_list],
+                         [f.VALID, 0x7ff0, f.FLAGS])
+        self.assertEqual([c.args[0] for c in board.hold.call_args_list], [True, False, True])
+        board.read.assert_not_called()
+
+    def test_reply_read_after_service_halt(self):
+        board = Mock()
+        code = bytearray(1024)
+        code[-3] = 0xfc
+        board.firmware.read_bytes.return_value = bytes(code)
+        board.wait.side_effect = [(0, False), (0, False)]
+        board.read.return_value = [0x85601680]
+        self.assertEqual(f.Board.job(board, f.PROBE), 0x856016)
+        self.assertEqual([c.args[0] for c in board.checked.call_args_list],
+                         [f.VALID, f.CHR, 0x7c00, 0x7b00, f.FLAGS])
+        self.assertEqual([c[0] for c in board.method_calls[-3:]], ["wait", "hold", "read"])
+        board.hold.assert_called_with(True)
+        board.read.assert_called_once_with(f.CHR)
+        board.wait.side_effect = [(0, False), (0, False)]
+        board.read.return_value = [0x001234e2]
+        with self.assertRaisesRegex(RuntimeError, "compare mismatch"):
+            f.Board.job(board, f.PROBE)
+
     def test_bad_inputs(self):
         for s in (-1, 0, 64):
             with self.assertRaises(ValueError):

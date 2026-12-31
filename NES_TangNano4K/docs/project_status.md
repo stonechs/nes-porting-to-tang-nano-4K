@@ -1,3 +1,7 @@
+## 2026-12-30 · V3.1.44 SPI Flash 与 JTAG 解耦
+
+6502 独占 SPI，选槽和服务回复复用 PRG、CHR 及卡带元数据。原游戏槽和普通 USER1 直载仍可用，管理 Flash 请配套使用新版位流、`nes_flash.py` 和 `service.bin`。整机布线后 2,998 Logic、1,758 FF、2,021 CLS、10 BSRAM，较 V3.1.43 节省 64 Logic、40 FF。Flash、JTAG、NROM 仿真和 21 项 Python 单测通过。实板 SRAM 校验、三槽完整回读、ID 和故意比对失败的 CHR 回复、直载后重选默认游戏均通过。未实板擦写 Flash 或验收视听，仍有 333 个 setup 违例端点。详见[操作说明](flash_boot.md)和[资源与验证报告](../report/flash_boot_v3.1.44.md)。
+
 ## 2026-12-30 · V3.1.43 去除软件 CRC
 
 6502 启动程序及 PC 镜像工具移除 CRC。启动 ROM 从 795 字节降至 224 字节，实板重载默认游戏从 3.61 秒降至 1.92 秒。原有三个槽的完整回读、旧槽校验、Flash 专项仿真和 17 项 Python 单测通过。新镜像需要新版位流，启动无法自动检测 PRG、CHR 损坏。最终资源保持 3,062 Logic、1,798 FF 和 10 块 BSRAM，STA 仍有 592 个 setup 违例端点。详见[操作说明](flash_boot.md)及[六组综合对照与实板验证](../report/flash_boot_v3.1.43.md)。

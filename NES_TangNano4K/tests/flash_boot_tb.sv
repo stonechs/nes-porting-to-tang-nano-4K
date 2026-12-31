@@ -4,8 +4,11 @@ module flash_boot_tb;
     reg clk=0,reset=1,cal=0,hold=0,cyc=0,we=0;
     always #5 clk=~clk;
     reg [31:0] ad=0,dat=0;
-    wire [31:0] rd,br,flags,prg_data,chr_data;
-    wire loaded,err,ack,bc,bk,be,busy,cs,sck,mosi,req,pwe,cwe;
+    wire [31:0] rd,flags,prg_data,chr_data,sys_flags;
+    wire loaded,err,ack,be,busy,cs,sck,mosi,req,pwe,cwe,sys_we,sys_valid;
+    wire meta_read=!we && ad[16:3]==(17'h12000>>3);
+    wire deny=busy && !meta_read;
+    assign err=be || (cyc && deny);
     wire [21:0] pa;
     wire [12:0] ca;
     reg pack=0;
@@ -70,21 +73,30 @@ module flash_boot_tb;
         .rxs(1'b1),.ppu_frame_start(0),.ram_clk(0),.oam_slot(0));
     NES4KFlashBoot dut(.clk(clk),.reset(reset),.cpu_reset(cpu_reset),
         .cpu_addr(cpu_addr),.cpu_we(cpu_we),.cpu_data(wr),.cpu_rd(spi_rd),
-        .manager(flags[31]),.rom_valid(loaded),.jtag_hold(hold),
-        .j_cyc(cyc),.j_we(we),.j_addr(ad),.j_data(dat),.j_rd(rd),.j_ack(ack),.j_error(err),
-        .b_cyc(bc),.b_rd(br),.b_ack(bk),.b_error(be),.loading(busy),.bank(bank),.commit(commit),
+        .manager(flags[31]),.cart_tag(flags[21:16]),
+        .meta_we(sys_we),.meta_valid(sys_valid),.meta_data(sys_flags),
+        .loading(busy),.bank(bank),.restart(commit),
         .cs_n(cs),.sck(sck),.mosi(mosi),.miso(miso));
-    NES4KJtagRomBridge #(.ENABLE_DIAGNOSTICS(0)) bridge(
-        .clk(clk),.reset(reset),.wb_cyc(bc),.wb_we(we),.wb_addr(ad),.wb_wdata(dat),
-        .boot_busy(busy),.boot_commit(commit),.boot_flags(wr),
-        .wb_rdata(br),.wb_ack(bk),.wb_error(be),.prg_req(req),.prg_ack_async(0),
+    NES4KJtagRomBridge #(.ENABLE_DIAGNOSTICS(0),.RESET_FLAGS(32'h40000000)) bridge(
+        .clk(clk),.reset(reset),.wb_cyc(cyc && !deny),.wb_we(we),.wb_addr(ad),.wb_wdata(dat),
+        .sys_meta_we(sys_we),.sys_valid(sys_valid),.sys_flags(sys_flags),
+        .wb_rdata(rd),.wb_ack(ack),.wb_error(be),.prg_req(req),.prg_ack_async(0),
         .prg_addr(pa),.prg_wdata(prg_data),.prg_we(pwe),.prg_rdata_async(0),
         .chr_addr(ca),.chr_we(cwe),.chr_wdata(chr_data),.chr_rdata(0),
         .mapper_flags(flags),.rom_valid(loaded));
     integer delay=0,chr_count=0;
     reg vector_seen=0;
     wire [23:0] word_base = 24'h3f0000 + {haddr[14:2],2'b00};
-    wire [31:0] game_word = {flash(word_base+3),flash(word_base+2),
+    // PRG stub placed by the host at $FFF0: LDA #slot / STA $02 / STA $5003.
+    reg [7:0] requested=63;
+    reg [31:0] selector[0:3];
+    always @* begin
+        selector[0]={16'h0285,requested,8'ha9};
+        selector[1]=32'h4c50038d;
+        selector[2]=32'hfff0fff7;
+        selector[3]=32'hfff0fff0;
+    end
+    wire [31:0] game_word = flags[31] ? selector[haddr[3:2]] : {flash(word_base+3),flash(word_base+2),
                              flash(word_base+1),flash(word_base)};
     wire [7:0] game_byte = game_word[haddr[1:0]*8 +: 8];
     always @(posedge clk) begin
@@ -114,29 +126,38 @@ module flash_boot_tb;
     task automatic access(input [31:0] a,input [31:0] w,input write_en,input error);
         begin
             @(negedge clk);ad=a;dat=w;we=write_en;cyc=1;
-            // Local registers complete in one edge, memory uses a held request.
+            // Only the existing memory and metadata addresses are accepted.
             #1;
             while(!ack && !err) begin @(negedge clk); #1; end
             if(err!==error) $fatal(1,"bad reject addr=%h e=%b",a,err);
-            if (a=='h12020 && write_en) begin
-                @(negedge clk);
-                if (!ack || err!==error) $fatal(1,"select response changed while pending");
-            end
-            @(negedge clk);cyc=0;we=0;@(negedge clk);
+            @(negedge clk);cyc=0;we=0;repeat(2) @(negedge clk);
+        end
+    endtask
+    task automatic select_slot(input [7:0] x);
+        begin
+            hold=1;requested=x;repeat(12) @(negedge clk);
+            writes=0;chr_count=0;
+            access('h12004,0,1,0);
+            access('h12000,'h80008100,1,0);
+            access('h12004,'h4c53454e,1,0);
+            hold=0;
+            wait(busy);hold=1;
+            if(ram[2]!==x) $fatal(1,"selector failed to pass slot via zero page");
+            access('h12000,0,0,0);
+            if(!rd[30]) $fatal(1,"metadata poll missed busy");
+            wait(!busy);
         end
     endtask
     initial begin
         repeat(4) @(negedge clk);reset=0;
+        ram[2]=8'hff;
         repeat(10) @(negedge clk);if (!cs) $fatal(1,"started before calibration");
         cal=1;
         repeat(60) @(negedge clk);
-        access('h12020,0,0,0);if (!rd[0]) $fatal(1,"lost boot busy");
+        access('h12000,0,0,0);if (!rd[30]) $fatal(1,"lost boot busy");
         access(0,0,1,1);
-        hold=1;
-        access('h12020,'h4e344b02,1,1);
-        hold=0;
         wait(!busy);
-        if(!loaded || flags!='h100 || writes!=65536 || chr_count!=8192 || reads!=3)
+        if(!loaded || flags!='h3f0100 || writes!=65536 || chr_count!=8192 || reads!=3)
             $fatal(1,"default boot %h %b %d %d %d",flags,loaded,writes,chr_count,reads);
         $display("PASS resident boot: %d clocks, PRG %d, CHR %d",timeout,writes,chr_count);
         wait(vector_seen);
@@ -145,15 +166,18 @@ module flash_boot_tb;
             if(cpu_addr=={flash(24'h3f7ffd),flash(24'h3f7ffc)}) break;
         end
         if(cpu_addr!={flash(24'h3f7ffd),flash(24'h3f7ffc)}) $fatal(1,"game entry not reached");
+        hold=1;
         access('h12020,'h4e344b3f,1,1);
-        hold=1;repeat(12) @(negedge clk);writes=0;chr_count=0;legacy=0;
-        access('h12020,'h4e344b3f,1,0);wait(!busy);
-        if(!loaded || dut.failed || writes!=65536 || chr_count!=8192) $fatal(1,"erased tail");
-        repeat(12) @(negedge clk);writes=0;chr_count=0;bad_flags=1;
-        access('h12020,'h4e344b3f,1,0);wait(!busy);
-        if(loaded || flags[31] || writes!=65536) $fatal(1,"accepted service flags");
-        repeat(12) @(negedge clk);blank=1;access('h12020,'h4e344b00,1,0);wait(!busy);
-        if(loaded || !dut.failed) $fatal(1,"empty flash");
+        access('h12024,0,0,1);
+        legacy=0;
+        select_slot(63);
+        if(!loaded || flags!='h3f0100 || writes!=65536 || chr_count!=8192 || reads!=5)
+            $fatal(1,"warm boot or erased tail");
+        bad_flags=1;
+        select_slot(63);
+        if(loaded || flags!=0 || writes!=65536) $fatal(1,"accepted service flags");
+        blank=1;select_slot(0);
+        if(loaded || flags!=0) $fatal(1,"empty flash");
         access('h12000,'h8100,1,0);access('h12004,'h4c53454e,1,0);
         if(!loaded || flags!='h8100) $fatal(1,"JTAG fallback");
         $display("PASS 6502 boot default/slot63, mirror, legacy and erased tails, privilege, blank and JTAG fallback");$finish;

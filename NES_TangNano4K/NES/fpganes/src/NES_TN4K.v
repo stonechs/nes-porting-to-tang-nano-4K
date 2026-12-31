@@ -18,6 +18,7 @@
 `endif
 `define NES_4K_JTAG_ROM
 `define NES_4K_FLASH
+`define NES_4K_CPU_CART
 // The 4K project uses a shared compilation unit. Define NES_4K_VENDOR_PHY
 // for the original Gowin controller, or compile the memory unit alone for
 // its existing vendor-IP tests.
@@ -87,8 +88,8 @@ module NES_TN4K(
   wire display_div_resetn = display_pll_ready;
   wire jtag_hold, jtag_rom_valid, flash_loading;
   wire [7:0] flash_data;
-  wire [31:0] bridge_rd;
-  wire bridge_cyc, bridge_ack, bridge_error, flash_bank, flash_commit;
+  wire [31:0] cpu_cart_flags;
+  wire cpu_cart_we, cpu_cart_valid, flash_bank, cart_restart, bridge_error;
   wire [31:0] jtag_mapper_flags, jtag_wb_addr, jtag_wb_wdata, jtag_wb_rdata;
   wire [3:0] jtag_wb_sel;
   wire jtag_wb_we, jtag_wb_cyc, jtag_wb_ack, jtag_wb_error;
@@ -210,7 +211,7 @@ reg show_nes = 0;
     // USER1 oversamples TCK on clk_nes, so this divider must run during
     // ROM loading and hold. Reset the NES core separately below.
     .divider_reset(breset),
-    .reset_request(reset || !ps_calib || flash_commit || (!flash_loading && (!load_ready || !show_nes))),
+    .reset_request(reset || !ps_calib || cart_restart || (!flash_loading && (!load_ready || !show_nes))),
     .ppu_clk(clk_nes),
     .reset_nes(reset_nes),
     .run_nes(run_nes), .ram_clk(ram_clk), .oam_slot(oam_slot)
@@ -683,12 +684,12 @@ wire audio_strobe;
     .border(1'b0));
 `endif
 
-  // ROM contents are loaded through JTAG USER1. The UART ROM loader and its
-  // HyperRAM write queue are removed from this 4K build.
+  // USER1 and the CPU both publish cartridge metadata. The upper tag
+  // and busy bits are not part of the game's NROM configuration.
   wire [21:0] prg_linaddr;
   // Boot has writable CHR and a full 32 KiB PRG window. A cartridge
   // cannot select the boot ROM through its mapper flags.
-  wire [31:0] mapper_flags = flash_loading ? 32'h00008100 : jtag_mapper_flags;
+  wire [31:0] mapper_flags = flash_loading ? 32'h00008100 : (jtag_mapper_flags & 32'h8000c100);
   wire load_done = jtag_rom_valid;
   wire cart_cpu_ack;
   wire [7:0] cart_cpu_req_rdata;
@@ -697,8 +698,12 @@ wire audio_strobe;
   // Keep an ACK history for diagnostics and the delayed comparison sample.
   // This is not on the CPU read-data/ACK path.
   reg [1:0] cart_cpu_ack_history;
-  // Reading the flash mailbox must not reset the running 6502 service ROM.
-  assign load_ready = load_done && !jtag_hold && !flash_loading && !bridge_cyc;
+  // Only metadata reads are nonintrusive. Never poll CHR while the CPU
+  // is writing a service reply through PPUDATA.
+  wire meta_read = !jtag_wb_we && jtag_wb_addr[16:3] == (17'h12000 >> 3);
+  wire deny_access = flash_loading && !meta_read;
+  assign jtag_wb_error = bridge_error || (jtag_wb_cyc && deny_access);
+  assign load_ready = load_done && !jtag_hold && !flash_loading && (!jtag_wb_cyc || meta_read);
   assign LED = load_ready ? 6'b111110 : 6'b111111;
   always @(posedge clk) begin
     cart_cpu_ack_history <= {cart_cpu_ack_history[0], cart_cpu_ack};
@@ -844,7 +849,7 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
   // USER1 writes whole words. Only the resident boot CPU may issue byte stores.
   wire cart_cpu_req_we = jtag_prg_req ? jtag_prg_we : (flash_loading && nes_hyper_we);
 
-  gw_jtag_user1_word_loader #(.MEM_BYTES(32'h00012028), .WORD_ADDR_WIDTH(16), .USE_SYSCLK_TCK(1), .USER1_LOOPBACK(0)) jtag_rom_loader(
+  gw_jtag_user1_word_loader #(.MEM_BYTES(32'h00012020), .WORD_ADDR_WIDTH(16), .USE_SYSCLK_TCK(1), .USER1_LOOPBACK(0)) jtag_rom_loader(
     .i_sys_clk(clk_nes), .i_rst(jtag_reset_ppu), .tck_pad_i(1'b0), .tms_pad_i(1'b0), .tdi_pad_i(1'b0), .tdo_pad_o(),
     .o_wb_adr(jtag_wb_addr), .o_wb_dat(jtag_wb_wdata), .o_wb_sel(jtag_wb_sel), .o_wb_we(jtag_wb_we), .o_wb_cyc(jtag_wb_cyc),
     .i_wb_rdt(jtag_wb_rdata), .i_wb_ack(jtag_wb_ack), .i_wb_error(jtag_wb_error),
@@ -864,19 +869,17 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
   NES4KFlashBoot flash_boot(
     .clk(clk_nes), .reset(jtag_reset_ppu),
     .cpu_reset(reset_nes), .cpu_addr(cpu_addr), .cpu_we(prg_write), .cpu_data(prg_din),
-    .cpu_rd(flash_data), .manager(mapper_flags[31]), .rom_valid(jtag_rom_valid),
-    .jtag_hold(jtag_hold), .j_cyc(jtag_wb_cyc), .j_we(jtag_wb_we),
-    .j_addr(jtag_wb_addr), .j_data(jtag_wb_wdata), .j_rd(jtag_wb_rdata),
-    .j_ack(jtag_wb_ack), .j_error(jtag_wb_error),
-    .b_cyc(bridge_cyc), .bank(flash_bank), .commit(flash_commit),
-    .b_rd(bridge_rd), .b_ack(bridge_ack), .b_error(bridge_error),
+    .cpu_rd(flash_data), .manager(jtag_mapper_flags[31]), .cart_tag(jtag_mapper_flags[21:16]),
+    .meta_we(cpu_cart_we), .meta_valid(cpu_cart_valid), .meta_data(cpu_cart_flags),
+    .bank(flash_bank), .restart(cart_restart),
     .loading(flash_loading), .cs_n(flash_cs_n), .sck(flash_clk),
     .mosi(flash_mosi), .miso(flash_miso));
   NES4KJtagRomBridge #(.ENABLE_DIAGNOSTICS(ENABLE_USER1_DIAGNOSTICS),
-                      .ENABLE_ACCESS_PROBE(ENABLE_USER1_ACCESS_PROBE)) jtag_rom_bridge(
-    .clk(clk_nes), .reset(jtag_reset_ppu), .wb_cyc(bridge_cyc), .wb_we(jtag_wb_we), .wb_addr(jtag_wb_addr), .wb_wdata(jtag_wb_wdata),
-    .boot_busy(flash_loading), .boot_commit(flash_commit), .boot_flags(prg_din),
-    .wb_rdata(bridge_rd), .wb_ack(bridge_ack), .wb_error(bridge_error),
+                      .ENABLE_ACCESS_PROBE(ENABLE_USER1_ACCESS_PROBE), .RESET_FLAGS(32'h40000000)) jtag_rom_bridge(
+    .clk(clk_nes), .reset(jtag_reset_ppu), .wb_cyc(jtag_wb_cyc && !deny_access),
+    .wb_we(jtag_wb_we), .wb_addr(jtag_wb_addr), .wb_wdata(jtag_wb_wdata),
+    .sys_meta_we(cpu_cart_we), .sys_valid(cpu_cart_valid), .sys_flags(cpu_cart_flags),
+    .wb_rdata(jtag_wb_rdata), .wb_ack(jtag_wb_ack), .wb_error(bridge_error),
     .prg_req(jtag_prg_req), .prg_addr(jtag_prg_addr), .prg_wdata(jtag_prg_wdata), .prg_we(jtag_prg_we),
     .prg_ack_async(cart_cpu_ack), .prg_rdata_async(cart_cpu_req_word),
     .chr_we(jtag_chr_we), .chr_re(jtag_chr_re), .chr_addr(jtag_chr_addr), .chr_wdata(jtag_chr_wdata), .chr_rdata(jtag_chr_rdata),

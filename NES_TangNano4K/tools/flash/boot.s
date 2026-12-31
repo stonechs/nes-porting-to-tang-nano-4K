@@ -2,7 +2,7 @@
 ; Writes in that range go to one half of the 64 KiB USER1 PRG image.
 .setcpu "6502"
 SPI = $5000
-CS = $5001                  ; read selected slot (0 = directory)
+CS = $5001
 BUSY = $5002
 FINISH = $5003              ; bit 5 = failed, otherwise C1 mask of flags high byte
 BANK = $5004
@@ -19,8 +19,16 @@ reset:
     lda #0
     sta $2000
     sta $2001
-    lda CS
+    ; Cold reset ignores the old contents of work RAM. On a warm reset
+    ; the selector has placed its argument in $02 before entering this ROM.
+    bit FINISH
+    bpl directory
+    lda slot
+    cmp #64
+    bcs bad_dir
+    cmp #0
     bne selected
+directory:
     jsr begin_read
     lda #0
     jsr exchange

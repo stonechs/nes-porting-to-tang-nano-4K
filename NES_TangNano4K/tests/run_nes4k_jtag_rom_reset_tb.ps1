@@ -19,9 +19,10 @@ New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
 $env:VERILATOR_ROOT = $verilatorRoot
 $rtl = @(
     (Join-Path $PSScriptRoot 'nes4k_jtag_rom_reset_tb.sv'),
+    (Join-Path $repoRoot 'NES\fpganes\src\NESClockGen.v'),
     (Join-Path $repoRoot 'NES\fpganes\src\NES4KJtagRomBridge.v')
 )
-& $verilator --cc --exe --main --timing -Wno-WIDTHEXPAND -Wno-WIDTHTRUNC --top-module nes4k_jtag_rom_reset_tb --Mdir $buildDir @rtl
+& $verilator --cc --exe --main --timing -DNES_4K_CPU_CART --top-module nes4k_jtag_rom_reset_tb --Mdir $buildDir @rtl
 if ($LASTEXITCODE -ne 0) { throw "Verilator elaboration failed ($LASTEXITCODE)" }
 
 $timeShim = Join-Path $buildDir 'sc_time_stamp.cpp'
