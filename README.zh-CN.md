@@ -20,6 +20,12 @@
 
 三段视频录自 **V3.1.40**，三个游戏的 ROM 都通过了 JTAG 全量回读校验。
 
+## 《魂斗罗》第一关 · 丛林
+
+![Tang Nano 4K 实机运行《魂斗罗》第一关，主角站在水面上方的丛林平台上](NES_TangNano4K/docs/screenshots/contra.png)
+
+这张截图通过 HDMI 采集自 **V3.1.51** 实板。游戏从板载外置 Flash 启动，使用 Mapper 2（UxROM）、128 KiB PRG ROM 和 8 KiB CHR RAM。[查看实板验证记录](NES_TangNano4K/report/jtag_meta_v3.1.51.md)
+
 ## 运行游戏
 
 **V3.1.51 必须使用完整包中的新版 `nes_flash.py`。** 旧版下载器的地址不兼容。请勿直接运行 `load_rom_user1.py`。

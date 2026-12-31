@@ -20,6 +20,12 @@ Click a screenshot to open the clip in your browser, or [watch all three clips o
 
 We captured each game over HDMI on a Tang Nano 4K running the **V3.1.40 build**. All three ROMs passed full JTAG readback.
 
+## Contra · Stage 1 — Jungle
+
+![Contra's first stage on the Tang Nano 4K, with the player on a jungle ledge above the water](NES_TangNano4K/docs/screenshots/contra.png)
+
+Captured over HDMI on **V3.1.51** after loading Contra from the board’s external Flash. The game uses Mapper 2 (UxROM) with 128 KiB of PRG ROM and 8 KiB of CHR RAM. [Board test results](NES_TangNano4K/report/jtag_meta_v3.1.51.md)
+
 ## Run a game
 
 **V3.1.51 requires the new `nes_flash.py` from the full package.** Older loaders use incompatible addresses. Do not run `load_rom_user1.py` directly.
