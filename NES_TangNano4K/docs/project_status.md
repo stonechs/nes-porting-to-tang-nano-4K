@@ -1,6 +1,6 @@
 ## 2026-12-30 · V3.1.44 SPI Flash 与 JTAG 解耦
 
-6502 独占 SPI，选槽和服务回复复用 PRG、CHR 及卡带元数据。原游戏槽和普通 USER1 直载仍可用，管理 Flash 请配套使用新版位流、`nes_flash.py` 和 `service.bin`。整机布线后 2,998 Logic、1,758 FF、2,021 CLS、10 BSRAM，较 V3.1.43 节省 64 Logic、40 FF。Flash、JTAG、NROM 仿真和 21 项 Python 单测通过。实板 SRAM 校验、三槽完整回读、ID 和故意比对失败的 CHR 回复、直载后重选默认游戏均通过。未实板擦写 Flash 或验收视听，仍有 333 个 setup 违例端点。详见[操作说明](flash_boot.md)和[资源与验证报告](../report/flash_boot_v3.1.44.md)。
+6502 独占 SPI，选槽和服务回复复用 PRG、CHR 及卡带元数据。原游戏槽和普通 USER1 直载仍可用，管理 Flash 请配套使用新版位流、`nes_flash.py` 和 `service.bin`。整机布线后 2,998 Logic、1,758 FF、2,021 CLS、10 BSRAM，较 V3.1.43 节省 64 Logic、40 FF。Flash、JTAG、NROM 仿真和 21 项 Python 单测通过。实板 SRAM 校验、三槽完整回读、ID 和故意比对失败的 CHR 回复、直载后重选默认游戏均通过。追加实板测试通过。槽 63 首个空白 4 KiB 扇区写入、比对、擦除后逐字节确认恢复为 FF。三款游戏均响应 Start，采集卡确认了画面变化和音频信号。未做断电重启或主观听音，仍有 333 个 setup 违例端点。详见[操作说明](flash_boot.md)和[资源与验证报告](../report/flash_boot_v3.1.44.md)。
 
 ## 2026-12-30 · V3.1.43 去除软件 CRC
 
