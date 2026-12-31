@@ -1,6 +1,6 @@
-# Tang Nano 4K NES V3.1.45
+# Tang Nano 4K NES V3.1.46
 
-V3.1.45 在原来的 2 KiB 启动 ROM 里增加了 6502 游戏菜单。配置后自动列出 Flash 中的游戏，打开虚拟手柄，用上下键选择、Enter 启动。兼容现有游戏槽和 USER1 直载。参见[菜单、安装与返回方法](docs/flash_boot.md)和[实板验证及资源对比](report/flash_boot_v3.1.45.md)。
+V3.1.46 使用 256 字节的 N4K1 槽头，6502 菜单直接显示文件名。**旧槽需要从原始 ROM 重新安装**，原默认目录和 JTAG 直载不变。使用虚拟手柄的 ↑/↓ 选游戏、Enter 启动。见[格式和操作说明](docs/flash_boot.md)及[实板迁移报告](report/flash_boot_v3.1.46.md)。
 
 ## 已发布的 V3.1.40
 

@@ -37,6 +37,8 @@ warm:
 selected:
     sta slot
     sta SLOT
+    jsr header
+    bcs failed
     lda #0
     sta ptr
     jsr copy_prg
@@ -55,19 +57,6 @@ chr_loop:
     bne chr_loop
     dec ptr+1
     bne chr_loop
-    jsr receive
-    cmp #0
-    bne failed
-    jsr receive
-    sta flags
-    and #$3e
-    bne failed
-    jsr receive
-    cmp #0
-    bne failed
-    jsr receive
-    cmp #0
-    bne failed
     lda flags
     jmp done
 failed:
@@ -79,11 +68,8 @@ halt:
 
 copy_prg:
     sta BANK
-    jsr begin_read
-    lda slot
-    jsr exchange
-    jsr receive
-    jsr receive
+    lda #1                  ; skip the 256-byte slot header
+    jsr slot_read
     lda #$80
     sta ptr+1
     ldy #0
@@ -95,6 +81,48 @@ loop:
     inc ptr+1
     bne loop
     rts
+; All entry paths validate N4K1 and flags before copying any payload.
+; Carry clear on success, flags holds the Mapper 0 configuration byte.
+header:
+    lda #0
+    ldx #$80
+    jsr slot_offset
+    ldx #0
+:   jsr receive
+    cmp signature,x
+    bne bad_header
+    inx
+    cpx #4
+    bne :-
+    jsr receive
+    bne bad_header
+    jsr receive
+    sta flags
+    and #$3e
+    bne bad_header
+    jsr receive
+    bne bad_header
+    jsr receive
+    bne bad_header
+    clc
+    rts
+bad_header:
+    sec
+    rts
+signature: .byte "N4K1"
+
+; Start a read in the current slot at page A, with optional byte offset X.
+slot_read:
+    ldx #0
+slot_offset:
+    pha
+    jsr begin_read
+    lda slot
+    jsr exchange
+    pla
+    jsr exchange
+    txa
+    jmp exchange
 begin_read:
     lda #1
     sta CS

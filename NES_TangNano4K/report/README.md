@@ -6,6 +6,7 @@
 
 ## 整机验证与版本记录
 
+- [V3.1.46 新槽头与三个游戏的实板迁移](flash_boot_v3.1.46.md)
 - [V3.1.45 6502 游戏菜单与实板验证](flash_boot_v3.1.45.md)
 - [V3.1.44 SPI 与 JTAG 解耦及资源对比](flash_boot_v3.1.44.md)
 - [V3.1.43 去除软件 CRC 与 Flash 逻辑分解](flash_boot_v3.1.43.md)

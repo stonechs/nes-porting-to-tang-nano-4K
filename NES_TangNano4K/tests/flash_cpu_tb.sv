@@ -106,15 +106,14 @@ module flash_cpu_tb;
         job(2,2,'h80);job(4,2,'h80);job(1,1,'he2);
         if(writes!=512 || erases!=1) $fatal(1,"wrong transaction count");
         for(integer k=0;k<512;k=k+1) if(rom[k]!==flash[k]) $fatal(1,"byte %d",k);
-        // The 4 KiB model aliases page A0 to page 00. Only VERIFY may
-        // ignore old slot bytes 4..7. Metadata, payload and other padding match.
-        for(integer k=4;k<8;k=k+1) rom[k]=~rom[k];
-        job(4,1,'he2);
-        page='ha0;job(4,1,'h80);
-        rom[3]=~rom[3];job(4,1,'he2);rom[3]=~rom[3];
-        rom[8]=~rom[8];job(4,1,'he2);rom[8]=~rom[8];
+        // A004..A007 now hold CHR data and must be verified too.
+        // The 4 KiB test memory aliases page A0 to 00.
+        page='ha0;
+        job(4,1,'h80);
+        for(integer k=4;k<8;k=k+1) begin
+            rom[k]=~rom[k];job(4,1,'he2);rom[k]=~rom[k];
+        end
         page=0;
-        for(integer k=4;k<8;k=k+1) rom[k]=~rom[k];
         rom[12]=~rom[12];job(4,2,'he2);
         $display("PASS CHR reply, 6502 RDID, sector erase, blank, page program, verify, mismatch");$finish;
     end

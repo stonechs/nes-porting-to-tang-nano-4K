@@ -25,17 +25,8 @@ menu:
     lda #1
     sta slot
 scan:
-    lda #$a0
-    jsr slot_read
-    jsr receive
-    bne skip
-    jsr receive
-    and #$3e
-    bne skip
-    jsr receive
-    bne skip
-    jsr receive
-    bne skip
+    jsr header
+    bcs skip
     ldx count
     lda slot
     sta slots,x
@@ -270,87 +261,47 @@ text:
 text_done:
     rts
 
-; Optional name page at A100: ASCII "NM" followed by 16 padded tiles.
-; Older images are identified by their six interrupt vector bytes.
+; File name at slot offset 0. Render up to 18 tiles, folding lowercase.
+; Skip UTF-8 continuation bytes so unsupported characters occupy one tile.
 title:
-    lda #$a1
+    lda #0
     jsr slot_read
+    ldx #18
+    ldy #128
+next_char:
     jsr receive
-    cmp #'N'
-    bne legacy
-    jsr receive
-    cmp #'M'
-    bne legacy
-    ldx #16
-:   jsr receive
+    beq title_done
+    cmp #$80
+    bcc ascii
+    cmp #$c0
+    bcc continuation
+    bcs unknown
+ascii:
+    cmp #'a'
+    bcc printable
+    cmp #'z'+1
+    bcs unknown
+    and #$df
+printable:
     cmp #' '
-    bcc invalid_char
+    bcc unknown
     cmp #'Z'+1
     bcc emit
-invalid_char:
-    lda #' '
+unknown:
+    lda #'?'
 emit:
     sta VRAM
     dex
-    bne :-
+    beq title_done
+continuation:
+    dey
+    bne next_char
+title_done:
     rts
-legacy:
-    jsr begin_read
-    lda slot
-    jsr exchange
-    lda #$7f
-    jsr exchange
-    lda #$fa
-    jsr exchange
-    ldx #0
-:   jsr receive
-    sta $0200,x
-    inx
-    cpx #6
-    bne :-
-    ldx #0
-try_name:
-    ldy #0
-compare:
-    lda vectors,x
-    cmp $0200,y
-    bne next_name
-    inx
-    iny
-    cpy #6
-    bne compare
-    lda vectors,x
-    tax
-    jmp text
-next_name:
-    inx
-    iny
-    cpy #7
-    bne next_name
-    cpx #21
-    bne try_name
-    ldx #generic-labels
-    jmp text
-vectors:
-    .byte $82,$80,$00,$80,$f0,$ff,mario-labels
-    .byte $12,$c0,$00,$c0,$f9,$ff,pig-labels
-    .byte $8a,$c0,$00,$c0,$ed,$c0,balloon-labels
+
 labels: .byte "NES   GAME SELECT     ",0
 help:   .byte "UP/DOWN MOVE  START PLAY",0
 empty:  .byte "NO GAMES FOUND",0
-mario:  .byte "SUPER MARIO BROS",0
-pig:    .byte "THREE LITTLE PIGS",0
-balloon:.byte "BALLOON FIGHT",0
-generic:.byte "NROM GAME",0
-
-slot_read:
-    pha
-    jsr begin_read
-    lda slot
-    jsr exchange
-    pla
-    jsr exchange
-    jmp receive
 deselect:
     lda #1
     sta CS

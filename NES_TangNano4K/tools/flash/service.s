@@ -132,20 +132,6 @@ check:
 compare:
     pla
     cmp (ptr),y
-    beq advance
-    ; VERIFY accepts legacy slots with any old checksum at $A004..$A007.
-    ; PROGRAM readback still compares every byte, including page padding.
-    lda JOB
-    cmp #4
-    bne mismatch
-    lda SLOT
-    beq mismatch
-    lda page
-    cmp #$a0
-    bne mismatch
-    tya
-    and #$fc
-    cmp #4
     bne mismatch
 advance:
     iny

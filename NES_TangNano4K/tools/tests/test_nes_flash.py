@@ -18,12 +18,14 @@ class TestGameFlash(unittest.TestCase):
         for banks in (1, 2):
             for chr_banks in (0, 1):
                 raw = rom(banks, chr_banks)
-                image = f.slot_image(raw)
+                image = f.slot_image(raw, "game.nes")
                 self.assertEqual(len(image), 0xa100)
-                expanded = image[:32768] + image[:0xa004]
-                self.assertEqual(expanded + b'NESL', f.j.ines_to_payload(raw))
-                self.assertEqual(image[0xa004:], b"\xff" * 252)
-                self.assertFalse(image[0xa003] & 128)
+                payload = f.j.ines_to_payload(raw)
+                self.assertEqual(image[:128], b"game.nes".ljust(128, b"\0"))
+                self.assertEqual(image[128:136], b"N4K1" + payload[-8:-4])
+                self.assertEqual(image[136:256], b"\xff"*120)
+                self.assertEqual(image[0x100:0x8100]*2, payload[:0x10000])
+                self.assertEqual(image[0x8100:], payload[0x10000:-8])
 
     def test_selector_and_tag(self):
         for slot in (0, 1, 63):
@@ -77,18 +79,34 @@ class TestGameFlash(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "compare mismatch"):
             f.Board.job(board, f.PROBE)
 
-    def test_menu_title_page(self):
-        raw = rom()
-        base = f.slot_image(raw)
-        titled = f.slot_image(raw, "Demo_1 - game")
-        self.assertEqual(titled[:0xa100], base)
-        self.assertEqual(titled[0xa100:0xa112], b"NMDEMO 1 - GAME   ")
-        self.assertEqual(titled[0xa112:], b"\xff"*238)
-        self.assertEqual(f.menu_name("..._abcdefghijklmnop"), "... ABCDEFGHIJKL")
-        self.assertEqual(f.menu_name("中文"), "NROM GAME")
-        b = Mock()
-        f.Board.transfer(b, 63, titled)
-        self.assertEqual(b.job.call_args.args[:4], (f.PROGRAM,63,128,34))
+    def test_filename_boundaries(self):
+        for size in (1, 127, 128, 129):
+            name = "Z" * size
+            field = f.slot_image(rom(), name)[:128]
+            self.assertEqual(field.rstrip(b"\0"), name[:128].encode())
+        name = "a" * 126 + "文.nes"
+        self.assertEqual(f.slot_image(rom(), name)[:128], b"a"*126 + b"\0\0")
+        for name in ("", " ", "foo\0bar"):
+            with self.assertRaises(ValueError):
+                f.slot_image(rom(), name)
+
+    def test_unsafe_image_rejected_before_erase(self):
+        for index in (128, 135):
+            image = bytearray(f.slot_image(rom(), "Game.NES"))
+            image[index] ^= 1
+            board = Mock()
+            with self.assertRaises(ValueError):
+                f.Board.transfer(board, 1, image, replace=True)
+            board.identify.assert_not_called()
+            board.job.assert_not_called()
+
+    def test_replace_publishes_only_after_payload(self):
+        board = Mock()
+        board.job.side_effect = [0]*11 + [0, RuntimeError("verify failed")]
+        with self.assertRaises(RuntimeError):
+            f.Board.transfer(board, 3, f.slot_image(rom(), "demo.nes"), replace=True)
+        self.assertEqual([call.args[2] for call in board.job.call_args_list[:11]], list(range(0,176,16)))
+        self.assertFalse(any(call.args[:3] == (f.PROGRAM,3,0) for call in board.job.call_args_list))
 
     def test_menu_stub_and_status(self):
         board = Mock()
@@ -106,24 +124,24 @@ class TestGameFlash(unittest.TestCase):
             with self.assertRaises(ValueError):
                 f.default_page(s)
         with self.assertRaises(ValueError):
-            f.slot_image(rom(3))
+            f.slot_image(rom(3), "game.nes")
         self.assertEqual(f.default_page(63)[:4], b'N4K?')
 
     def test_preflight_all_before_program(self):
         board = Mock()
         board.job.side_effect = [0, 0, RuntimeError("occupied")]
         with self.assertRaises(RuntimeError):
-            f.Board.transfer(board, 3, f.slot_image(rom()))
+            f.Board.transfer(board, 3, f.slot_image(rom(), "game.nes"))
         self.assertEqual([call.args[0] for call in board.job.call_args_list],
                          [f.BLANK]*3)
 
     def test_page_boundaries(self):
         board = Mock()
-        image = f.slot_image(rom())
+        image = f.slot_image(rom(), "game.nes")
         f.Board.transfer(board, 63, image)
         calls = [c.args for c in board.job.call_args_list if c.args[0] == f.PROGRAM]
-        self.assertEqual([a[1:4] for a in calls], [(63,0,64),(63,64,64),(63,128,33)])
-        self.assertEqual(b''.join(a[4] for a in calls), image)
+        self.assertEqual([a[1:4] for a in calls], [(63,1,64),(63,65,64),(63,129,32),(63,0,1)])
+        self.assertEqual(b''.join(a[4] for a in calls), image[256:] + image[:256])
         self.assertNotIn(f.ERASE, [c.args[0] for c in board.job.call_args_list])
 
     def test_reserved_directory_sector(self):
@@ -134,7 +152,7 @@ class TestGameFlash(unittest.TestCase):
 
     def test_verify_is_read_only(self):
         board = Mock()
-        f.Board.transfer(board, 2, f.slot_image(rom()), verify_only=True)
+        f.Board.transfer(board, 2, f.slot_image(rom(), "game.nes"), verify_only=True)
         self.assertEqual([c.args[0] for c in board.job.call_args_list], [f.VERIFY]*3)
 
     def test_invalid_job_rejected_before_io(self):

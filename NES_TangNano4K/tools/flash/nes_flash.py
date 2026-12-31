@@ -2,7 +2,6 @@
 from __future__ import annotations
 import argparse
 from pathlib import Path
-import re
 import struct
 import sys
 import time
@@ -20,22 +19,19 @@ PROBE, BLANK, PROGRAM, ERASE, VERIFY = range(5)
 PARTS = {0x856016: "PUYA P25Q32H"}
 
 
-def menu_name(stem: str) -> str:
-    label = re.sub(r"[^A-Z0-9 .:/-]+", " ", stem.upper())
-    return " ".join(label.split())[:16].rstrip() or "NROM GAME"
+SLOT_MAGIC = b"N4K1"
+SLOT_BYTES = 0xA100
 
 
-def slot_image(rom: bytes, title: str | None = None) -> bytes:
-    """32 KiB NROM (16 KiB mirrored twice), 8 KiB CHR and one metadata page."""
+def slot_image(rom: bytes, filename: str) -> bytes:
+    """One page of metadata followed by 32 KiB PRG and 8 KiB CHR."""
+    if not filename.strip() or "\0" in filename:
+        raise ValueError("expected a nonempty filename without NUL")
     payload = j.ines_to_payload(rom)
-    # Keep the original slot offsets. Bytes after the flags stay erased.
-    image = payload[32768:-4].ljust(0xA100, b"\xff")
-    if title is not None:
-        # Separate optional page keeps verify without --title compatible
-        # with all previously installed slots and their unused padding.
-        record = b"NM" + menu_name(title).encode("ascii").ljust(16)
-        image += record.ljust(256, b"\xff")
-    return image
+    # Preserve the filename, including case and extension. Don't split UTF-8.
+    name = filename.encode("utf-8")[:128].decode("utf-8", "ignore").encode("utf-8")
+    header = name.ljust(128, b"\0") + SLOT_MAGIC + payload[-8:-4]
+    return header.ljust(256, b"\xff") + payload[0x8000:-8]
 
 
 def default_page(slot: int) -> bytes:
@@ -189,8 +185,11 @@ class Board:
         return part
 
     def transfer(self, slot, image, replace=False, verify_only=False):
-        if not 0 <= slot <= 63 or len(image) not in ((0xa100, 0xa200) if slot else (256,)):
+        if not 0 <= slot <= 63 or len(image) != (SLOT_BYTES if slot else 256):
             raise ValueError("invalid slot image")
+        if slot and (image[128:132] != SLOT_MAGIC or
+                     int.from_bytes(image[132:136], "little") & ~0xC100):
+            raise ValueError("invalid N4K1 header or mapper flags")
         self.identify(writing=not verify_only)
         # Never touch the 20 KiB tail outside the 11 game sectors, or the
         # remaining directory sectors. Preflight ALL sectors before programming.
@@ -198,19 +197,23 @@ class Board:
         sectors = (len(image)+4095)//4096
         if not verify_only:
             if replace:
-                for i in reversed(range(sectors)):
+                # Invalidate the old header before replacing any game data.
+                for i in range(sectors):
                     self.job(ERASE, slot, first+i*16, 16)
             else:
                 for i in range(0, sectors*16, 64):
                     self.job(BLANK, slot, first+i, min(64, sectors*16-i))
-        for offset in range(0, len(image), 16384):
+        # Program and verify the body first. The menu must not see a new
+        # signature until every PRG and CHR page has passed readback.
+        last_header = slot and not verify_only
+        start = 256 if last_header else 0
+        for offset in range(start, len(image), 16384):
             chunk = image[offset:offset+16384]
             self.job(VERIFY if verify_only else PROGRAM, slot, first+offset//256, len(chunk)//256, chunk)
-            if verify_only and slot:
-                print(f"slot {slot}: checked through byte {offset+len(chunk)-1:#x} "
-                      "(legacy field 0xa004..0xa007 excluded)")
-            else:
-                print(f"slot {slot}: verified {offset+len(chunk)}/{len(image)} bytes")
+            print(f"slot {slot}: verified {offset+len(chunk)-start}/{len(image)-start} bytes")
+        if last_header:
+            self.job(PROGRAM, slot, 0, 1, image[:256])
+            print(f"slot {slot}: header programmed and verified")
 
 
 def main():
@@ -225,17 +228,15 @@ def main():
         if name in ("install", "verify", "check"):
             p.add_argument("rom", type=Path)
         if name in ("install", "verify"):
-            p.add_argument("--title", help="menu title, up to 16 characters (install defaults to ROM filename)")
+            p.add_argument("--title", help="override the stored filename (128 UTF-8 bytes, defaults to ROM name including extension)")
         if name in ("install", "default"):
             p.add_argument("--replace", action="store_true", help="erase the target sectors first")
     args = parser.parse_args()
     action = args.action
     if hasattr(args, "rom"):
         raw = args.rom.read_bytes()
-        title = getattr(args, "title", None)
-        if action == "install" and title is None:
-            title = args.rom.stem
-        image = slot_image(raw, title)
+        if action != "check":
+            image = slot_image(raw, args.rom.name if args.title is None else args.title)
     dev = j.FTDI(j.DEFAULT_DLL, args.channel)
     try:
         b = Board(dev, args.firmware)

@@ -19,30 +19,41 @@ module flash_boot_tb;
     wire [21:0] pa;
     wire [12:0] ca;
     reg pack=0;
-    reg legacy=1,blank=0,bad_flags=0;
+    reg blank=0,bad_flags=0,bad_magic=0;
     integer bits=0,reads=0,writes=0,timeout=0;
     reg [31:0] shift=0;
     reg [23:0] addr;
     function automatic [7:0] flash(input [23:0] a);
         if (blank) flash=255;
         else if (a[23:2]==('hf000>>2)) flash=32'h4e344b3f >> (24-8*a[1:0]);
-        else if (a[23:16]>=1 && a[23:16]<=8 && a[15:2]==('ha000>>2)) flash=0;
-        else if (a==24'h01a100) flash="N";
-        else if (a==24'h01a101) flash="M";
-        else if (a==24'h01a102) flash="Z";
-        else if (a[23:16]!=63) flash=255;
-        else if (a[15:0]<'ha000) flash=a[15:0]*13+a[15:8];
-        else if (!legacy && a[15:0]>='ha004) flash=8'hff;
-        else case (a[3:0])
-            0: flash=0;
-            1: flash=1;
-            2: flash=0;
-            3: flash=bad_flags ? 128 : 0;
-            4: flash=5;
-            5: flash=8'h07;
-            6: flash=8'hfa;
-            default: flash=8'hf8;
-        endcase
+        // Slot 9 looks like an old cartridge (valid old flags but no header).
+        else if (a[23:16]==9 && a[15:2]==('ha000>>2)) flash=0;
+        else if (a[23:16]!=63 && (a[23:16]<1 || a[23:16]>8)) flash=255;
+        else if (a[15:0]<128) begin
+            case (a[6:0])
+                0: flash="z";
+                1: flash=".";
+                2: flash="N";
+                3: flash="E";
+                4: flash="S";
+                default: flash=0;
+            endcase
+        end else if (a[15:0]<256) begin
+            case (a[7:0])
+                128: flash="N";
+                129: flash="4";
+                130: flash="K";
+                131: flash=bad_magic ? "0" : "1";
+                132: flash=0;
+                133: flash=1;
+                134: flash=0;
+                135: flash=bad_flags ? 128 : 0;
+                default: flash=255;
+            endcase
+        end else if (a[15:0]=='h80fc) flash=8'h23; // PRG offset $7FFC after header
+        else if (a[15:0]=='h80fd) flash=8'hc1;
+        else if (a[15:0]<'ha100) flash=a[15:0]*13+a[15:8];
+        else flash=255;
     endfunction
     wire [7:0] out_byte=flash(addr);
     wire miso=(bits>=32) ? out_byte[7-(bits%8)] : 1;
@@ -53,7 +64,7 @@ module flash_boot_tb;
             if(shift[31:24]!==3) $fatal(1,"boot used unsafe opcode %h",shift);
             addr=shift[23:0]; reads=reads+1;
         end
-        if(bits>=32 && addr==24'h3fa004) $fatal(1,"boot read beyond flags");
+        if(bits>=32 && addr==24'h3fa100) $fatal(1,"boot read beyond CHR");
         if(bits>=32 && bits%8==7) addr=addr+1;
         bits=bits+1;
     end
@@ -97,7 +108,7 @@ module flash_boot_tb;
         .mapper_flags(flags),.rom_valid(loaded));
     integer delay=0,chr_count=0;
     reg vector_seen=0;
-    wire [23:0] word_base = 24'h3f0000 + {haddr[14:2],2'b00};
+    wire [23:0] word_base = 24'h3f0100 + {haddr[14:2],2'b00};
     // PRG stub placed by the host at $FFF0: LDA #slot / STA $02 / STA $5003.
     reg [7:0] requested=63;
     reg [31:0] selector[0:3];
@@ -121,7 +132,7 @@ module flash_boot_tb;
                 if(haddr=='h7ffc) vector_seen<=1;
                 pack<=1;
             end else begin
-                if(!hwe || haddr!=writes || hdata!==flash('h3f0000+(writes & 'h7fff)))
+                if(!hwe || haddr!=writes || hdata!==flash('h3f0100+(writes & 'h7fff)))
                     $fatal(1,"bad PRG %h=%h wr=%b expected index=%h pc=%h",haddr,hdata,hwe,writes,cpu_addr);
                 if(delay==writes%7) begin pack<=1;writes<=writes+1; end
                 else delay<=delay+1;
@@ -136,7 +147,7 @@ module flash_boot_tb;
         if (chr_addr=='h3000ea && chr_byte=="Z") title_seen=1;
     end
     always @(negedge clk) if (chr_we && busy && !cpu_reset && writes!=0) begin
-        if(chr_addr!=='h200000+chr_count || chr_byte!==flash('h3f8000+chr_count))
+        if(chr_addr!=='h200000+chr_count || chr_byte!==flash('h3f8100+chr_count))
             $fatal(1,"CHR %h=%h expected index=%h",chr_addr,chr_byte,chr_count);
         chr_count=chr_count+1;
     end
@@ -199,19 +210,25 @@ module flash_boot_tb;
         wait(vector_seen);
         repeat(30) begin
             @(negedge clk);
-            if(cpu_addr=={flash(24'h3f7ffd),flash(24'h3f7ffc)}) break;
+            if(cpu_addr==16'hc123) break;
         end
-        if(cpu_addr!={flash(24'h3f7ffd),flash(24'h3f7ffc)}) $fatal(1,"game entry not reached");
+        if(cpu_addr!==16'hc123) $fatal(1,"game entry not reached: got %h, expected C123",cpu_addr);
         hold=1;
         access('h12020,'h4e344b3f,1,1);
         access('h12024,0,0,1);
-        legacy=0;
+        // Direct PC selection uses the same header validation.
         select_slot(63);
         if(!loaded || flags!='h3f0100 || writes!=65536 || chr_count!=8192)
             $fatal(1,"warm boot or erased tail");
+        bad_magic=1;
+        select_slot(63);
+        if(loaded || flags!=0 || writes!=0 || chr_count!=0) $fatal(1,"accepted bad signature");
+        bad_magic=0;
+        select_slot(9);
+        if(loaded || flags!=0 || writes!=0 || chr_count!=0) $fatal(1,"accepted old slot");
         bad_flags=1;
         select_slot(63);
-        if(loaded || flags!=0 || writes!=65536) $fatal(1,"accepted service flags");
+        if(loaded || flags!=0 || writes!=0 || chr_count!=0) $fatal(1,"accepted service flags");
         blank=1;select_slot(0);
         if(loaded || flags!=0) $fatal(1,"empty flash");
         reset=1;hold=0;repeat(10) @(negedge clk);reset=0;
@@ -223,6 +240,6 @@ module flash_boot_tb;
         if(busy || loaded || flags!=0) $fatal(1,"host takeover from menu");
         access('h12000,'h8100,1,0);access('h12004,'h4c53454e,1,0);
         if(!loaded || flags!='h8100) $fatal(1,"JTAG fallback");
-        $display("PASS 6502 boot default/slot63, mirror, legacy and erased tails, privilege, blank and JTAG fallback");$finish;
+        $display("PASS 6502 boot default/slot63, mirror, N4K1 header, reject old slots, privilege, blank and JTAG fallback");$finish;
     end
 endmodule
