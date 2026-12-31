@@ -6,15 +6,22 @@ import struct
 import sys
 import time
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "dist" / "V3.1.40"))
+HERE = Path(__file__).resolve().parent
+# A release is self-contained. The source checkout shares the existing USER1
+# library and uses the service image assembled for the active project version.
+if (HERE / "load_rom_user1.py").is_file():
+    DEFAULT = HERE / "service.bin"
+    sys.path.insert(0, str(HERE))
+else:
+    ROOT = HERE.parent.parent
+    sys.path.insert(0, str(ROOT / "dist" / "V3.1.40"))
+    DEFAULT = ROOT / "build" / (ROOT / "VERSION").read_text(encoding="utf-8-sig").strip() / "service.bin"
 import load_rom_user1 as j
 
 FLAGS, VALID, CHR = 0x12000, 0x12004, 0x10000
 MAGIC, SERVICE = 0x4C53454E, 0x80008100
 MANAGER, LOADING, TAG = 1 << 31, 1 << 30, 0x003F0000
 MENU = 1 << 29
-DEFAULT = ROOT / "build" / (ROOT / "VERSION").read_text(encoding="utf-8-sig").strip() / "service.bin"
 PROBE, BLANK, PROGRAM, ERASE, VERIFY, HEADERS = range(6)
 PARTS = {0x856016: "PUYA P25Q32H"}
 
@@ -307,7 +314,8 @@ class Board:
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--channel", type=int, default=0)
+    parser.add_argument("--channel", type=int, choices=(0, 1), default=0)
+    parser.add_argument("--ftd2xx", type=Path, default=j.DEFAULT_DLL, help="path to ftd2xx.dll")
     parser.add_argument("--firmware", type=Path, default=DEFAULT)
     sub = parser.add_subparsers(dest="action", required=True)
     for name in ("id", "status", "menu", "list", "delete", "install", "verify", "default", "select", "check"):
@@ -338,7 +346,10 @@ def main():
         raw = args.rom.read_bytes()
         if action != "check":
             image = slot_image(raw, args.rom.name if args.title is None else args.title)
-    dev = j.FTDI(j.DEFAULT_DLL, args.channel)
+    if action in ("id", "list", "install", "verify", "default", "delete") and not args.firmware.is_file():
+        raise FileNotFoundError(f"Missing 6502 service firmware: {args.firmware}. "
+                                "Extract the complete release or specify --firmware before the command.")
+    dev = j.FTDI(args.ftd2xx, args.channel)
     try:
         b = Board(dev, args.firmware)
         if action == "status":

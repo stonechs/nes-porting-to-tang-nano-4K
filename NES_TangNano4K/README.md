@@ -1,10 +1,14 @@
 # Tang Nano 4K NES V3.1.48
 
+[下载 V3.1.48 完整包](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.48/NES4K_V3.1.48.zip) · [游戏下载脚本与手柄使用说明](dist/V3.1.48/README.md)
+
+解压后可直接运行 `load_rom_user1.py` 临时试玩，或用 `nes_flash.py install` 把游戏保存到外置 Flash。完整包已包含 6502 服务程序 `service.bin`，无需自行汇编。
+
 **游戏中按 USB-C 左侧的板载按钮即可复位回菜单。** 元件面朝上，USB-C 在上，HDMI 在下。无需关闭虚拟手柄。当前游戏进度会丢失。见[按键验证记录](report/flash_boot_v3.1.48.md)。
 
 安装游戏时可省略槽号，工具会自动查找第一个完全空白的游戏区。用 `py -3.12 -B tools/flash/nes_flash.py list` 查看已有游戏。菜单中用 ↑/↓ 选择、Enter 启动。按 X 请求删除，松开后按 Z 确认或 X 取消。V3.1.46 的 N4K1 游戏无需重装。见[使用说明](docs/flash_boot.md)与[实板报告](report/flash_boot_v3.1.47.md)。
 
-## 已发布的 V3.1.40
+## 历史交付 V3.1.40
 
 主线沿用四通道 HDMI 音频和虚拟手柄。V3.1.40 保留 6502 微码与加减法优化，恢复 USER1 两级采样。布线后使用 2,815/4,608 Logic、1,672 FF、1,964 CLS 和 9/10 BSRAM。详见[主线验证记录](report/jtag_sampling_v3.1.40.md)。
 

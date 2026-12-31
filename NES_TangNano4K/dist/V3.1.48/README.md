@@ -1,0 +1,110 @@
+# Tang Nano 4K NES V3.1.48 游戏下载与手柄使用说明
+
+下载 [NES4K_V3.1.48.zip](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.48/NES4K_V3.1.48.zip) 并完整解压。**只想试玩，选方法一。希望断电后游戏仍在菜单里，选方法二。** 两种方式都直接使用 `.nes` 文件，无需转换成 `.bin`。
+
+| 需求 | 使用的脚本 | 断电后 |
+| --- | --- | --- |
+| 临时加载一个游戏 | `load_rom_user1.py` | 临时游戏消失，已安装的游戏不受影响 |
+| 安装游戏、管理槽位 | `nes_flash.py` 和 `service.bin` | 外置 Flash 保留游戏及默认槽 |
+| 键盘控制菜单和游戏 | `virtual_controller.py` | 下次运行时重新打开窗口 |
+
+## 首次连接
+
+1. 用 USB-C 数据线连接开发板和 Windows 电脑，用 HDMI 接显示器。安装 Gowin Programmer、USB 调试器驱动和带 Tkinter 的 64 位 Python 3.12。脚本只用 Python 标准库及驱动提供的 `ftd2xx.dll`，不用安装 pip 包。
+2. 在 Gowin Programmer 中选择 **SRAM Program and Verify**，下载 `NES4K_V3.1.48.fs`，看到 `Verify success` 后关闭 Programmer 或释放连接。板上出现游戏菜单，空白 Flash 显示 `NO GAMES FOUND`，此时可以正常下载游戏。
+3. 在解压后的目录打开 PowerShell。将下文路径替换成自己的游戏文件，保留路径两边的引号。先检查板卡状态。
+
+```powershell
+py -3.12 .\nes_flash.py status
+```
+
+显示 `menu=True` 表示菜单已就绪。`status` 只读状态。若显示 `loading=True` 或 `service=True`，等当前操作结束再继续。**同一时间只有一个程序能使用 JTAG。运行下载或管理命令前，先关闭虚拟手柄窗口。**
+
+位流写在易失 SRAM，断电后要重新执行第 2 步。外置游戏 Flash 和 FPGA 配置存储分开，安装过的游戏不用重装。这个发布包不包含游戏 ROM。
+
+## 方法一　临时试玩
+
+```powershell
+py -3.12 .\load_rom_user1.py "D:\Games\game.nes" --channel 0
+py -3.12 .\virtual_controller.py --channel 0
+```
+
+第一条命令暂停 CPU，写入并回读游戏。出现 `READBACK: PASS (18434 words, byte-for-byte match)` 后游戏开始运行。第二条命令打开手柄窗口。想换游戏时关闭窗口，再用新文件运行这两条命令。临时加载不会在 Flash 菜单里增加项目。
+
+## 方法二　安装到外置 Flash
+
+```powershell
+py -3.12 .\nes_flash.py list
+py -3.12 .\nes_flash.py install "D:\Games\game.nes"
+py -3.12 .\virtual_controller.py
+```
+
+`list` 列出 1～63 号槽，`*` 表示默认项。`valid` 表示槽头有效，`invalid` 表示格式异常，`erased` 只代表槽头为空。安装时，工具会从低到高寻找空槽，再对游戏区的 11 个 4 KiB 扇区完整判空。写入过程中不要断电、拔线或重新配置 FPGA。
+
+记下 `Auto-selected blank slot 8` 中的实际槽号。工具先写入并校验游戏内容，再写槽头。出现 `Flash slot 8: loaded, running` 表示安装完成，游戏已经启动。再次执行自动安装可能新增同名副本，建议先用 `list` 核对。
+
+### 常用管理命令
+
+下表以 **8 号槽** 为例，请换成自己的实际槽号。除 `status` 外，这些操作可能中断当前游戏，不保留游戏进度。
+
+| 目的 | PowerShell 命令 |
+| --- | --- |
+| 指定空白槽安装 | `py -3.12 .\nes_flash.py install 8 "D:\Games\game.nes"` |
+| 安装时指定菜单名称 | `py -3.12 .\nes_flash.py install "D:\Games\game.nes" --title "GAME.NES"` |
+| 比对 Flash 镜像，包含文件名 | `py -3.12 .\nes_flash.py verify 8 "D:\Games\game.nes"` |
+| 重新加载并比对全部 18,434 个字 | `py -3.12 .\nes_flash.py check 8 "D:\Games\game.nes"` |
+| 直接启动指定游戏 | `py -3.12 .\nes_flash.py select 8` |
+| 启动已设置的默认游戏 | `py -3.12 .\nes_flash.py select 0` |
+| 返回游戏列表 | `py -3.12 .\nes_flash.py menu` |
+| 首次设置默认槽，要求目录为空 | `py -3.12 .\nes_flash.py default 8` |
+
+冷启动时菜单高亮默认项，按 Enter 启动。`list` 和 `delete` 执行后回到菜单。安装时保留文件名和扩展名，屏幕显示前 18 个字符，建议用简短的英文字母、数字和下划线。使用过 `--title` 时，`verify` 也要传入相同的 `--title`。
+
+### 删除、覆盖和更改默认项
+
+**以下操作会永久擦除数据，无法撤销。** 先用 `list` 核对槽号和文件名。下列命令按需单独使用。
+
+- 删除游戏用 `py -3.12 .\nes_flash.py delete 8`。核对提示后输入大写 `DELETE` 确认，其他输入取消。删除默认游戏会改选剩余编号最小的游戏，删空后清除默认目录。
+- 覆盖指定游戏用 `py -3.12 .\nes_flash.py install 8 "D:\Games\new.nes" --replace`。该命令直接擦除目标槽的游戏区，不会再次询问。自动分配不允许使用 `--replace`。
+- 修改已有默认项用 `py -3.12 .\nes_flash.py default 8 --replace`。它会擦除并重写默认目录扇区，不会擦除游戏。没有掉电回滚。
+
+## 虚拟手柄和板载复位
+
+保持手柄窗口在前台。切换焦点会释放按键。
+
+| 键盘 | 游戏 | 菜单 |
+| --- | --- | --- |
+| 方向键 | 移动 | ↑ / ↓ 选择，跨页自动翻页 |
+| Enter | Start | 启动选中游戏 |
+| 空格 | Select | — |
+| Z | A | 确认删除 |
+| X | B | 请求删除，或取消确认 |
+
+菜单中按 X 后核对 `DELETE 08?` 的槽号，松开所有键，再按 Z 永久删除或 X 取消。游戏中若想回菜单，元件面朝上，USB-C 在上方，按一下接口左侧靠 Sipeed 标志的按钮。保留虚拟手柄窗口即可。加载和擦写期间按键无效。
+
+## 支持范围和排查
+
+- **ROM 格式**　支持 iNES Mapper 0（NROM），16 或 32 KiB PRG，8 KiB CHR ROM 或 CHR RAM。不支持 NES 2.0、Trainer、四屏镜像或其他 Mapper。V3.1.46 起的 N4K1 槽可以保留，V3.1.45 及更早的旧格式需从原 ROM 重新安装。
+- **找不到模块或固件**　将 5 个 Python 文件和 `service.bin` 放在一起。`tangnano4k_d2xx_user1_scan.py` 和 `tangnano4k_gpio_jtag_loopback.py` 是依赖，不需要单独执行。`service.bin` 是脚本加载的 6502 服务程序，不要用 Programmer 烧写它。
+- **找不到 DLL**　默认使用 `C:\Gowin\Gowin_V1.9.11.03_Education_x64\Programmer\bin\ftd2xx.dll`。安装位置不同时，按下面的格式指定实际路径。`nes_flash.py` 的全局选项要放在子命令前。
+- **无法连接或读回错误**　检查 USB 数据线、驱动和通道 0，确认其他程序已释放 JTAG，位流版本匹配。写入中断后先检查槽位，不要直接覆盖。若工具提示 CPU 已暂停，在确认没有擦写任务运行后执行 `menu` 返回菜单。
+- **无法安装**　仅对已验证的外置 Flash ID `85 60 16` 开放写入。使用 `py -3.12 .\nes_flash.py id` 可读 ID，之后执行 `menu`。槽头已空但主体有残留时，自动安装会跳过该槽。
+
+```powershell
+$dll = "D:\Gowin\Programmer\bin\ftd2xx.dll"
+py -3.12 .\nes_flash.py --ftd2xx $dll --channel 0 status
+py -3.12 .\load_rom_user1.py "D:\Games\game.nes" --ftd2xx $dll
+py -3.12 .\virtual_controller.py --ftd2xx $dll
+```
+
+## 重新构建（可选）
+
+直接运行游戏无需编译。开发者可解压 `Gowin_project_V3.1.48.zip`，在解压目录执行下列命令。已验证的工具链为 Gowin EDA V1.9.11.03 Education。
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\NES_TangNano4K\build.ps1
+```
+
+在 `NES_TangNano4K\build\V3.1.48\` 下打开 `fpganes_4k.gprj`，位流在 `impl\pnr\NES4K.fs`。工程已内置启动 ROM。若要重新汇编服务程序，使用 `NES_TangNano4K\tools\flash\build_service.ps1 -Cc65 "D:\cc65\bin"`。包内文件可对照 `SHA256SUMS.txt` 校验。
+
+[项目主页](https://github.com/stonechs/nes-porting-to-tang-nano-4K) · [实机录像](https://stonechs.github.io/nes-porting-to-tang-nano-4K/)

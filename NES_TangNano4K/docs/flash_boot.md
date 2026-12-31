@@ -1,5 +1,7 @@
 # V3.1.48 · 板载复位、游戏菜单与 Flash 管理
 
+使用 [V3.1.48 完整包](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.48/NES4K_V3.1.48.zip) 时，请按[游戏下载脚本与手柄使用说明](../dist/V3.1.48/README.md)操作。发布包的脚本和 `service.bin` 放在同一目录。下文命令适用于源码工作区。
+
 **V3.1.46 的 N4K1 游戏槽可以直接保留。** V3.1.45 及更早的游戏槽不会出现在菜单里，直接选槽也会拒绝启动。迁移需用原始 `.nes` 文件重新安装，原来的默认目录和槽号可继续使用。请同时更新位流、`nes_flash.py` 和 `service.bin`。
 
 同一个 FPGA 位流负责安装和运行。安装时，PC 经 USER1 临时装入 1 KiB 的 [6502 程序](../tools/flash/service.s)，6502 通过 SPI 操作板载 4 MiB Flash。启动时，6502 运行[片内启动程序](../tools/flash/boot.s)，将所选游戏还原到原来的 PRG 和 CHR 存储区。游戏执行仍从 HyperRAM 取指，无需从 SPI 取指。
