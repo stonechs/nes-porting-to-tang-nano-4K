@@ -7,7 +7,14 @@ module flash_boot_tb;
     wire [31:0] rd,flags,prg_data,chr_data,sys_flags;
     wire loaded,err,ack,be,busy,cs,sck,mosi,req,pwe,cwe,sys_we,sys_valid;
     wire meta_read=!we && ad[16:3]==(17'h12000>>3);
+    wire menu=busy && flags[29];
     wire deny=busy && !meta_read;
+    reg [7:0] buttons=0;
+    wire [7:0] pad;
+    wire strobe;
+    wire [1:0] clocks;
+    NES4KJoypadPort port(.clk(clk),.reset(reset),.controller1_buttons(buttons),
+        .joypad_strobe(strobe),.joypad_clock(clocks),.joypad_bits(pad));
     assign err=be || (cyc && deny);
     wire [21:0] pa;
     wire [12:0] ca;
@@ -19,6 +26,10 @@ module flash_boot_tb;
     function automatic [7:0] flash(input [23:0] a);
         if (blank) flash=255;
         else if (a[23:2]==('hf000>>2)) flash=32'h4e344b3f >> (24-8*a[1:0]);
+        else if (a[23:16]>=1 && a[23:16]<=8 && a[15:2]==('ha000>>2)) flash=0;
+        else if (a==24'h01a100) flash="N";
+        else if (a==24'h01a101) flash="M";
+        else if (a==24'h01a102) flash="Z";
         else if (a[23:16]!=63) flash=255;
         else if (a[15:0]<'ha000) flash=a[15:0]*13+a[15:8];
         else if (!legacy && a[15:0]>='ha004) flash=8'hff;
@@ -66,13 +77,13 @@ module flash_boot_tb;
         .clk(clk),.reset(cpu_reset),.ce(1'b1),.mapper_flags(busy ? 32'h8100 : flags),
         .flash_data(spi_rd),.flash_boot(busy),.flash_bank(bank),
         .addr(cpu_addr),.prg_din(wr),.prg_write(cpu_we),
-        .joypad_data(0),.audio_channels(0),.memory_din_cpu(cpu_addr[15] ? game_byte : q),.memory_din_ppu(0),
+        .joypad_data({1'b0,pad[0]}),.joypad_clock(clocks),.joypad_strobe(strobe),.audio_channels(0),.memory_din_cpu(cpu_addr[15] ? game_byte : q),.memory_din_ppu(0),
         .chr_write(chr_we),.chr_linaddr(chr_addr),.chr_from_ppu(chr_byte),
         .hyperram_req(hreq),.hyperram_we(hwe),.hyperram_data(hdata),.hyperram_addr(haddr),
         .hyperram_ack(pack),.hyperram_word(game_word),.hyperram_word_mask(4'hf),
         .rxs(1'b1),.ppu_frame_start(0),.ram_clk(0),.oam_slot(0));
     NES4KFlashBoot dut(.clk(clk),.reset(reset),.cpu_reset(cpu_reset),
-        .cpu_addr(cpu_addr),.cpu_we(cpu_we),.cpu_data(wr),.cpu_rd(spi_rd),
+        .relinquish(menu && hold),.cpu_addr(cpu_addr),.cpu_we(cpu_we),.cpu_data(wr),.cpu_rd(spi_rd),
         .manager(flags[31]),.cart_tag(flags[21:16]),
         .meta_we(sys_we),.meta_valid(sys_valid),.meta_data(sys_flags),
         .loading(busy),.bank(bank),.restart(commit),
@@ -118,7 +129,13 @@ module flash_boot_tb;
         end
         if(!busy && !reset && !cs) $fatal(1,"game can drive CS");
     end
-    always @(negedge clk) if (chr_we && busy && !cpu_reset) begin
+    integer menu_chr=0;
+    reg title_seen=0;
+    always @(negedge clk) if (chr_we && busy && !cpu_reset && writes==0) begin
+        if (chr_addr=='h200410 && chr_byte=='h38) menu_chr=menu_chr+1;
+        if (chr_addr=='h3000ea && chr_byte=="Z") title_seen=1;
+    end
+    always @(negedge clk) if (chr_we && busy && !cpu_reset && writes!=0) begin
         if(chr_addr!=='h200000+chr_count || chr_byte!==flash('h3f8000+chr_count))
             $fatal(1,"CHR %h=%h expected index=%h",chr_addr,chr_byte,chr_count);
         chr_count=chr_count+1;
@@ -156,8 +173,27 @@ module flash_boot_tb;
         repeat(60) @(negedge clk);
         access('h12000,0,0,0);if (!rd[30]) $fatal(1,"lost boot busy");
         access(0,0,1,1);
+        wait(menu);
+        if (loaded || flags!='h20000000 || ram[4]!=9 || ram[5]!=8 || !cs)
+            $fatal(1,"bad menu count/default: %h %d %d",flags,ram[4],ram[5]);
+        if (!menu_chr) $fatal(1,"font not installed");
+        buttons='h20;
+        repeat(500000) @(negedge clk);
+        if (ram[5]!=0 || !menu || !title_seen) $fatal(1,"down wrap/page/name %d %b",ram[5],title_seen);
+        buttons=0;
+        repeat(150000) @(negedge clk);
+        buttons='h10;
+        repeat(400000) @(negedge clk);
+        if (ram[5]!=8 || !menu) $fatal(1,"up wrap or repeat %d",ram[5]);
+        buttons=0;
+        repeat(150000) @(negedge clk);
+        buttons=8;
+        wait(!menu);
+        buttons=0;
+        if (!busy || flags!='h403f0000) $fatal(1,"Start failed");
+        $display("PASS menu default, sparse slots, title, wrap, edge-triggered input and Start");
         wait(!busy);
-        if(!loaded || flags!='h3f0100 || writes!=65536 || chr_count!=8192 || reads!=3)
+        if(!loaded || flags!='h3f0100 || writes!=65536 || chr_count!=8192)
             $fatal(1,"default boot %h %b %d %d %d",flags,loaded,writes,chr_count,reads);
         $display("PASS resident boot: %d clocks, PRG %d, CHR %d",timeout,writes,chr_count);
         wait(vector_seen);
@@ -171,13 +207,20 @@ module flash_boot_tb;
         access('h12024,0,0,1);
         legacy=0;
         select_slot(63);
-        if(!loaded || flags!='h3f0100 || writes!=65536 || chr_count!=8192 || reads!=5)
+        if(!loaded || flags!='h3f0100 || writes!=65536 || chr_count!=8192)
             $fatal(1,"warm boot or erased tail");
         bad_flags=1;
         select_slot(63);
         if(loaded || flags!=0 || writes!=65536) $fatal(1,"accepted service flags");
         blank=1;select_slot(0);
         if(loaded || flags!=0) $fatal(1,"empty flash");
+        reset=1;hold=0;repeat(10) @(negedge clk);reset=0;
+        wait(menu);
+        if(ram[4]!=0) $fatal(1,"blank Flash has entries");
+        buttons=8;repeat(150000) @(negedge clk);
+        if(!menu) $fatal(1,"Start on empty menu");
+        hold=1;repeat(12) @(negedge clk);
+        if(busy || loaded || flags!=0) $fatal(1,"host takeover from menu");
         access('h12000,'h8100,1,0);access('h12004,'h4c53454e,1,0);
         if(!loaded || flags!='h8100) $fatal(1,"JTAG fallback");
         $display("PASS 6502 boot default/slot63, mirror, legacy and erased tails, privilege, blank and JTAG fallback");$finish;

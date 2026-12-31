@@ -26,4 +26,4 @@ if (!$BootOnly) {
     & "$root/tools/flash/build_service.ps1" -Cc65 $Cc65
     Invoke-FlashTest 'flash_cpu_tb' $flash
 }
-Invoke-FlashTest 'flash_boot_tb' ($flash + 'NES4KJtagRomBridge.v')
+Invoke-FlashTest 'flash_boot_tb' ($flash + 'NES4KJtagRomBridge.v' + 'NES4KJoypadPort.v')

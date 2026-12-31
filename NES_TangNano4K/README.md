@@ -1,6 +1,6 @@
-# Tang Nano 4K NES V3.1.44
+# Tang Nano 4K NES V3.1.45
 
-V3.1.44 将 SPI Flash 改为 6502 独占的外设。JTAG 只通过现有 PRG、CHR 和卡带元数据通路完成选槽与传送烧录任务。第 10 块 BSRAM 保存启动程序。现有 Flash 游戏槽和原 USER1 直载脚本仍可用。请使用本版位流配套的 `nes_flash.py` 和 `service.bin`，旧版 Flash 专用 JTAG 命令已移除。参见[操作说明](docs/flash_boot.md)和[验证及资源对比](report/flash_boot_v3.1.44.md)。
+V3.1.45 在原来的 2 KiB 启动 ROM 里增加了 6502 游戏菜单。配置后自动列出 Flash 中的游戏，打开虚拟手柄，用上下键选择、Enter 启动。兼容现有游戏槽和 USER1 直载。参见[菜单、安装与返回方法](docs/flash_boot.md)和[实板验证及资源对比](report/flash_boot_v3.1.45.md)。
 
 ## 已发布的 V3.1.40
 

@@ -21,7 +21,7 @@ endmodule
 // Boot mapping and cartridge handoff. Only the CPU initiates a warm boot.
 // The slot travels in CPU zero page $02. The cartridge tag is for reporting.
 module NES4KFlashBoot #(parameter POWER_ON_BOOT=1) (
-    input wire clk, reset, cpu_reset, input wire [15:0] cpu_addr,
+    input wire clk, reset, cpu_reset, relinquish, input wire [15:0] cpu_addr,
     input wire cpu_we, input wire [7:0] cpu_data, output wire [7:0] cpu_rd,
     input wire manager, input wire [5:0] cart_tag,
     output reg loading, bank, output wire restart,
@@ -43,13 +43,17 @@ module NES4KFlashBoot #(parameter POWER_ON_BOOT=1) (
     assign restart = io_write && regno==3;
     wire enter = !loading && !cpu_data[7];
     wire publish = loading && io_write && regno==5;
-    assign meta_we = restart || publish;
-    assign meta_valid = restart && loading && !cpu_data[5];
-    assign meta_data = publish ? {10'h100,cpu_data[5:0],16'b0} :
+    assign meta_we = restart || publish || relinquish;
+    assign meta_valid = !relinquish && restart && loading && !cpu_data[5];
+    // Publishing bit 7 marks the interactive menu. A loader can now take
+    // ownership without interrupting an in-progress PRG/CHR copy.
+    assign meta_data = relinquish ? 0 :
+                       publish ? {1'b0,~cpu_data[7],cpu_data[7],7'b0,cpu_data[5:0],16'b0} :
                        enter ? 32'hc0000000 :
                        meta_valid ? {10'b0,cart_tag,cpu_data[7:6],5'b0,cpu_data[0],8'b0} : 0;
     always @(posedge clk) begin
         if (reset) loading <= POWER_ON_BOOT;
+        else if (relinquish) loading <= 0;
         else if (restart) loading <= enter;
         if (!enabled) bank <= 0;
         else if (io_write && regno==4) bank <= cpu_data[0];

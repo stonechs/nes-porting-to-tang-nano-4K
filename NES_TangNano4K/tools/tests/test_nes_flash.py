@@ -52,6 +52,7 @@ class TestGameFlash(unittest.TestCase):
         board = Mock()
         board.wait.side_effect = [(0, False), (2 << 16, True)]
         board.status.side_effect = [(f.SERVICE, True), (f.LOADING, False)]
+        board._launch.side_effect = lambda code: f.Board._launch(board, code)
         f.Board.select(board, 2, resume=False)
         self.assertEqual([c.args[0] for c in board.checked.call_args_list],
                          [f.VALID, 0x7ff0, f.FLAGS])
@@ -75,6 +76,30 @@ class TestGameFlash(unittest.TestCase):
         board.read.return_value = [0x001234e2]
         with self.assertRaisesRegex(RuntimeError, "compare mismatch"):
             f.Board.job(board, f.PROBE)
+
+    def test_menu_title_page(self):
+        raw = rom()
+        base = f.slot_image(raw)
+        titled = f.slot_image(raw, "Demo_1 - game")
+        self.assertEqual(titled[:0xa100], base)
+        self.assertEqual(titled[0xa100:0xa112], b"NMDEMO 1 - GAME   ")
+        self.assertEqual(titled[0xa112:], b"\xff"*238)
+        self.assertEqual(f.menu_name("..._abcdefghijklmnop"), "... ABCDEFGHIJKL")
+        self.assertEqual(f.menu_name("中文"), "NROM GAME")
+        b = Mock()
+        f.Board.transfer(b, 63, titled)
+        self.assertEqual(b.job.call_args.args[:4], (f.PROGRAM,63,128,34))
+
+    def test_menu_stub_and_status(self):
+        board = Mock()
+        board.wait.return_value = (f.MENU, False)
+        f.Board.menu(board)
+        self.assertEqual(board._launch.call_args.args[0][1], 64)
+        board.status.return_value = (f.MENU, False)
+        self.assertEqual(f.Board.wait(board), (f.MENU, False))
+        board.wait.return_value = (0, False)
+        with self.assertRaises(RuntimeError):
+            f.Board.menu(board)
 
     def test_bad_inputs(self):
         for s in (-1, 0, 64):

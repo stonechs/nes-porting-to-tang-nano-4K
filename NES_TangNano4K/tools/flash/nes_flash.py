@@ -2,6 +2,7 @@
 from __future__ import annotations
 import argparse
 from pathlib import Path
+import re
 import struct
 import sys
 import time
@@ -13,16 +14,28 @@ import load_rom_user1 as j
 FLAGS, VALID, CHR = 0x12000, 0x12004, 0x10000
 MAGIC, SERVICE = 0x4C53454E, 0x80008100
 MANAGER, LOADING, TAG = 1 << 31, 1 << 30, 0x003F0000
+MENU = 1 << 29
 DEFAULT = ROOT / "build" / (ROOT / "VERSION").read_text(encoding="utf-8-sig").strip() / "service.bin"
 PROBE, BLANK, PROGRAM, ERASE, VERIFY = range(5)
 PARTS = {0x856016: "PUYA P25Q32H"}
 
 
-def slot_image(rom: bytes) -> bytes:
+def menu_name(stem: str) -> str:
+    label = re.sub(r"[^A-Z0-9 .:/-]+", " ", stem.upper())
+    return " ".join(label.split())[:16].rstrip() or "NROM GAME"
+
+
+def slot_image(rom: bytes, title: str | None = None) -> bytes:
     """32 KiB NROM (16 KiB mirrored twice), 8 KiB CHR and one metadata page."""
     payload = j.ines_to_payload(rom)
     # Keep the original slot offsets. Bytes after the flags stay erased.
-    return payload[32768:-4].ljust(0xA100, b"\xff")
+    image = payload[32768:-4].ljust(0xA100, b"\xff")
+    if title is not None:
+        # Separate optional page keeps verify without --title compatible
+        # with all previously installed slots and their unused padding.
+        record = b"NM" + menu_name(title).encode("ascii").ljust(16)
+        image += record.ljust(256, b"\xff")
+    return image
 
 
 def default_page(slot: int) -> bytes:
@@ -31,10 +44,12 @@ def default_page(slot: int) -> bytes:
     return (b"N4K" + bytes([slot])).ljust(256, b"\xff")
 
 
-def selector(slot: int) -> bytes:
+def selector(slot: int, *, menu=False) -> bytes:
     """16 bytes at $FFF0. Pass the slot in zero page, then enter resident ROM."""
     if not 0 <= slot <= 63:
         raise ValueError("select 1..63 or 0 for default")
+    if menu:
+        slot = 64  # software request only, never a physical Flash slot
     # LDA #slot / STA $02 / STA $5003 / JMP $FFF7 / NMI, RESET, IRQ
     return bytes([0xA9, slot, 0x85, 2, 0x8D, 3, 0x50, 0x4C, 0xF7, 0xFF]) + bytes.fromhex("f0ff" * 3)
 
@@ -92,14 +107,23 @@ class Board:
                 raise TimeoutError("6502 busy: check bitstream and service firmware versions")
             time.sleep(.02)
 
-    def select(self, slot, resume=True):
-        code = selector(slot)
+    def _launch(self, code):
         self.wait()
         self.hold(True)
         self.checked(VALID, bytes(4))
         self.checked(0x7ff0, code)
         self.checked(FLAGS, struct.pack("<II", SERVICE, MAGIC))
         self.hold(False)
+
+    def menu(self):
+        self._launch(selector(0, menu=True))
+        flags, valid = self.wait()
+        if valid or flags != MENU:
+            raise RuntimeError(f"boot menu unavailable (flags {flags:08X})")
+        print("Menu ready: Up/Down to select, Start to play")
+
+    def select(self, slot, resume=True):
+        self._launch(selector(slot))
         # The stub executes from PRG before the boot ROM takes ownership.
         # Park the game during the copy so a CHR-RAM title cannot modify it
         # before a check. The resident ROM continues to run under HOLD.
@@ -165,7 +189,7 @@ class Board:
         return part
 
     def transfer(self, slot, image, replace=False, verify_only=False):
-        if not 0 <= slot <= 63 or len(image) != (0xa100 if slot else 256):
+        if not 0 <= slot <= 63 or len(image) not in ((0xa100, 0xa200) if slot else (256,)):
             raise ValueError("invalid slot image")
         self.identify(writing=not verify_only)
         # Never touch the 20 KiB tail outside the 11 game sectors, or the
@@ -194,28 +218,35 @@ def main():
     parser.add_argument("--channel", type=int, default=0)
     parser.add_argument("--firmware", type=Path, default=DEFAULT)
     sub = parser.add_subparsers(dest="action", required=True)
-    for name in ("id", "status", "install", "verify", "default", "select", "check"):
+    for name in ("id", "status", "menu", "install", "verify", "default", "select", "check"):
         p = sub.add_parser(name)
-        if name not in ("id", "status"):
+        if name not in ("id", "status", "menu"):
             p.add_argument("slot", type=int, choices=range(0 if name=="select" else 1,64), metavar="SLOT")
         if name in ("install", "verify", "check"):
             p.add_argument("rom", type=Path)
+        if name in ("install", "verify"):
+            p.add_argument("--title", help="menu title, up to 16 characters (install defaults to ROM filename)")
         if name in ("install", "default"):
             p.add_argument("--replace", action="store_true", help="erase the target sectors first")
     args = parser.parse_args()
     action = args.action
     if hasattr(args, "rom"):
         raw = args.rom.read_bytes()
-        image = slot_image(raw)
+        title = getattr(args, "title", None)
+        if action == "install" and title is None:
+            title = args.rom.stem
+        image = slot_image(raw, title)
     dev = j.FTDI(j.DEFAULT_DLL, args.channel)
     try:
         b = Board(dev, args.firmware)
         if action == "status":
             flags, valid = b.status()
             print(f"flags={flags:08X} slot={(flags & TAG)>>16} valid={valid} "
-                  f"loading={bool(flags & LOADING)} service={bool(flags & MANAGER and not flags & LOADING)}")
+                  f"menu={bool(flags & MENU)} loading={bool(flags & LOADING)} service={bool(flags & MANAGER and not flags & LOADING)}")
         elif action == "id":
             b.identify()
+        elif action == "menu":
+            b.menu()
         elif action == "select":
             b.select(args.slot)
         elif action == "default":

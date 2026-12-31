@@ -22,34 +22,18 @@ reset:
     ; Cold reset ignores the old contents of work RAM. On a warm reset
     ; the selector has placed its argument in $02 before entering this ROM.
     bit FINISH
-    bpl directory
+    bmi warm
+    jmp menu
+warm:
     lda slot
     cmp #64
-    bcs bad_dir
+    bne :+
+    jmp menu
+:   bcs failed
     cmp #0
     bne selected
-directory:
-    jsr begin_read
-    lda #0
-    jsr exchange
-    lda #$f0
-    jsr exchange
-    jsr receive
-    jsr receive
-    cmp #'N'
-    bne bad_dir
-    jsr receive
-    cmp #'4'
-    bne bad_dir
-    jsr receive
-    cmp #'K'
-    bne bad_dir
-    jsr receive
+    jsr read_default
     beq failed
-    cmp #64
-    bcc selected
-bad_dir:
-    jmp failed
 selected:
     sta slot
     sta SLOT
@@ -127,6 +111,33 @@ wait_spi:
     bmi wait_spi
     lda SPI
     rts
+
+read_default:
+    jsr begin_read
+    lda #0
+    jsr exchange
+    lda #$f0
+    jsr exchange
+    jsr receive
+    jsr receive
+    cmp #'N'
+    bne bad_dir
+    jsr receive
+    cmp #'4'
+    bne bad_dir
+    jsr receive
+    cmp #'K'
+    bne bad_dir
+    jsr receive
+    cmp #64
+    bcs bad_dir
+    cmp #0
+    rts
+bad_dir:
+    lda #0
+    rts
+
+.include "menu.inc"
 
 .segment "VECTORS"
     .word halt,reset,halt

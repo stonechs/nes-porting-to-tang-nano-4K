@@ -92,6 +92,7 @@ module NES_TN4K(
   wire cpu_cart_we, cpu_cart_valid, flash_bank, cart_restart, bridge_error;
   wire [31:0] jtag_mapper_flags, jtag_wb_addr, jtag_wb_wdata, jtag_wb_rdata;
   wire [3:0] jtag_wb_sel;
+  wire menu_active = flash_loading && jtag_mapper_flags[29];
   wire jtag_wb_we, jtag_wb_cyc, jtag_wb_ack, jtag_wb_error;
   wire jtag_prg_req, jtag_prg_we;
   wire [21:0] jtag_prg_addr;
@@ -299,9 +300,9 @@ always @(posedge clk_pixel) begin
   // Release the NES core on the same blanking-line edge that emits the PPU
   // frame event. The two-stage PPU reset release completes before the event
   // crosses FrameToggleSync and is consumed by ClockGen.
-  if (reset || !load_ready || !ps_calib || !jtag_rom_valid || jtag_hold)
+  if (reset || (!load_ready && !menu_active) || jtag_hold)
     show_nes <= 0;
-  else if (boot_ready && frame_release)
+  else if ((boot_ready || menu_active) && frame_release)
     show_nes <= 1;
 end
 wire [23:0] boot_bars = sample_de ? (hdmi_cx < 92 ? 24'hffffff : hdmi_cx < 183 ? 24'hffff00 : hdmi_cx < 275 ? 24'h00ffff : hdmi_cx < 366 ? 24'h00ff00 : hdmi_cx < 458 ? 24'hff00ff : hdmi_cx < 549 ? 24'hff0000 : 24'h0000ff) : 24'h000000;
@@ -868,7 +869,7 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
 `endif
   NES4KFlashBoot flash_boot(
     .clk(clk_nes), .reset(jtag_reset_ppu),
-    .cpu_reset(reset_nes), .cpu_addr(cpu_addr), .cpu_we(prg_write), .cpu_data(prg_din),
+    .cpu_reset(reset_nes), .relinquish(menu_active && jtag_hold), .cpu_addr(cpu_addr), .cpu_we(prg_write), .cpu_data(prg_din),
     .cpu_rd(flash_data), .manager(jtag_mapper_flags[31]), .cart_tag(jtag_mapper_flags[21:16]),
     .meta_we(cpu_cart_we), .meta_valid(cpu_cart_valid), .meta_data(cpu_cart_flags),
     .bank(flash_bank), .restart(cart_restart),
