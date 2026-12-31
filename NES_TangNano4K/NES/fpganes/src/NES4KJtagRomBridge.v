@@ -140,7 +140,7 @@ module NES4KJtagRomBridge #(
          state <= WB_DONE;
        end
        META: begin
-         if (wb_addr == META_FLAGS) begin
+         if (wb_addr[2] == 1'b0) begin
            if (wb_we) mapper_flags <= prg_wdata;
          end else begin
            if (wb_we) rom_valid <= (prg_wdata == ROM_MAGIC);
