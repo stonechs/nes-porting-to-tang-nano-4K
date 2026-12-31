@@ -371,6 +371,7 @@ delete_slot:
     jsr receive
     cmp #$16
     bne fault
+erase_part:
     lda #0
 erase_next:
     sta sector
@@ -380,6 +381,9 @@ erase_next:
     adc #16
     cmp #$b0
     bcc erase_next
+    inc slot
+    dec span
+    bne erase_part
     lda target
     cmp preferred
     beq new_default

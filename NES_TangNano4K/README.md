@@ -1,4 +1,14 @@
-# Tang Nano 4K NES V3.1.48
+# Tang Nano 4K NES V3.1.49
+
+源码版新增 **Mapper 2（UxROM）和 Mapper 1（MMC1 + CHR RAM）**。支持 32、64、128、256 KiB PRG，图案表仍使用片内 8 KiB RAM。使用本版位流并关闭虚拟手柄后，在本目录执行以下命令即可临时运行游戏。
+
+~~~powershell
+py -3.12 -B tools/flash/nes_flash.py load .\roms\game.nes
+~~~
+
+要保存到外置 Flash，把 `load` 改为 `install`，工具会寻找 1、2、4 或 8 个连续空槽。旧版 Mapper 0 游戏可保留。详见[游戏格式、安装与限制](docs/flash_boot.md)和[仿真与资源报告](report/mapper_v3.1.49.md)。
+
+## 已发布的 V3.1.48（仅 Mapper 0）
 
 [下载 V3.1.48 完整包](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.48/NES4K_V3.1.48.zip) · [游戏下载脚本与手柄使用说明](dist/V3.1.48/README.md)
 
@@ -95,7 +105,7 @@ V2.0.8 更新 PC 工具，FPGA 使用 V2.0.7 的 `.fs`。先通过 Gowin Program
 py -3 .\NES_TangNano4K\dist\V2.0.8\load_rom_user1.py .\NES_TangNano4K\roms\mario.NES --channel 0
 ```
 
-支持 Mapper 0 的 iNES 文件，PRG 为 16/32 KiB，CHR 为 0/8 KiB。NES 2.0、Trainer、四屏镜像及其他 Mapper 暂不支持。脚本也接受已准备的 `.bin`，写入后执行全量回读。加载前关闭虚拟手柄窗口。
+上述旧版直载脚本支持 Mapper 0 的 iNES 文件，PRG 为 16/32 KiB，CHR 为 0/8 KiB。NES 2.0、Trainer、四屏镜像及其他 Mapper 暂不支持。脚本也接受已准备的 `.bin`，写入后执行全量回读。加载前关闭虚拟手柄窗口。
 
 [工具说明](dist/V2.0.8/README.md) · [交付包](dist/V2.0.8/NES4K_V2.0.8_bundle.zip)
 

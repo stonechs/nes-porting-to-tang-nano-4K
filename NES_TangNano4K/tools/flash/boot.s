@@ -1,15 +1,21 @@
 ; Reset ROM in the tenth BSRAM. Reads in $8000..$ffff see this ROM.
-; Writes in that range go to one half of the 64 KiB USER1 PRG image.
+; Writes in that range go to one 32 KiB window of the 256 KiB PRG area.
 .setcpu "6502"
 SPI = $5000
 CS = $5001
 BUSY = $5002
-FINISH = $5003              ; bit 5 = failed, otherwise C1 mask of flags high byte
+FINISH = $5003              ; bit 5 = failed, bits 4:3 mapper, 2:0 size, 7:6 CHR/NT
 BANK = $5004
 SLOT = $5005
 ptr = $00
 slot = $02
-flags = $03
+part = $03
+; Continuation headers are compared with these four consecutive bytes.
+owner = $0f
+seq = $10
+mapper = $11
+flags = $12
+span = $13
 .segment "CODE"
 reset:
     sei
@@ -41,10 +47,20 @@ selected:
     bcs failed
     lda #0
     sta ptr
+    sta part
+copy_next:
     jsr copy_prg
-    lda #1
-    jsr copy_prg
-    ; Stay selected. The CHR image immediately follows the second PRG read.
+    inc part
+    lda part
+    cmp span
+    bcs copy_chr
+    inc slot
+    bne copy_next
+copy_chr:
+    cmp #1
+    bne :+
+    jsr copy_prg             ; mirror 32 KiB into the upper USER1 half
+:   ; CHR follows the last 32 KiB page.
     bit $2002
     sty $2006                 ; Y is zero
     sty $2006
@@ -57,7 +73,11 @@ chr_loop:
     bne chr_loop
     dec ptr+1
     bne chr_loop
-    lda flags
+    lda mapper
+    asl
+    asl
+    asl
+    ora flags
     jmp done
 failed:
     lda #$20
@@ -81,32 +101,92 @@ loop:
     inc ptr+1
     bne loop
     rts
-; All entry paths validate N4K1 and flags before copying any payload.
-; Carry clear on success, flags holds the Mapper 0 configuration byte.
+ ; Validate the entire chain before listing, launching or erasing the head.
 header:
+    lda slot
+    sta owner
+    jsr signature_read
+    bcs bad_header
+    cmp #'1'
+    bne bad_header
+    jsr receive
+    sta mapper
+    cmp #3
+    bcs bad_header
+    jsr receive
+    sta flags
+    and #$38
+    bne bad_header
+    jsr receive
+    bne bad_header
+    jsr receive
+    bne bad_header
+    lda flags
+    and #7
+    tax
+    lda mapper
+    bne banked
+    cpx #2
+    bcs bad_header
+    bcc size_ok
+banked:
+    bit flags
+    bpl bad_header           ; banked titles require CHR RAM
+    dex
+    cpx #4
+    bcs bad_header
+    inx
+size_ok:
+    lda sizes,x
+    sta span
+    ldx #0
+    stx seq
+next_part:
+    inc seq
+    lda seq
+    cmp span
+    beq valid
+    inc slot
+    lda slot
+    cmp #64
+    bcs bad_header
+    jsr signature_read
+    bcs bad_header
+    cmp #'C'
+    bne bad_header
+    ldx #0
+:   jsr receive
+    cmp owner,x
+    bne bad_header
+    inx
+    cpx #4
+    bne :-
+    beq next_part
+valid:
+    clc
+    bcc restore
+bad_header:
+    sec
+restore:
+    lda owner
+    sta slot
+    rts
+sizes: .byte 1,1,2,4,8
+signature_read:
     lda #0
     ldx #$80
     jsr slot_offset
     ldx #0
 :   jsr receive
     cmp signature,x
-    bne bad_header
+    bne mismatch
     inx
-    cpx #4
+    cpx #3
     bne :-
     jsr receive
-    bne bad_header
-    jsr receive
-    sta flags
-    and #$3e
-    bne bad_header
-    jsr receive
-    bne bad_header
-    jsr receive
-    bne bad_header
     clc
     rts
-bad_header:
+mismatch:
     sec
     rts
 signature: .byte "N4K1"

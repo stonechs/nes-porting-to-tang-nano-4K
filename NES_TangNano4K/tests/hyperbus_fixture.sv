@@ -2,7 +2,7 @@
 // Digital x8 memory fixture. Decode CA on the pins and drive a delayed,
 // source-synchronous read stream. This is not a vendor timing model.
 module HyperBusFixture(input ck, ckn, cs, reset_n, inout [7:0] dq, inout rwds);
-  reg [7:0] mem [0:65535];
+  reg [7:0] mem [0:4194303];
   reg [47:0] ca;
   reg [15:0] cr0;
   reg [7:0] dout;
@@ -35,8 +35,8 @@ module HyperBusFixture(input ck, ckn, cs, reset_n, inout [7:0] dq, inout rwds);
         if (ca[46]) begin
           if (ca[45:0]!==46'h200001000000) $fatal(1,"register CA %h",ca);
         end else begin
-          if (!ca[45] || ca[44:28]!=0 || ca[15:3]!=0 || ca[0]) $fatal(1,"PRG CA %h",ca);
-          base={ca[27:16],ca[2:1],2'b00};
+          if (!ca[45] || ca[44:34]!=0 || ca[15:3]!=0 || ca[0]) $fatal(1,"PRG CA %h",ca);
+          base={ca[33:16],ca[2:1],2'b00};
           if (ca[47]) reads=reads+1; else writes=writes+1;
         end
         strobe<=#1 0;
@@ -57,7 +57,7 @@ module HyperBusFixture(input ck, ckn, cs, reset_n, inout [7:0] dq, inout rwds);
         drive<=#((delay_ps+skew_ps)/1000.0) 1;
         strobe<=#(delay_ps/1000.0) !k[0];
         dout<=#((delay_ps+skew_ps)/1000.0) (ca[46] ?
-          (k[0] ? (bad_config ? 8'h2f : cr0[7:0]) : cr0[15:8]) : mem[(base+k)&65535]);
+          (k[0] ? (bad_config ? 8'h2f : cr0[7:0]) : cr0[15:8]) : mem[(base+k)&22'h3fffff]);
       end
     end
     n=n+1;

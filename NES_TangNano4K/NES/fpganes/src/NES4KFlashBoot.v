@@ -25,7 +25,7 @@ module NES4KFlashBoot #(parameter POWER_ON_BOOT=1) (
     input wire cpu_we, input wire [7:0] cpu_data, output wire [7:0] cpu_rd,
     input wire manager, input wire [5:0] cart_tag,
     input wire menu_key_n, frame_tick, host_hold,
-    output reg loading, bank, output wire restart,
+    output reg loading, output reg [2:0] bank, output wire restart,
     output wire meta_we, meta_valid, output wire [31:0] meta_data,
     output wire cs_n, sck, mosi, input wire miso
 );
@@ -73,13 +73,13 @@ module NES4KFlashBoot #(parameter POWER_ON_BOOT=1) (
                        publish ? {1'b0,~cpu_data[7],cpu_data[7],7'b0,cpu_data[5:0],16'b0} :
                        menu_request ? 32'h40000000 : // clear manager, ignore stale $02
                        enter ? 32'hc0000000 :
-                       meta_valid ? {10'b0,cart_tag,cpu_data[7:6],5'b0,cpu_data[0],8'b0} : 0;
+                       meta_valid ? {10'b0,cart_tag,cpu_data[7:6],3'b0,cpu_data[2:0],6'b0,cpu_data[4:3]} : 0;
     always @(posedge clk) begin
         if (reset) loading <= POWER_ON_BOOT;
         else if (relinquish) loading <= 0;
         else if (restart) loading <= enter;
         if (!enabled) bank <= 0;
-        else if (io_write && regno==4) bank <= cpu_data[0];
+        else if (io_write && regno==4) bank <= cpu_data[2:0];
     end
 endmodule
 `default_nettype wire

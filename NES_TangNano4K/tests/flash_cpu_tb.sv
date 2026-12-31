@@ -31,7 +31,7 @@ module flash_cpu_tb;
     NES #(.USE_LOGIC_MICROCODE(1),.ENABLE_DMC(0),.ENABLE_APU(0),.ENABLE_UART(0)) nes(
         .clk(clk),.reset(stop_cpu),.ce(1'b1), .mapper_flags(32'h80008100),
         .chr_write(chr_we),.chr_linaddr(chr_addr),.chr_from_ppu(chr_byte),
-        .flash_data(spi_rd),.flash_boot(1'b0),.flash_bank(1'b0),.addr(addr),.prg_din(wr),.prg_write(cpu_we),
+        .flash_data(spi_rd),.flash_boot(1'b0),.flash_bank(3'b0),.addr(addr),.prg_din(wr),.prg_write(cpu_we),
         .joypad_data(0),.audio_channels(0),.memory_din_cpu(din),.memory_din_ppu(0),
         .hyperram_ack(0),.hyperram_word(0),.hyperram_word_mask(0),
         .rxs(1'b1),.ppu_frame_start(0),.ram_clk(0),.oam_slot(0));

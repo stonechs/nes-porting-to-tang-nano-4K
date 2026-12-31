@@ -104,6 +104,7 @@ class TestGameFlash(unittest.TestCase):
 
     def test_replace_publishes_only_after_payload(self):
         board = Mock()
+        board.catalog.return_value = [b"\xff"*136]*64
         board.job.side_effect = [0]*11 + [0, RuntimeError("verify failed")]
         with self.assertRaises(RuntimeError):
             f.Board.transfer(board, 3, f.slot_image(rom(), "demo.nes"), replace=True)

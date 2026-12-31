@@ -1,3 +1,7 @@
+## 2026-12-31 · V3.1.49 Mapper 2 和 Mapper 1 + CHR RAM
+
+新增 UxROM、MMC1 换页与 MMC1 易失工作 RAM。源码版 `nes_flash.py load` 可直载，`install` 会连续分配 1～8 槽。旧 NROM 槽位不动。37 项 Python 测试、Mapper 与 HyperRAM 仿真、6502 从 SPI 启动及菜单删除验证通过。整机构建为 3,177 Logic、1,789 Register、2,059 CLS、10 BSRAM。STA 报告 363 个 setup 和 0 个 hold 违例端点，未实板验证。见[使用说明](flash_boot.md)和[验证报告](../report/mapper_v3.1.49.md)。
+
 ## 2026-12-31 · V3.1.48 游戏下载工具交付
 
 [完整包与使用说明](../dist/V3.1.48/README.md)包含临时直载、外置 Flash 安装和虚拟手柄。沿用 `0973c6c` 的实板位流，脚本可在解压目录直接加载配套的 1 KiB 服务程序。解压工程重新汇编得到相同的服务程序，Gowin 位流仅生成时间注释不同。32 项 Python 回归通过。发布包离线检查覆盖自动选槽参数、驱动路径和固件缺失提示。本次打包未重新烧写板卡。

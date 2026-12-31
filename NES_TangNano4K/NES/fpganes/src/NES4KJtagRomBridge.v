@@ -49,7 +49,12 @@ module NES4KJtagRomBridge #(
  assign wb_ack = (state == PRG_WAIT_ACK && prg_ack_sync) || state == WB_DONE;
  // The USER1 master holds the address, direction and data until ACK.
  // Route the stable payload directly to PRG, CHR and metadata.
- assign prg_addr = {6'd0, wb_addr[15:2], 2'b00};
+ // Page only the PRG window. The capability signature lets the host reject
+ // an old bitstream before staging any banked game. META writes restore page 0.
+ localparam [31:0] META_PAGE = 32'h0001_2020;
+ reg [1:0] prg_page;
+ wire sel_page = wb_addr == META_PAGE;
+ assign prg_addr = {4'd0, prg_page, wb_addr[15:2], 2'b00};
  assign prg_wdata = wb_wdata;
  assign prg_we = wb_we;
  assign chr_addr = {wb_addr[12:2], 2'b00};
@@ -81,6 +86,7 @@ module NES4KJtagRomBridge #(
  always @* wb_rdata = ({32{sel_prg}} & prg_rdata_async) |
                      ({32{sel_chr}} & chr_rdata) |
                      ({32{sel_flags}} & mapper_flags) |
+                     ({32{sel_page}} & {24'h4d4150,6'd0,prg_page}) |
                      ({32{sel_valid}} & ROM_MAGIC) |
                      ({32{sel_probe}} & {8'h00, probe_missed_opportunities, probe_first_ready_count, probe_sample_count}) |
                      ({32{sel_ticks}} & {probe_ack_max_ticks, probe_ack_min_ticks, probe_ack_sum_ticks}) |
@@ -92,7 +98,7 @@ module NES4KJtagRomBridge #(
    if (reset) begin
      state <= IDLE;
      wb_error <= 0;
-     mapper_flags <= RESET_FLAGS; rom_valid <= 0; prg_ack_meta <= 0; prg_ack_sync <= 0;
+     prg_page <= 0; mapper_flags <= RESET_FLAGS; rom_valid <= 0; prg_ack_meta <= 0; prg_ack_sync <= 0;
    end else begin
      case (state)
        IDLE: begin
@@ -104,7 +110,8 @@ module NES4KJtagRomBridge #(
              state <= PRG_START;
            end else if (wb_addr >= CHR_BASE && wb_addr < CHR_END) begin
              state <= CHR_START;
-           end else if (wb_addr == META_FLAGS || wb_addr == META_VALID) begin
+           end else if (wb_addr == META_FLAGS || wb_addr == META_VALID ||
+                        (sel_page && (!wb_we || wb_wdata[31:2] == 0))) begin
              state <= META;
            end else if ((ENABLE_DIAGNOSTICS || ENABLE_ACCESS_PROBE) && wb_addr == META_ACCESS_PROBE) begin
              state <= ACCESS_PROBE;
@@ -138,10 +145,11 @@ module NES4KJtagRomBridge #(
          state <= WB_DONE;
        end
        META: begin
-         if (wb_addr[2] == 1'b0) begin
+         if (wb_we) prg_page <= sel_page ? wb_wdata[1:0] : 2'd0;
+         if (wb_addr == META_FLAGS) begin
            if (wb_we) mapper_flags <= prg_wdata;
          end else begin
-           if (wb_we) rom_valid <= (prg_wdata == ROM_MAGIC);
+           if (wb_we && !sel_page) rom_valid <= (prg_wdata == ROM_MAGIC);
          end
          state <= WB_DONE;
        end
@@ -169,7 +177,7 @@ module NES4KJtagRomBridge #(
      // A CPU cartridge handoff can coincide with a read of the old metadata.
      // Keep the bus state machine independent so its ACK is never lost.
      if (sys_meta_we) begin
-       mapper_flags <= sys_flags;
+       prg_page <= 0; mapper_flags <= sys_flags;
        rom_valid <= sys_valid;
      end
 `endif

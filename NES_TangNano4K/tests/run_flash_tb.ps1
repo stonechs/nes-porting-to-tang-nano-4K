@@ -15,6 +15,18 @@ function Invoke-FlashTest([string]$Top, [string[]]$Files) {
     try {
         & 'C:/Program Files/Git/bin/bash.exe' -c ('make -j4 -f V' + $Top + '.mk SHELL=/usr/bin/bash VERILATOR_ROOT=$VERILATOR_ROOT')
         if ($LASTEXITCODE) {throw "$Top compilation failed"}
+        if ($Top -eq 'flash_boot_tb') {
+            & py -3.12 -B "$PSScriptRoot/make_mapper_fixture.py" $sim
+            if ($LASTEXITCODE) {throw 'Mapper fixture failed'}
+            & "$sim/V$Top.exe" +MMC1 +IMAGE=mapper1.bin +CORRUPT
+            if ($LASTEXITCODE) {throw 'Bad chain regression failed'}
+            & "$sim/V$Top.exe" +MMC1 +IMAGE=mapper1.bin
+            if ($LASTEXITCODE) {throw 'MMC1 regression failed'}
+            & "$sim/V$Top.exe" +MMC1 +IMAGE=mapper1.bin +DELETE
+            if ($LASTEXITCODE) {throw 'Multi-slot delete regression failed'}
+            & "$sim/V$Top.exe" +IMAGE=mapper2.bin
+            if ($LASTEXITCODE) {throw 'UxROM regression failed'}
+        }
         & "$sim/V$Top.exe" "+ROM=$build/service.bin"
         if ($LASTEXITCODE) {throw "$Top failed"}
         if ($Top -eq 'flash_boot_tb') {

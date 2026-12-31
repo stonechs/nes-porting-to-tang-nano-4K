@@ -1,6 +1,71 @@
 // Copyright (c) 2012-2013 Ludvig Strigeus
 // This program is GPL Licensed. See COPYING for the full license.
 
+// 4K cartridges have at most 256 KiB PRG. CHR always stays in the 8 KiB
+// local memory, including MMC1's individually selected 4 KiB pages.
+module NES4KMapper(
+    input clk, reset, ce, input [15:0] flags,
+    input [15:0] addr, input write, input [7:0] data,
+    output [21:0] prg, output allow, cart_ram,
+    input [13:0] ppu, output [21:0] chr, output vram_ce, chr_allow
+);
+  wire mmc1 = flags[1:0] == 1;
+  wire ux = flags[1:0] == 2;
+  reg [4:0] shift, control, bank;
+  reg [1:0] pages;
+  reg last_write;
+  wire [4:0] serial = {data[0],shift[4:1]};
+  // Count CPU bus cycles, not PPU edges. A read-modify-write contributes
+  // only its first write to the shift register. D7 can always reset it.
+  always @(posedge clk) begin
+    if (reset) begin
+      shift <= 5'h10;
+      control <= 5'h0c;
+      bank <= 0;
+      pages <= 2'b10;
+      last_write <= 0;
+    end else if (ce) begin
+      last_write <= write;
+      if (addr[15] && write) begin
+        if (ux) bank <= data[4:0];
+        if (mmc1) begin
+          if (data[7]) begin
+            shift <= 5'h10;
+            control[3:2] <= 2'b11;
+          end else if (!last_write) begin
+            shift <= shift[0] ? 5'h10 : serial;
+            if (shift[0]) case (addr[14:13])
+              0: control <= serial;
+              1: pages[0] <= serial[0];
+              2: pages[1] <= serial[0];
+              3: bank <= serial;
+            endcase
+          end
+        end
+      end
+    end
+  end
+
+  // flags[10:8] = log2(number of 16 KiB PRG banks).
+  wire [3:0] mask = {flags[10:8]>=4, flags[10:8]>=3,
+                     flags[10:8]>=2, flags[10:8]>=1};
+  wire [3:0] window = !(mmc1 || ux) ? {3'b0,addr[14]} :
+                      !control[3] ? {bank[3:1],addr[14]} :
+                      addr[14]==control[2] ? {4{addr[14]}} : bank[3:0];
+  wire local_ram = addr[15:13]==0;
+  assign cart_ram = mmc1 && !bank[4] && addr[15:13]==3;
+  assign allow = local_ram || cart_ram || (addr[15] && !write);
+  assign prg = local_ram ? {11'h700,addr[10:0]} :
+               cart_ram ? {9'h1e0,addr[12:0]} : {4'b0,window & mask,addr[13:0]};
+
+  wire a10 = !mmc1 ? (flags[14] ? ppu[10] : ppu[11]) :
+             !control[1] ? control[0] : control[0] ? ppu[11] : ppu[10];
+  wire a12 = mmc1 && control[4] ? pages[ppu[12]] : ppu[12];
+  assign vram_ce = ppu[13];
+  assign chr_allow = flags[15];
+  assign chr = vram_ce ? {11'h600,a10,ppu[9:0]} : {9'h100,a12,ppu[11:0]};
+endmodule
+
 // No mapper chip
 module MMC0(input clk, input ce,
             input [31:0] flags,

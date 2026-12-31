@@ -38,12 +38,27 @@ module flash_boot_tb;
     reg wel=0;
     reg [31:0] directory=32'h4e344b3f;
     reg [10:0] erased=0;
+    reg [21:0] chain_erased=0;
     integer erase_count=0,program_count=0;
     wire delete_test=$test$plusargs("DELETE");
     wire last_game=$test$plusargs("LAST");
     reg bad_id=0;
+    wire banked=$test$plusargs("IMAGE=");
+    wire mmc1=$test$plusargs("MMC1");
+    wire corrupt=$test$plusargs("CORRUPT");
+    reg [7:0] image[0:524287];
+    reg [7:0] physical[0:262143];
+    reg [7:0] wram=0;
+    reg chr_seen=0;
+    string file_name;
+    integer fd,bytes_read;
     function automatic [7:0] flash(input [23:0] a);
-        if (blank) flash=255;
+        if (banked && a[23:17]==28 && a[15:12]<11 &&
+            chain_erased[a[16]*11+a[15:12]]) flash=255;
+        else if (banked && a[23:16]>=56 && a[23:16]<64)
+            flash=(corrupt && a==24'h390084) ? 57 : image[a[18:0]];
+        else if (banked) flash=255;
+        else if (blank) flash=255;
         else if (a[23:2]==('hf000>>2)) flash=directory >> (24-8*a[1:0]);
         else if (a[23:16]==63 && a[15:12]<11 && erased[a[15:12]]) flash=255;
         else if (last_game && a[23:16]!=63) flash=255;
@@ -100,7 +115,11 @@ module flash_boot_tb;
                 addr=shift[23:0];
                 if(opcode==3) reads=reads+1;
                 if(opcode=='h20) begin
-                    if(erase_count<11) begin
+                    if(banked) begin
+                        if(erase_count>=22 || addr!=24'h380000+(erase_count/11)*65536+
+                           (erase_count%11)*4096) $fatal(1,"bad chain erase %h",addr);
+                        chain_erased[erase_count]=1;
+                    end else if(erase_count<11) begin
                         if(addr!=24'h3f0000+4096*erase_count) $fatal(1,"erase outside target %h",addr);
                         erased[erase_count]=1;
                     end else if(erase_count==11 && addr=='hf000) directory='1;
@@ -125,7 +144,8 @@ module flash_boot_tb;
     wire [15:0] cpu_addr;
     wire [7:0] wr,spi_rd,chr_byte,hdata;
     wire [21:0] chr_addr,haddr;
-    wire cpu_we,bank,commit,chr_we,hreq,hwe;
+    wire [2:0] bank;
+    wire cpu_we,commit,chr_we,hreq,hwe;
     reg [7:0] ram[0:2047];
     reg [7:0] q;
     reg [1:0] rst_pipe=3;
@@ -142,7 +162,7 @@ module flash_boot_tb;
         .clk(clk),.reset(cpu_reset),.ce(1'b1),.mapper_flags(busy ? 32'h8100 : flags),
         .flash_data(spi_rd),.flash_boot(busy),.flash_bank(bank),
         .addr(cpu_addr),.prg_din(wr),.prg_write(cpu_we),
-        .joypad_data({1'b0,pad[0]}),.joypad_clock(clocks),.joypad_strobe(strobe),.audio_channels(0),.memory_din_cpu(cpu_addr[15] ? game_byte : q),.memory_din_ppu(0),
+        .joypad_data({1'b0,pad[0]}),.joypad_clock(clocks),.joypad_strobe(strobe),.audio_channels(0),.memory_din_cpu((cpu_addr[15] || cpu_addr[15:13]==3) ? game_byte : q),.memory_din_ppu(0),
         .chr_write(chr_we),.chr_linaddr(chr_addr),.chr_from_ppu(chr_byte),
         .hyperram_req(hreq),.hyperram_we(hwe),.hyperram_data(hdata),.hyperram_addr(haddr),
         .hyperram_ack(pack),.hyperram_word(game_word),.hyperram_word_mask(4'hf),
@@ -173,7 +193,10 @@ module flash_boot_tb;
         selector[2]=32'hfff0fff7;
         selector[3]=32'hfff0fff0;
     end
-    wire [31:0] game_word = flags[31] ? selector[haddr[3:2]] : {flash(word_base+3),flash(word_base+2),
+    wire [17:0] base = {haddr[17:2],2'b0};
+    wire [31:0] game_word = flags[31] ? selector[haddr[3:2]] :
+                             banked && haddr[21:18]==15 ? {wram,24'b0} :
+                             banked ? {physical[base+3],physical[base+2],physical[base+1],physical[base]} : {flash(word_base+3),flash(word_base+2),
                              flash(word_base+1),flash(word_base)};
     wire [7:0] game_byte = game_word[haddr[1:0]*8 +: 8];
     always @(posedge clk) begin
@@ -183,22 +206,34 @@ module flash_boot_tb;
             returns=returns+1;
         end
         timeout=timeout+1;
-        if (timeout>85000000) $fatal(1,"timeout %h",cpu_addr);
+        if (timeout>110000000) $fatal(1,"timeout %h",cpu_addr);
         if(!hreq) begin pack<=0; delay<=0; end
         else if(!pack) begin
             if(!busy) begin
                 // The 6502 reset BRK first does dummy reads at the old PC.
-                if(hwe) $fatal(1,"unexpected game write %h",haddr);
+                if(hwe) begin
+                    if(!banked || !mmc1 || haddr!='h3c0003 || hdata!='hb5)
+                        $fatal(1,"unexpected game write %h",haddr);
+                    wram<=hdata;
+                end
                 if(haddr=='h7ffc) vector_seen<=1;
                 pack<=1;
             end else begin
-                if(!hwe || haddr!=writes || hdata!==flash('h3f0100+(writes & 'h7fff)))
+                if(!hwe || haddr!=writes || hdata!==flash((banked ? 'h380100+((writes>>15)<<16) : 'h3f0100)+(writes & 'h7fff)))
                     $fatal(1,"bad PRG %h=%h wr=%b expected index=%h pc=%h",haddr,hdata,hwe,writes,cpu_addr);
-                if(delay==writes%7) begin pack<=1;writes<=writes+1; end
+                if(delay==writes%7) begin
+                    physical[haddr[17:0]]<=hdata;
+                    pack<=1;writes<=writes+1;
+                end
                 else delay<=delay+1;
             end
         end
         if(!busy && !reset && !cs) $fatal(1,"game can drive CS");
+    end
+    always @(negedge clk) if (banked && !busy && !cpu_reset && chr_we) begin
+        if(chr_addr!==(mmc1?'h201005:'h200005) || chr_byte!='h75)
+            $fatal(1,"game CHR %h=%h",chr_addr,chr_byte);
+        chr_seen=1;
     end
     integer menu_chr=0;
     reg title_seen=0;
@@ -207,7 +242,7 @@ module flash_boot_tb;
         if (chr_addr=='h3000ea && chr_byte=="Z") title_seen=1;
     end
     always @(negedge clk) if (chr_we && busy && !cpu_reset && writes!=0) begin
-        if(chr_addr!=='h200000+chr_count || chr_byte!==flash('h3f8100+chr_count))
+        if(chr_addr!=='h200000+chr_count || chr_byte!==(banked ? 0 : flash('h3f8100+chr_count)))
             $fatal(1,"CHR %h=%h expected index=%h",chr_addr,chr_byte,chr_count);
         chr_count=chr_count+1;
     end
@@ -245,6 +280,12 @@ module flash_boot_tb;
         end
     endtask
     initial begin
+        if ($value$plusargs("IMAGE=%s",file_name)) begin
+            fd=$fopen(file_name,"rb");
+            bytes_read=$fread(image,fd);
+            $fclose(fd);
+            if(bytes_read!=(mmc1 ? 131072 : 524288)) $fatal(1,"bad fixture");
+        end
         repeat(4) @(negedge clk);reset=0;
         ram[2]=8'hff;
         repeat(10) @(negedge clk);if (!cs) $fatal(1,"started before calibration");
@@ -254,6 +295,44 @@ module flash_boot_tb;
         access(0,0,1,1);
         wait(menu);
         sample_key(0); sample_key(0);
+        if (banked) begin
+            if (ram[4]!=(corrupt ? 0 : 1)) $fatal(1,"bad chain scan %d",ram[4]);
+            if (delete_test) begin
+                press(2);
+                buttons=1; wait(!menu);buttons=0;
+                wait(menu);
+                if (ram[4] || erase_count!=22 || !(&chain_erased) || program_count)
+                    $fatal(1,"incomplete multi-slot delete");
+                $display("PASS menu erased exactly 22 sectors of a two-slot game");
+                $finish;
+                @(negedge clk);
+            end
+            if (corrupt) begin
+                select_slot(56);
+                if (loaded || writes || erase_count) $fatal(1,"bad chain accepted");
+                $display("PASS reject foreign continuation before boot");
+                $finish;
+                @(negedge clk);
+            end
+            buttons=8;
+            wait(!menu);buttons=0;
+            wait(!busy);
+            if (!loaded || flags!=(mmc1?'h388201:'h388402) ||
+                writes!=(mmc1?65536:262144) || chr_count!=8192)
+                $fatal(1,"banked handoff %h %d %d",flags,writes,chr_count);
+            repeat(4000) begin
+                @(negedge clk);
+                if(ram[516]=='ha5) break;
+            end
+            if(ram[512]!='h40 || ram[513]!=(mmc1?'h42:'h4e) ||
+               ram[514]!=(mmc1?'h43:'h4f) || (mmc1 && ram[515]!='hb5) ||
+               ram[516]!='ha5 || !chr_seen)
+                $fatal(1,"banked CPU %h data %h %h %h %h %h chr=%b",cpu_addr,
+                       ram[512],ram[513],ram[514],ram[515],ram[516],chr_seen);
+            $display("PASS SPI -> %d PRG bytes -> 6502 bank switch, CHR, mapper %d",writes,mmc1?1:2);
+            $finish;
+            @(negedge clk);
+        end
         if(delete_test) begin
             if(ram[4]!=(last_game?1:9) || ram[5]!=(last_game?0:8)) $fatal(1,"bad selected row");
             press(3); // simultaneous A+B must not confirm

@@ -212,7 +212,7 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
            output [15:0] debug_cpu_pc,
            input ram_clk, input oam_slot
 `ifdef NES_4K_FLASH
-           , input [7:0] flash_data, input flash_boot, input flash_bank
+           , input [7:0] flash_data, input flash_boot, input [2:0] flash_bank
 `endif
            );
   reg [7:0] from_data_bus;
@@ -291,20 +291,22 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
   wire cpu_prg_word_cache_hit = USE_CPU_PRG_WORD_CACHE && prg_read && prg_allow &&
       !prg_write && (prg_linaddr[21:18] != 4'hE) &&
       (cpu_prg_word_tag == prg_linaddr[21:2]) && cpu_prg_word_valid[prg_linaddr[1:0]];
-  // In the 4K NROM configuration, only CPU addresses $8000-$FFFF
-  // require external PRG reads. The CPU work RAM is local BSRAM.
+  // Mapper register writes never reach PRG ROM. MMC1 work RAM is a
+  // separate HyperRAM window with the same held request and byte enables.
 `ifdef NES_4K_FLASH
   // Reads during boot come from the dedicated BSRAM, including reset vectors.
   // Stores use the regular held request/ACK path, even for the vector bytes.
   wire boot_store = flash_boot && addr[15] && mw_int;
-  wire [21:0] request_addr = flash_boot ? {6'b0,flash_bank,addr[14:0]} : prg_linaddr;
-  wire external_cpu_request = flash_boot ? boot_store :
+  wire [21:0] request_addr = flash_boot ? {4'b0,flash_bank,addr[14:0]} : prg_linaddr;
+  wire cart_ram;
 `else
   wire boot_store = 1'b0;
   wire [21:0] request_addr = prg_linaddr;
-  wire external_cpu_request =
+  wire cart_ram = 1'b0;
+  wire flash_boot = 1'b0;
 `endif
-      addr[15] && !mw_int && !cpu_prg_word_cache_hit &&
+  wire external_cpu_request = flash_boot ? boot_store :
+      ((addr[15] && !mw_int) || cart_ram) && !cpu_prg_word_cache_hit &&
       !dma_hyper_read_pending && (dma_aout_enable || !pause_cpu);
   always @(posedge clk) begin
     if (reset || !USE_HYPERRAM_HANDSHAKE) begin
@@ -317,7 +319,7 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
       if (!hyperram_busy && ce && cpu_cycle_counter==0 && external_cpu_request) begin
         hyperram_addr<=request_addr;
         hyperram_data<=prg_din;
-        hyperram_we<=boot_store;
+        hyperram_we<=boot_store || (cart_ram && mw_int);
         // Start immediately when the previous level ACK has retired. If an
         // ACK is still high, keep REQ low until it falls to avoid reusing it.
         hyperram_req<=!hyperram_ack;
@@ -822,10 +824,21 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
   wire cart_ce = (cpu_cycle_counter == 0) && ce;
   wire mapper_irq;
   wire has_chr_from_ppu_mapper;
+`ifdef NES_4K_FLASH
+  NES4KMapper multi_mapper(
+      .clk(clk), .reset(reset), .ce(cart_ce && !pause_cpu), .flags(mapper_flags[15:0]),
+      .addr(prg_addr), .write(prg_write), .data(prg_din),
+      .prg(prg_linaddr), .allow(prg_allow), .cart_ram(cart_ram),
+      .ppu(chr_addr), .chr(chr_linaddr), .vram_ce(vram_ce), .chr_allow(chr_allow));
+  assign mapper_irq = 1'b0;
+  assign prg_dout_mapper = 8'd0;
+  assign chr_to_ppu = memory_din_ppu;
+`else
   MultiMapper multi_mapper(clk, cart_ce, ce, reset, mapper_ppu_flags, mapper_flags, 
                            prg_addr, prg_linaddr, prg_read, prg_write, prg_din, prg_dout_mapper, from_data_bus, prg_allow,
                            chr_read, chr_addr, chr_linaddr, chr_from_ppu_mapper, has_chr_from_ppu_mapper, chr_allow, vram_a10, vram_ce, mapper_irq);
   assign chr_to_ppu = has_chr_from_ppu_mapper ? chr_from_ppu_mapper : memory_din_ppu;
+`endif
                              
   // Mapper IRQ seems to be delayed by one PPU clock.   
   // APU IRQ seems delayed by one APU clock.

@@ -90,7 +90,8 @@ module NES_TN4K(
   wire jtag_hold, jtag_rom_valid, flash_loading;
   wire [7:0] flash_data;
   wire [31:0] cpu_cart_flags;
-  wire cpu_cart_we, cpu_cart_valid, flash_bank, cart_restart, bridge_error;
+  wire [2:0] flash_bank;
+  wire cpu_cart_we, cpu_cart_valid, cart_restart, bridge_error;
   wire [31:0] jtag_mapper_flags, jtag_wb_addr, jtag_wb_wdata, jtag_wb_rdata;
   wire [3:0] jtag_wb_sel;
   wire menu_active = flash_loading && jtag_mapper_flags[29];
@@ -691,7 +692,7 @@ wire audio_strobe;
   wire [21:0] prg_linaddr;
   // Boot has writable CHR and a full 32 KiB PRG window. A cartridge
   // cannot select the boot ROM through its mapper flags.
-  wire [31:0] mapper_flags = flash_loading ? 32'h00008100 : (jtag_mapper_flags & 32'h8000c100);
+  wire [31:0] mapper_flags = flash_loading ? 32'h00008100 : (jtag_mapper_flags & 32'h8000c703);
   wire load_done = jtag_rom_valid;
   wire cart_cpu_ack;
   wire [7:0] cart_cpu_req_rdata;
@@ -787,12 +788,7 @@ wire audio_strobe;
   wire [7:0] prg_din;
   wire [15:0] cpu_addr, cpu_pc;
 
-`ifdef NES_4K_TRIM
-  // USER1 supports NROM with 16/32 KiB PRG and 0/8 KiB CHR.
-  wire [31:0] core_mapper_flags = {mapper_flags[31:14], 5'b0, mapper_flags[8], 8'h00};
-`else
-  wire [31:0] core_mapper_flags = mapper_flags;
-`endif
+  // Only the service bit, mirroring, CHR type, PRG size and mapper reach NES.
   wire nes_hyper_req;
   wire [21:0] nes_hyper_addr;
   wire [7:0] nes_hyper_data;
@@ -802,7 +798,7 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
        .SPRITE_MAP_PROBE(0), .BG_TILE_ROW_PROBE(0), .SPRITE_WINDOW_PROBE(0),
        .SPRITE_FRAME_COUNT_PROBE(0), .ENABLE_DMC(ENABLE_NES_DMC), .ENABLE_UART(0), .ENABLE_APU(ENABLE_NES_APU),
        .SHARE_OAM_TND(ENABLE_NES_APU && !ENABLE_NES_DMC)) nes(clk_nes, reset_nes, run_nes,
-          core_mapper_flags,
+          mapper_flags,
           sample, color,
           joypad_strobe, joypad_clock, {joypad_bits2[0], joypad_bits[0]},
 `ifdef NES_4K_TRIM
@@ -848,10 +844,10 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
   wire cart_cpu_req = jtag_prg_req || nes_hyper_req;
   wire [21:0] cart_cpu_req_addr = jtag_prg_req ? jtag_prg_addr : nes_hyper_addr;
   wire [7:0] cart_cpu_req_data = nes_hyper_data;
-  // USER1 writes whole words. Only the resident boot CPU may issue byte stores.
-  wire cart_cpu_req_we = jtag_prg_req ? jtag_prg_we : (flash_loading && nes_hyper_we);
+  // USER1 writes whole words. Boot PRG and MMC1 work RAM use byte stores.
+  wire cart_cpu_req_we = jtag_prg_req ? jtag_prg_we : nes_hyper_we;
 
-  gw_jtag_user1_word_loader #(.MEM_BYTES(32'h00012020), .WORD_ADDR_WIDTH(16), .USE_SYSCLK_TCK(1), .USER1_LOOPBACK(0)) jtag_rom_loader(
+  gw_jtag_user1_word_loader #(.MEM_BYTES(32'h00012024), .WORD_ADDR_WIDTH(16), .USE_SYSCLK_TCK(1), .USER1_LOOPBACK(0)) jtag_rom_loader(
     .i_sys_clk(clk_nes), .i_rst(jtag_reset_ppu), .tck_pad_i(1'b0), .tms_pad_i(1'b0), .tdi_pad_i(1'b0), .tdo_pad_o(),
     .o_wb_adr(jtag_wb_addr), .o_wb_dat(jtag_wb_wdata), .o_wb_sel(jtag_wb_sel), .o_wb_we(jtag_wb_we), .o_wb_cyc(jtag_wb_cyc),
     .i_wb_rdt(jtag_wb_rdata), .i_wb_ack(jtag_wb_ack), .i_wb_error(jtag_wb_error),
