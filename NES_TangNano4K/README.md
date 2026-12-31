@@ -1,6 +1,6 @@
 # Tang Nano 4K NES V3.1.51
 
-V3.1.51 保留 22 位 JTAG 字地址和 4 MiB HyperRAM 直通访问，简化了配置写入选择，JTAG 节省 8 LUT。见[综合与回归结果](report/jtag_meta_v3.1.51.md)。**请使用下方源码版脚本，旧版下载工具的 CHR 和配置地址不兼容。** 已安装的游戏和默认目录无需改动。见[地址与验证记录](report/jtag_linear_v3.1.50.md)。
+V3.1.51 保留 22 位 JTAG 字地址和 4 MiB HyperRAM 直通访问，简化了配置写入选择，JTAG 节省 8 LUT。见[综合与回归结果](report/jtag_meta_v3.1.51.md)。**必须使用新版 `nes_flash.py`，旧版下载工具的 CHR 和配置地址不兼容。** 已安装的游戏和默认目录无需改动。见[地址与验证记录](report/jtag_linear_v3.1.50.md)。
 
 源码版支持 Mapper 0、**Mapper 2（UxROM）和 Mapper 1（MMC1 + CHR RAM）**。支持 32、64、128、256 KiB PRG，图案表仍使用片内 8 KiB RAM。使用本版位流并关闭虚拟手柄后，在本目录执行以下命令即可临时运行游戏。
 
@@ -10,11 +10,11 @@ py -3.12 -B tools/flash/nes_flash.py load .\roms\game.nes
 
 要保存到外置 Flash，把 `load` 改为 `install`，工具会寻找 1、2、4 或 8 个连续空槽。旧版 Mapper 0 游戏可保留。详见[游戏格式、安装与限制](docs/flash_boot.md)和[仿真与资源报告](report/mapper_v3.1.49.md)。
 
-## 已发布的 V3.1.48（仅 Mapper 0）
+## V3.1.51 完整包
 
-[下载 V3.1.48 完整包](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.48/NES4K_V3.1.48.zip) · [游戏下载脚本与手柄使用说明](dist/V3.1.48/README.md)
+[下载 V3.1.51 完整包](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.51/NES4K_V3.1.51.zip) · [游戏下载与手柄说明](dist/V3.1.51/README.md)
 
-解压后可直接运行 `load_rom_user1.py` 临时试玩，或用 `nes_flash.py install` 把游戏保存到外置 Flash。完整包已包含 6502 服务程序 `service.bin`，无需自行汇编。
+在解压目录运行 `py -3.12 .\nes_flash.py load game.nes` 临时试玩，或用 `py -3.12 .\nes_flash.py install game.nes` 安装到外置 Flash。请勿直接执行 `load_rom_user1.py`。完整包已包含 6502 服务程序 `service.bin`，无需自行汇编。
 
 **游戏中按 USB-C 左侧的板载按钮即可复位回菜单。** 元件面朝上，USB-C 在上，HDMI 在下。无需关闭虚拟手柄。当前游戏进度会丢失。见[按键验证记录](report/flash_boot_v3.1.48.md)。
 

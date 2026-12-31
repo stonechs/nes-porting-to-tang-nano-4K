@@ -7,7 +7,7 @@
 
 一块 Sipeed Tang Nano 4K 就能运行 NES 游戏，通过同一根 HDMI 线输出 **640×480 画面和 48 kHz 音频**。6502 CPU、PPU、四路音频、HyperRAM 控制器和 JTAG 加载器都在 FPGA 上运行。电脑只需通过 USB 加载游戏，再用键盘充当手柄。
 
-[下载 V3.1.40](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.40/NES4K_V3.1.40.zip) · [发布说明](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.40) · [运行游戏](#运行游戏) · [4K 工程说明](NES_TangNano4K/README.md) · [移植复盘](NES_TangNano4K/docs/NES_TangNano4K_development_retrospective.md) · [原版 9K 工程](#原版-9k-工程)
+[下载 V3.1.51](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.51/NES4K_V3.1.51.zip) · [发布说明](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.51) · [运行游戏](#运行游戏) · [4K 工程说明](NES_TangNano4K/README.md) · [移植复盘](NES_TangNano4K/docs/NES_TangNano4K_development_retrospective.md) · [原版 9K 工程](#原版-9k-工程)
 
 ## 有声实机演示
 
@@ -22,18 +22,20 @@
 
 ## 运行游戏
 
-请自备 **Mapper 0（NROM）** 格式的 iNES 游戏文件。支持 16 或 32 KiB PRG，以及 8 KiB CHR ROM 或 CHR RAM。加载器暂不支持 NES 2.0、带 Trainer 的 ROM 和四屏镜像。
+**V3.1.51 必须使用完整包中的新版 `nes_flash.py`。** 旧版下载器的地址不兼容。请勿直接运行 `load_rom_user1.py`。
 
-1. **连接开发板。** 用 USB 线连接 Windows 电脑，用 HDMI 线连接显示器。安装带 Tkinter 的 Python 3 和 Gowin Programmer，后者提供 `ftd2xx.dll`。
-2. **下载位流。** 解压发布包，在 Gowin Programmer 中选择 **SRAM Program and Verify**，将 `NES4K_V3.1.40.fs` 写入易失 SRAM，Flash 保持不变。校验完成后释放 JTAG 连接。
-3. **加载游戏并打开虚拟手柄。** 在[发布包目录](NES_TangNano4K/dist/V3.1.40/README.md)打开 PowerShell，将第一条命令中的路径换成自己的 ROM 路径。加载器会让主机保持复位，写入 ROM 并逐字回读，校验通过后解除复位。再运行第二条命令打开手柄窗口。
+请自备 iNES 游戏。支持 Mapper 0（NROM）和使用 CHR RAM 的 Mapper 1（MMC1）、Mapper 2（UxROM）。[下载与手柄说明](NES_TangNano4K/dist/V3.1.51/README.md)列出了容量限制和 Flash 管理命令。
+
+1. 用 USB 连接 Windows 电脑，用 HDMI 连接显示器。安装带 Tkinter 的 Python 3.12 和 Gowin Programmer。
+2. 将完整包解压到新目录。在 Gowin Programmer 中对 `NES4K_V3.1.51.fs` 执行 **SRAM Program and Verify**，完成后释放 JTAG。
+3. 在解压目录打开 PowerShell。将示例路径换成自己的 ROM，先直载游戏，再打开手柄。
 
 ```powershell
-py -3 .\load_rom_user1.py "D:\path\game.nes" --channel 0
-py -3 .\virtual_controller.py --channel 0
+py -3.12 .\nes_flash.py load "D:\path\game.nes"
+py -3.12 .\virtual_controller.py
 ```
 
-如果 Gowin 的安装位置与脚本默认路径不同，请在两条命令末尾都加上 `--ftd2xx "D:\path\ftd2xx.dll"`，并替换成实际文件路径。
+要保存到外置 Flash，在第一条命令中将 `load` 换成 `install`。下载前关闭手柄窗口。若需指定 DLL 路径，把 `--ftd2xx "D:\path\ftd2xx.dll"` 放在 `load` 或 `install` 之前，手柄脚本则放在命令末尾。
 
 ### 键盘手柄
 
@@ -63,6 +65,7 @@ py -3 .\virtual_controller.py --channel 0
 | [V3.1.31](NES_TangNano4K/report/microcode_joint_v3.1.31.md) | 2,972 | 9 | 发布版用 LUT 实现 CPU 微码，腾出一块 BSRAM |
 | [V3.1.36](NES_TangNano4K/docs/project_status.md) | 2,881 | 9 | 此前的主线 RTL 对应提交 `401385e` |
 | [V3.1.40](NES_TangNano4K/report/jtag_sampling_v3.1.40.md) | 2,815 | 9 | 主线 RTL 来自 `61006f4`，优化 CPU 译码，恢复 USER1 两级采样 |
+| [V3.1.51](NES_TangNano4K/report/jtag_meta_v3.1.51.md) | 3,116 | 10 | 外置 Flash 菜单、MMC1 与 UxROM、22 位 JTAG 字地址 |
 
 - **存储访问。** 8 位 CPU 从缓存的 32 位 PRG 字中取出所需字节。HyperRAM 控制器每次只传一个对齐的字。CHR 和名称表放在片内，PPU 取图时无需等待外存。
 - **存储和运算复用。** 每个 CPU 周期有三个 PPU 点。每个点给精灵求值保留一次 RAM 读取机会，另一次由操作码译码和两张音频混音表轮流使用。四个音频通道各自保存状态，共用一套更新电路。

@@ -2,6 +2,8 @@
 
 保留 22 位字计数器与完整入口译码，进入 META 后仅用地址第 2 位选写。JTAG 综合从 299 降至 291 LUT，整机布线后为 3,116 Logic、1,793 Register、2,022 CLS、10 BSRAM。6 项 RTL 和 39 项 Python 测试通过。全局 STA 报告 618 个 setup、0 个 hold 违例端点。实板从外置 Flash 启动两款 MMC1 和一款 UxROM，回读与 HDMI 画面均已检查。魂斗罗首次 JTAG 直载出现红屏，随后三次直载均进入第一关，原因待查。见[验证报告](../report/jtag_meta_v3.1.51.md)。
 
+[V3.1.51 完整包与说明](../dist/V3.1.51/README.md)使用实板验证过的位流和新版 `nes_flash.py`。直载用 `load`，安装用 `install`。解压工程重建的位流仅生成时间注释不同，6502 服务程序逐字节一致。
+
 ## 2026-12-31 · V3.1.50 USER1 线性寻址
 
 JTAG 字地址计数器扩至 22 位，取消 64 KiB 分页，通过现有 HyperRAM 接口直接访问 4 MiB。CHR、配置和有效字移至 `0x800000`、`0x802000` 和 `0x802004`。请配套使用源码版下载工具。整机 3,154 Logic、1,793 Register、2,017 CLS、10 BSRAM。STA 报告 371 个 setup 和 0 个 hold 违例端点。已验证跨 64 KiB 连续访问、末字地址、越界保护及 MMC1 工作 RAM，未上板。见[使用说明](flash_boot.md)和[验证报告](../report/jtag_linear_v3.1.50.md)。

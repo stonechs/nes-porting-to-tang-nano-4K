@@ -7,7 +7,7 @@
 
 Play NES games on a Sipeed Tang Nano 4K with **640×480 HDMI video and 48 kHz audio**. The FPGA runs the 6502, PPU, four audio channels, HyperRAM controller and JTAG loader together. Load a game over USB and use your keyboard as a controller.
 
-[Download V3.1.40](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.40/NES4K_V3.1.40.zip) · [Release notes](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.40) · [Run a game](#run-a-game) · [4K project guide](NES_TangNano4K/README.md) · [Retrospective](NES_TangNano4K/docs/NES_TangNano4K_development_retrospective.en.md) · [Original 9K project](#tang-nano-9k-project)
+[Download V3.1.51](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.51/NES4K_V3.1.51.zip) · [Release notes](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.51) · [Run a game](#run-a-game) · [4K project guide](NES_TangNano4K/README.md) · [Retrospective](NES_TangNano4K/docs/NES_TangNano4K_development_retrospective.en.md) · [Original 9K project](#tang-nano-9k-project)
 
 ## Gameplay with sound
 
@@ -22,18 +22,20 @@ We captured each game over HDMI on a Tang Nano 4K running the **V3.1.40 build**.
 
 ## Run a game
 
-Use a **Mapper 0 (NROM)** iNES file with 16 or 32 KiB of PRG and 8 KiB of CHR ROM or CHR RAM. The loader rejects NES 2.0, trainers and four-screen mirroring. Supply your own ROMs.
+**V3.1.51 requires the new `nes_flash.py` from the full package.** Older loaders use incompatible addresses. Do not run `load_rom_user1.py` directly.
 
-1. Connect the board to a Windows PC over USB and to a display over HDMI. Install Python 3 with Tkinter and Gowin Programmer, which provides `ftd2xx.dll`.
-2. In Gowin Programmer, select **SRAM Program and Verify** and load `NES4K_V3.1.40.fs`. This leaves Flash unchanged. Release the JTAG connection before running the loader.
-3. From the [V3.1.40 package directory](NES_TangNano4K/dist/V3.1.40/README.md), run the commands below. The loader holds the console in reset, writes the ROM, verifies it by readback and releases reset.
+Supply an iNES game for Mapper 0 (NROM), Mapper 1 (MMC1 with CHR RAM) or Mapper 2 (UxROM with CHR RAM). See the [package guide](NES_TangNano4K/dist/V3.1.51/README.md) for ROM sizes and Flash commands.
+
+1. Connect the board to a Windows PC over USB and a display over HDMI. Install Python 3.12 with Tkinter and Gowin Programmer.
+2. Extract the full ZIP into a new folder. In Gowin Programmer, run **SRAM Program and Verify** on `NES4K_V3.1.51.fs`, then release the JTAG connection.
+3. Open PowerShell in the extracted folder. Replace the ROM path below, load the game and start the controller.
 
 ```powershell
-py -3 .\load_rom_user1.py "D:\path\game.nes" --channel 0
-py -3 .\virtual_controller.py --channel 0
+py -3.12 .\nes_flash.py load "D:\path\game.nes"
+py -3.12 .\virtual_controller.py
 ```
 
-If your Gowin installation is in a different directory, pass `--ftd2xx "D:\path\ftd2xx.dll"` to both scripts.
+To save the game to external Flash, replace `load` with `install`. Close the controller before downloading. For a custom DLL path, add `--ftd2xx "D:\path\ftd2xx.dll"` before `load` or `install`, and at the end of the controller command.
 
 Keep the controller window in focus. Use the **arrow keys** to move, **Z** for A, **X** for B, **Enter** for Start and **Space** for Select. Losing focus releases all buttons. Close the controller before switching games, then rerun the two commands. You can keep the FPGA configured between games.
 
@@ -53,6 +55,7 @@ With four-channel audio enabled, **post-route Logic fell 38.0%** between V3.1.19
 | [V3.1.31](NES_TangNano4K/report/microcode_joint_v3.1.31.md) | 2,972 | 9 | Release build trades logic for one free BSRAM |
 | [V3.1.36](NES_TangNano4K/docs/project_status.md) | 2,881 | 9 | Previous mainline RTL at `401385e` |
 | [V3.1.40](NES_TangNano4K/report/jtag_sampling_v3.1.40.md) | 2,815 | 9 | Mainline RTL from `61006f4` with optimized CPU decode and two-stage USER1 sampling |
+| [V3.1.51](NES_TangNano4K/report/jtag_meta_v3.1.51.md) | 3,116 | 10 | Flash menu, MMC1 and UxROM support, 22-bit JTAG word addresses |
 
 - **Memory traffic.** The 8-bit CPU reads from a cached 32-bit PRG word. The controller transfers one aligned word per request. Keeping CHR and nametables on chip lets the PPU fetch graphics without waiting for HyperRAM.
 - **Shared memory and arithmetic.** Each CPU cycle spans three PPU dots. One RAM read slot per dot serves sprite evaluation. The other rotates through opcode decode and two audio mixing tables. Four independent audio channels take turns using one update circuit.
