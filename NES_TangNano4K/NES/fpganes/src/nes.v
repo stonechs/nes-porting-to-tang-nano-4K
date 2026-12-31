@@ -212,7 +212,7 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
            output [15:0] debug_cpu_pc,
            input ram_clk, input oam_slot
 `ifdef NES_4K_FLASH
-           , input [7:0] flash_data
+           , input [7:0] flash_data, input flash_boot, input flash_bank
 `endif
            );
   reg [7:0] from_data_bus;
@@ -293,8 +293,19 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
       (cpu_prg_word_tag == prg_linaddr[21:2]) && cpu_prg_word_valid[prg_linaddr[1:0]];
   // In the 4K NROM configuration, only CPU addresses $8000-$FFFF
   // require external PRG reads. The CPU work RAM is local BSRAM.
-  wire external_cpu_request = addr[15] && !mw_int && !cpu_prg_word_cache_hit &&
-                              !dma_hyper_read_pending && (dma_aout_enable || !pause_cpu);
+`ifdef NES_4K_FLASH
+  // Reads during boot come from the dedicated BSRAM, including reset vectors.
+  // Stores use the regular held request/ACK path, even for the vector bytes.
+  wire boot_store = flash_boot && addr[15] && mw_int;
+  wire [21:0] request_addr = flash_boot ? {6'b0,flash_bank,addr[14:0]} : prg_linaddr;
+  wire external_cpu_request = flash_boot ? boot_store :
+`else
+  wire boot_store = 1'b0;
+  wire [21:0] request_addr = prg_linaddr;
+  wire external_cpu_request =
+`endif
+      addr[15] && !mw_int && !cpu_prg_word_cache_hit &&
+      !dma_hyper_read_pending && (dma_aout_enable || !pause_cpu);
   always @(posedge clk) begin
     if (reset || !USE_HYPERRAM_HANDSHAKE) begin
       hyperram_req<=0; hyperram_busy<=0; hyperram_we<=0;
@@ -304,10 +315,9 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
       // The memory controller clears ACK only after it observes REQ low, so a
       // new CPU access must be captured before issuing the next REQ pulse.
       if (!hyperram_busy && ce && cpu_cycle_counter==0 && external_cpu_request) begin
-        hyperram_addr<=prg_linaddr;
+        hyperram_addr<=request_addr;
         hyperram_data<=prg_din;
-        // external_cpu_request only selects NROM reads, including DMA.
-        hyperram_we<=1'b0;
+        hyperram_we<=boot_store;
         // Start immediately when the previous level ACK has retired. If an
         // ACK is still high, keep REQ low until it falls to avoid reusing it.
         hyperram_req<=!hyperram_ack;
@@ -845,7 +855,8 @@ module NES #(parameter USE_LOGIC_MICROCODE = 0, parameter USE_HYPERRAM_HANDSHAKE
     end else if (ppu_cs) begin
       from_data_bus = ppu_dout;
 `ifdef NES_4K_FLASH
-    end else if (mapper_flags[31] && addr[15:2] == 14'h1400) begin
+    end else if ((flash_boot && addr[15]) ||
+                 ((flash_boot || mapper_flags[31]) && addr[15:2] == 14'h1400)) begin
       from_data_bus = flash_data;
 `endif
     end else if(sarcs) begin

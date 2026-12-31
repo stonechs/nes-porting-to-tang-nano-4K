@@ -66,7 +66,7 @@ class Board:
             raise RuntimeError(f"not a flash-capable NES image: {v:08X}")
         return v
 
-    def wait(self, seconds=4):
+    def wait(self, seconds=15):
         until = time.monotonic() + seconds
         while True:
             status = self.status()

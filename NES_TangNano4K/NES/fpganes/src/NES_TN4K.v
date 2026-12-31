@@ -87,8 +87,8 @@ module NES_TN4K(
   wire display_div_resetn = display_pll_ready;
   wire jtag_hold, jtag_rom_valid, flash_loading;
   wire [7:0] flash_data;
-  wire [31:0] bridge_addr, bridge_wr, bridge_rd;
-  wire bridge_cyc, bridge_we, bridge_ack, bridge_error;
+  wire [31:0] bridge_rd;
+  wire bridge_cyc, bridge_ack, bridge_error, flash_bank, flash_commit;
   wire [31:0] jtag_mapper_flags, jtag_wb_addr, jtag_wb_wdata, jtag_wb_rdata;
   wire [3:0] jtag_wb_sel;
   wire jtag_wb_we, jtag_wb_cyc, jtag_wb_ack, jtag_wb_error;
@@ -210,7 +210,7 @@ reg show_nes = 0;
     // USER1 oversamples TCK on clk_nes, so this divider must run during
     // ROM loading and hold. Reset the NES core separately below.
     .divider_reset(breset),
-    .reset_request(reset || !load_ready || !ps_calib || !show_nes || !jtag_rom_valid || jtag_hold),
+    .reset_request(reset || !ps_calib || flash_commit || (!flash_loading && (!load_ready || !show_nes))),
     .ppu_clk(clk_nes),
     .reset_nes(reset_nes),
     .run_nes(run_nes), .ram_clk(ram_clk), .oam_slot(oam_slot)
@@ -686,7 +686,9 @@ wire audio_strobe;
   // ROM contents are loaded through JTAG USER1. The UART ROM loader and its
   // HyperRAM write queue are removed from this 4K build.
   wire [21:0] prg_linaddr;
-  wire [31:0] mapper_flags = jtag_mapper_flags;
+  // Boot has writable CHR and a full 32 KiB PRG window. A cartridge
+  // cannot select the boot ROM through its mapper flags.
+  wire [31:0] mapper_flags = flash_loading ? 32'h00008100 : jtag_mapper_flags;
   wire load_done = jtag_rom_valid;
   wire cart_cpu_ack;
   wire [7:0] cart_cpu_req_rdata;
@@ -827,7 +829,7 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
          cart_cpu_req_word, cart_cpu_req_word_mask,
          dbg_access_probe_cpu_req, dbg_access_probe_cpu_advance,
        dbg_access_probe_response_ready,
-       ppu_frame_start, ppu_frame_line_start, cpu_pc, ram_clk, oam_slot, flash_data );
+       ppu_frame_start, ppu_frame_line_start, cpu_pc, ram_clk, oam_slot, flash_data, flash_loading, flash_bank );
 
   // Single-port HyperRAM memory controller
   wire [23:0] cart_cpu_addr = {2'b00, prg_linaddr};
@@ -839,8 +841,8 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
   wire cart_cpu_req = jtag_prg_req || nes_hyper_req;
   wire [21:0] cart_cpu_req_addr = jtag_prg_req ? jtag_prg_addr : nes_hyper_addr;
   wire [7:0] cart_cpu_req_data = nes_hyper_data;
-  // Only USER1 writes external PRG. CPU work RAM uses cart_cpu_we.
-  wire cart_cpu_req_we = jtag_prg_req && jtag_prg_we;
+  // USER1 writes whole words. Only the resident boot CPU may issue byte stores.
+  wire cart_cpu_req_we = jtag_prg_req ? jtag_prg_we : (flash_loading && nes_hyper_we);
 
   gw_jtag_user1_word_loader #(.MEM_BYTES(32'h00012028), .WORD_ADDR_WIDTH(16), .USE_SYSCLK_TCK(1), .USER1_LOOPBACK(0)) jtag_rom_loader(
     .i_sys_clk(clk_nes), .i_rst(jtag_reset_ppu), .tck_pad_i(1'b0), .tms_pad_i(1'b0), .tdi_pad_i(1'b0), .tdo_pad_o(),
@@ -860,19 +862,20 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
   localparam ENABLE_USER1_ACCESS_PROBE = 0;
 `endif
   NES4KFlashBoot flash_boot(
-    .clk(clk_nes), .reset(jtag_reset_ppu), .calibrated(ps_calib),
+    .clk(clk_nes), .reset(jtag_reset_ppu),
     .cpu_reset(reset_nes), .cpu_addr(cpu_addr), .cpu_we(prg_write), .cpu_data(prg_din),
     .cpu_rd(flash_data), .manager(mapper_flags[31]), .rom_valid(jtag_rom_valid),
     .jtag_hold(jtag_hold), .j_cyc(jtag_wb_cyc), .j_we(jtag_wb_we),
     .j_addr(jtag_wb_addr), .j_data(jtag_wb_wdata), .j_rd(jtag_wb_rdata),
     .j_ack(jtag_wb_ack), .j_error(jtag_wb_error),
-    .b_cyc(bridge_cyc), .b_we(bridge_we), .b_addr(bridge_addr), .b_data(bridge_wr),
+    .b_cyc(bridge_cyc), .bank(flash_bank), .commit(flash_commit),
     .b_rd(bridge_rd), .b_ack(bridge_ack), .b_error(bridge_error),
     .loading(flash_loading), .cs_n(flash_cs_n), .sck(flash_clk),
     .mosi(flash_mosi), .miso(flash_miso));
   NES4KJtagRomBridge #(.ENABLE_DIAGNOSTICS(ENABLE_USER1_DIAGNOSTICS),
                       .ENABLE_ACCESS_PROBE(ENABLE_USER1_ACCESS_PROBE)) jtag_rom_bridge(
-    .clk(clk_nes), .reset(jtag_reset_ppu), .wb_cyc(bridge_cyc), .wb_we(bridge_we), .wb_addr(bridge_addr), .wb_wdata(bridge_wr),
+    .clk(clk_nes), .reset(jtag_reset_ppu), .wb_cyc(bridge_cyc), .wb_we(jtag_wb_we), .wb_addr(jtag_wb_addr), .wb_wdata(jtag_wb_wdata),
+    .boot_busy(flash_loading), .boot_commit(flash_commit), .boot_flags(prg_din),
     .wb_rdata(bridge_rd), .wb_ack(bridge_ack), .wb_error(bridge_error),
     .prg_req(jtag_prg_req), .prg_addr(jtag_prg_addr), .prg_wdata(jtag_prg_wdata), .prg_we(jtag_prg_we),
     .prg_ack_async(cart_cpu_ack), .prg_rdata_async(cart_cpu_req_word),
@@ -891,7 +894,7 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
     .diag_cpu_commit(runtime_cpu_commit_snapshot),
     .diag_sprite_pixel_count(runtime_sprite_pixel_count_snapshot),
     .diag_runtime_flags(runtime_flags_snapshot));
- NES4KMemoryController #(.NROM_PRG(1)) memory(clk, clk27M, cycle,
+ NES4KMemoryController #(.NROM_PRG(0)) memory(clk, clk27M, cycle,
          mem_read_cpu, mem_read_ppu, ppu_write, ppu_addr, ppu_din,
          mem_din_cpu_hyper, mem_din_ppu, cart_cpu_addr, cart_cpu_din, cart_cpu_we, cart_cpu_req,
          reset, breset, clk_hr150, pll_lock,

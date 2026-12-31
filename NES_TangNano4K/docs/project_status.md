@@ -1,3 +1,7 @@
+## 2026-12-30 · V3.1.42 独立 BSRAM 启动 ROM
+
+第 10 块 BSRAM 保存 6502 启动程序和 CRC 表。CPU 从 SPI 读取原有游戏槽，通过 HyperRAM 字节写和 PPU 端口填充游戏内存。实板自动启动 Mario、选槽及三款游戏完整回读、原有 JTAG 直载通过。选槽 0 重载默认游戏约 3.61 秒。最终布线 3,062 Logic、1,798 FF、10 块 BSRAM。未写 Flash，未验收画面和声音，STA 仍有 592 个 setup 违例端点。详见[操作说明](flash_boot.md)及[回归记录](../report/flash_boot_v3.1.42.md)。
+
 ## 2026-12-30 · V3.1.41 外置 Flash 游戏槽
 
 同一位流通过 6502 安装游戏，通过只读加载器启动。Mario、Pig、Balloon 分别写入槽 1～3，逐款从 Flash 加载并回读 18,434 个字通过。选择 Pig 后重配 SRAM，自动载入默认槽 1 的 Mario，完整回读通过。布线后 3,213 Logic、1,789 FF、9 BSRAM，专项仿真与 17 项 Python 单测通过。未写 FPGA 配置 Flash，未做断电和视听验收，全局 STA 仍有 setup 违例。详见[操作说明](flash_boot.md)和[验证记录](../report/flash_boot_v3.1.41.md)。

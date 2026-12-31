@@ -1,6 +1,6 @@
-# Tang Nano 4K NES V3.1.41
+# Tang Nano 4K NES V3.1.42
 
-V3.1.41 在同一个位流中加入外置 SPI Flash 自动加载和 6502 烧录功能。普通游戏仍可通过原有 JTAG 工具直载，无需改写 Flash。参见[操作说明](docs/flash_boot.md)和[构建与测试记录](report/flash_boot_v3.1.41.md)。新增 6502 固件的汇编测试需要 ca65、ld65，路径可在专项脚本中通过 `-Cc65` 指定。
+V3.1.42 使用第 10 块 BSRAM 存放 6502 启动程序，由 CPU 从外置 SPI Flash 加载游戏，兼容 V3.1.41 的镜像与烧录服务。普通游戏仍可通过原有 JTAG 工具直载，无需改写 Flash。参见[操作说明](docs/flash_boot.md)和[构建与测试记录](report/flash_boot_v3.1.42.md)。新增 6502 固件的汇编测试需要 ca65、ld65，路径可在专项脚本中通过 `-Cc65` 指定。
 
 ## 已发布的 V3.1.40
 

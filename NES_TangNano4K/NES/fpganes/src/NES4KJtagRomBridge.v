@@ -5,6 +5,9 @@ module NES4KJtagRomBridge #(
  parameter ENABLE_ACCESS_PROBE = 0
 )(
  input wire clk, input wire reset,
+`ifdef NES_4K_FLASH
+ input wire boot_busy, boot_commit, input wire [7:0] boot_flags,
+`endif
  input wire wb_cyc, input wire wb_we, input wire [31:0] wb_addr, input wire [31:0] wb_wdata,
  output reg [31:0] wb_rdata, output wire wb_ack, output reg wb_error,
  output wire prg_req, output wire [21:0] prg_addr, output wire [31:0] prg_wdata, output wire prg_we,
@@ -89,6 +92,13 @@ module NES4KJtagRomBridge #(
      state <= IDLE;
      wb_error <= 0;
      mapper_flags <= 0; rom_valid <= 0; prg_ack_meta <= 0; prg_ack_sync <= 0;
+`ifdef NES_4K_FLASH
+   end else if (boot_busy) begin
+     state <= IDLE;
+     wb_error <= 0;
+     rom_valid <= boot_commit;
+     mapper_flags <= boot_commit ? {16'b0,boot_flags[7:6],5'b0,boot_flags[0],8'b0} : 0;
+`endif
    end else begin
      case (state)
        IDLE: begin
