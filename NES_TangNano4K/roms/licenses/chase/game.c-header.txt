@@ -1,0 +1,2 @@
+//Chase NES game by Shiru (shiru@mail.ru) 01'12
+//Feel free to do anything you want with this code, consider it Public Domain

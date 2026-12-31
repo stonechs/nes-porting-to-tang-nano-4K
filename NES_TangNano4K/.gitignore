@@ -3,7 +3,17 @@
 __pycache__/
 *.py[cod]
 
-# Local ROM images and USER1-formatted payloads are not repository assets.
-/roms/*.NES
-/roms/*.nes
-/roms/*.payload.bin
+# Keep local games, commerce/, payloads and archives out of Git by default.
+/roms/**
+!/roms/*.md
+!/roms/licenses/
+!/roms/licenses/**/
+!/roms/licenses/**/*.md
+!/roms/licenses/**/*.txt
+!/roms/licenses/**/*.pdf
+
+# Public-domain originals documented in roms/LICENSES.md.
+!/roms/lan_master.nes
+!/roms/lawn_mower.nes
+!/roms/chase.nes
+!/roms/snake.nes
