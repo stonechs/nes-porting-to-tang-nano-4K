@@ -1,4 +1,6 @@
-# Tang Nano 4K NES V3.1.51
+# Tang Nano 4K NES V3.1.52
+
+V3.1.52 源码改用共享 BDD 译码 6502 微码。与 V3.1.51 相比，微码从 145 降至 131 LUT，CPU 子树合计增加 13 LUT。整机布线后少 8 Logic、多 10 CLS，仍使用 10 块 BSRAM。见[微码设计与回归报告](report/microcode_bdd_v3.1.52.md)。本版尚未上板，已发布的 [V3.1.51 下载包](dist/V3.1.51/README.md)保持不变。
 
 V3.1.51 保留 22 位 JTAG 字地址和 4 MiB HyperRAM 直通访问，简化了配置写入选择，JTAG 节省 8 LUT。见[综合与回归结果](report/jtag_meta_v3.1.51.md)。**必须使用新版 `nes_flash.py`，旧版下载工具的 CHR 和配置地址不兼容。** 已安装的游戏和默认目录无需改动。见[地址与验证记录](report/jtag_linear_v3.1.50.md)。
 

@@ -6,6 +6,7 @@
 
 ## 整机验证与版本记录
 
+- [V3.1.52 6502 共享 BDD 微码、整机资源与回归](microcode_bdd_v3.1.52.md)
 - [V3.1.51 USER1 配置写入优化与资源对比](jtag_meta_v3.1.51.md)
 - [V3.1.50 USER1 线性地址、回归与资源变化](jtag_linear_v3.1.50.md)
 - [V3.1.49 Mapper 2、MMC1 与多槽启动](mapper_v3.1.49.md)
