@@ -72,7 +72,7 @@ py -3.12 -B tools/generate_microcode_joint_lut.py NES/fpganes/src/MicroCode.v --
 
 表中各时钟的域内 Fmax 均高于目标。全局 STA 的 setup 违例端点从 618 降至 371，hold 均为 0。跨域路径未逐条复核，未完成时序签核。以上频率不能用来推算 6502 的指令吞吐量。
 
-正式构建生成 `build/V3.1.52/impl/pnr/NES4K.fs`。本次文件 SHA256 为 `7d882c8a1c220cdc8411df78734369e5e40cad7ae47c2bc66383728527526e77`。尚未下载到单板。
+正式构建生成 `build/V3.1.52/impl/pnr/NES4K.fs`。本次文件 SHA256 为 `7d882c8a1c220cdc8411df78734369e5e40cad7ae47c2bc66383728527526e77`。
 
 ## 仿真与生成器测试
 
@@ -89,3 +89,18 @@ py -3.12 -B tools/generate_microcode_joint_lut.py NES/fpganes/src/MicroCode.v --
 | `tests/run_flash_tb.ps1` | Verilator 验证 6502 擦写服务、异常续槽拒绝、64 KiB MMC1 和 256 KiB UxROM 启动及换页、双槽删除、菜单加载、按键复位和 JTAG 回退。删除默认游戏后目录为 `4E344B01`，删除最后一款后为 `FFFFFFFF`。常驻程序启动用例在 11,989,088 拍后装入 65,536 字节 PRG 和 8,192 字节 CHR。 |
 
 从 V3.1.51 的文件重新生成得到与本版一致的 RTL 和可达掩码。分别改动临时副本中的 RTL 和掩码，`--check` 均报告过期并保持文件不变。另用 `--no-dont-care` 在构建目录生成 603 节点的对照版，强制全 1 检查掩码后，Icarus 对 2,048 个组合的完整输出比较全部通过。当前工程使用 451 节点版本。
+
+## 2027-01-01 实板验证
+
+提交 `3758c37`，使用上述位流。Gowin Programmer 通过 FT2CH 通道 0 以 2.5 MHz 识别到一颗 GW1NSR-4C（ID `0x0100981B`）。执行 SRAM Program and Verify，校验成功，User Code `0x00009969` 与位流头一致。未改写 FPGA 配置 Flash 或外置游戏 Flash。
+
+首次按旧记录尝试选择 1 号槽时，有效标记为零。重新读取目录确认 1 号槽头已擦除，现有 10 个游戏，默认槽为 3。随后使用源码版 `nes_flash.py` 和标称 1 MHz 的 USER1 接口，在游戏 CPU 暂停时逐字比对 PRG、初始 CHR、配置和有效标记。释放 CPU 后通过虚拟手柄发送按键并检查 USB3 Video 采集的 640×480 HDMI 画面。
+
+| 游戏 | 启动方式 | Mapper | 一致的 32 位字数 | HDMI 观察 |
+| --- | --- | --- | ---: | --- |
+| Balloon | Flash 槽 3 | 0 | 18,434 | 从标题进入游戏，角色和敌人可见 |
+| 挖地雷 | Flash 槽 12 | 1 | 18,434 | 按 Start 进入棋盘 |
+| 魂斗罗 | Flash 槽 13 | 2 | 34,818 | 出现第一关字幕，继续采集到丛林角色和背景（`jungle.log`、`end.png`，槽 13 状态保持 `0x000DC302`） |
+| Mario | JTAG 临时直载 | 0 | 18,434 | 进入 1-1，向右移动、跳跃、落地，背景随之滚动 |
+
+Mario 运行期间从 USB3 Digital Audio 采样 2 秒，48 kHz、16 位立体声，左右声道去直流后的 RMS 均为 6,543.68，绝对峰值均为 32,768。仅确认存在音频信号，未评价音质。通过 JTAG 软件命令从 Mario 回到菜单，按 Start 启动默认的 Balloon，再按 Start 进入游戏。最后返回菜单，状态为 `flags=0x20000000, valid=False`。本次未按实体复位键，也未做长时间稳定性测试。日志和采集帧仅保存在本地 `build/V3.1.52/board/`。

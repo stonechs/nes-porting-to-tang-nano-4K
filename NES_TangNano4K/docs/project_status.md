@@ -1,6 +1,8 @@
 ## 2027-01-01 · V3.1.52 6502 共享 BDD 微码
 
-从独立 6502 项目移植共享 BDD 译码，针对 4K 实际使用的输出调整变量顺序，保留 OAM 译码时隙、取指时序和备用微码表。16 组候选通过可达状态等价检查。微码、CPU、HyperRAM 整机和 Flash 启动等 7 项回归通过。最终版微码 131 LUT，CPU 子树 471 LUT。整机布线为 3,108 Logic、1,793 Register、2,032 CLS、10 BSRAM。STA 报告 371 个 setup、0 个 hold 违例端点，未上板。见[设计与验证报告](../report/microcode_bdd_v3.1.52.md)。
+从独立 6502 项目移植共享 BDD 译码，针对 4K 实际使用的输出调整变量顺序，保留 OAM 译码时隙、取指时序和备用微码表。16 组候选通过可达状态等价检查。微码、CPU、HyperRAM 整机和 Flash 启动等 7 项回归通过。最终版微码 131 LUT，CPU 子树 471 LUT。整机布线为 3,108 Logic、1,793 Register、2,032 CLS、10 BSRAM。STA 报告 371 个 setup、0 个 hold 违例端点。
+
+提交 `3758c37` 的位流通过实板 SRAM 编程校验。Flash 启动 Balloon、挖地雷、魂斗罗，JTAG 临时加载 Mario，四款均通过回读和 HDMI 画面检查。已验证由游戏返回菜单并用 Start 启动默认游戏，未改写 Flash。见[设计与验证报告](../report/microcode_bdd_v3.1.52.md)。
 
 ## 2026-12-31 · V3.1.51 USER1 配置写入优化
 
