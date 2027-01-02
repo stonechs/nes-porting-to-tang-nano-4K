@@ -35,7 +35,7 @@
 
 module NES_TN4K(
         input           clk27M,
-        input           menu_key_n, down_key_n,
+        input           left_key_n, right_key_n,
         input           flash_miso,
         output          flash_cs_n, flash_clk, flash_mosi,
         // VGA output vga_vo, output vga_ho, output vga_ro, output vga_go, output vga_bo,
@@ -1076,7 +1076,7 @@ sd_controller	sd1 (
 
   NES4KVirtualPad virtual_pad(
       .clk(clk_nes), .reset(jtag_reset_ppu),
-      .menu_key_n(menu_key_n), .down_key_n(down_key_n),
+      .left_key_n(left_key_n), .right_key_n(right_key_n), .frame_tick(ppu_frame_start),
       .menu_active(menu_active), .loading(flash_loading),
       .manager(jtag_mapper_flags[31]), .host_hold(jtag_hold),
       .jtag_buttons(jtag_pad_state), .virtual_pad_state(virtual_pad_state),

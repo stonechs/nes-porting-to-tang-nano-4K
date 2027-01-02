@@ -52,13 +52,12 @@ poll:
     and pad
     ldx pad
     stx lastpad
-    ldx count
+    ldy count
     beq poll
-    cmp #2
+    cpx #3                   ; A+B together, with at least one new edge
     bne :+
-    lda pad
-    cmp #2
-    bne poll
+    and #3
+    beq poll
     jmp ask_delete
 :   tax
     and #8                   ; Start
@@ -319,8 +318,8 @@ continuation:
 title_done:
     rts
 
-; Only enter from a single B edge. The selected row stays visible.
-; Require a full release before accepting a separate A press.
+; Release the A+B chord, then confirm with a separate A press and release.
+; Another chord (including a reset attempt) cannot confirm a deletion.
 target = $0c
 sector = $0d
 fallback = $0e
@@ -345,7 +344,14 @@ confirm:
     jsr keys
     beq confirm
     cmp #1
+    bne cancel_delete
+confirm_a:
+    jsr keys
     beq delete_slot
+    cmp #1
+    beq confirm_a
+cancel_delete:
+    sta lastpad
     jsr show_help
     jsr scroll
     jmp poll
@@ -494,9 +500,9 @@ read_status:
     rts
 
 labels: .byte "NES   GAME SELECT     ",0
-help:   .byte "UP/DOWN START PLAY X DEL",0
+help:   .byte "UP/DN START PLAY A+B DEL",0
 question: .byte "DELETE ",0
-choices: .byte "? Z YES  X NO  ",0
+choices: .byte "? A YES  B NO  ",0
 error_msg: .byte "DELETE FAILED  PRESS KEY",0
 empty:  .byte "NO GAMES FOUND",0
 deselect:

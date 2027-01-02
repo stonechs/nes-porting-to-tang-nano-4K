@@ -18,7 +18,7 @@ module NES4KSpiPort(
     );
 endmodule
 
-// A CPU warm boot passes a slot. The left key in a game requests the cold menu.
+// A CPU warm boot passes a slot. A two-key reset requests the cold menu.
 // The slot travels in CPU zero page $02. The cartridge tag is for reporting.
 module NES4KFlashBoot #(parameter POWER_ON_BOOT=1) (
     input wire clk, reset, cpu_reset, relinquish, input wire [15:0] cpu_addr,
@@ -45,12 +45,12 @@ module NES4KFlashBoot #(parameter POWER_ON_BOOT=1) (
     wire enter = menu_request || (!loading && !cpu_data[7]);
     wire publish = loading && io_write && regno==5;
     assign meta_we = restart || publish || relinquish;
-    assign meta_valid = !relinquish && restart && loading && !cpu_data[5];
+    assign meta_valid = !relinquish && !menu_request && restart && loading && !cpu_data[5];
     // Publishing bit 7 marks the interactive menu. A loader can now take
     // ownership without interrupting an in-progress PRG/CHR copy.
     assign meta_data = relinquish ? 0 :
-                       publish ? {1'b0,~cpu_data[7],cpu_data[7],7'b0,cpu_data[5:0],16'b0} :
                        menu_request ? 32'h40000000 : // clear manager, ignore stale $02
+                       publish ? {1'b0,~cpu_data[7],cpu_data[7],7'b0,cpu_data[5:0],16'b0} :
                        enter ? 32'hc0000000 :
                        meta_valid ? {10'b0,cart_tag,cpu_data[7:6],3'b0,cpu_data[2:0],6'b0,cpu_data[4:3]} : 0;
     always @(posedge clk) begin

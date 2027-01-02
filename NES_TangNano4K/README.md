@@ -1,6 +1,8 @@
-# Tang Nano 4K NES V3.1.53
+# Tang Nano 4K NES V3.1.54
 
-**V3.1.53 可以用板载按键选游戏。** 元件面朝上、USB-C 在上时，菜单中按右键向下移动一项，按左键启动选中的游戏。游戏中左键返回菜单，右键无操作。虚拟手柄仍可使用。见[按键说明](docs/flash_boot.md)和[验证记录](report/menu_keys_v3.1.53.md)。
+**V3.1.54 的两颗板载按键在菜单和游戏中使用同一套映射。** USB-C 在上时，左、右键短按为 A、B，单独长按 5 秒为 Start、Select。双击并按住左键交替发出左、右，双击并按住右键交替发出上、下。两键一起按满 10 秒复位回菜单。
+
+选游戏时用右键双击并按住移动光标，松开后长按左键 5 秒启动。**同时按 A+B 打开删除提示，松开后单按并松开 A 永久删除，按 B 取消。** PC 手柄操作相同。见[按键说明](docs/flash_boot.md)和[验证记录](report/pad_gestures_v3.1.54.md)。
 
 V3.1.52 源码改用共享 BDD 译码 6502 微码。与 V3.1.51 相比，微码从 145 降至 131 LUT，CPU 子树合计增加 13 LUT。整机布线后少 8 Logic、多 10 CLS，仍使用 10 块 BSRAM。实板已验证 Balloon、挖地雷、魂斗罗和 Mario 的启动与基本操作，见[微码设计与回归报告](report/microcode_bdd_v3.1.52.md)。已发布的 [V3.1.51 下载包](dist/V3.1.51/README.md)保持不变。
 
@@ -20,7 +22,7 @@ py -3.12 -B tools/flash/nes_flash.py load .\roms\game.nes
 
 在解压目录运行 `py -3.12 .\nes_flash.py load game.nes` 临时试玩，或用 `py -3.12 .\nes_flash.py install game.nes` 安装到外置 Flash。请勿直接执行 `load_rom_user1.py`。完整包已包含 6502 服务程序 `service.bin`，无需自行汇编。
 
-**游戏中按 USB-C 左侧的板载按钮即可复位回菜单。** 元件面朝上，USB-C 在上，HDMI 在下。无需关闭虚拟手柄。当前游戏进度会丢失。见[按键验证记录](report/flash_boot_v3.1.48.md)。
+**以下按键仅适用于 V3.1.51 下载包。** 游戏中按 USB-C 左侧的板载按钮即可复位回菜单。当前游戏进度会丢失。见[按键验证记录](report/flash_boot_v3.1.48.md)。
 
 安装游戏时可省略槽号，工具会自动查找第一个完全空白的游戏区。用 `py -3.12 -B tools/flash/nes_flash.py list` 查看已有游戏。菜单中用 ↑/↓ 选择、Enter 启动。按 X 请求删除，松开后按 Z 确认或 X 取消。V3.1.46 的 N4K1 游戏无需重装。见[使用说明](docs/flash_boot.md)与[实板报告](report/flash_boot_v3.1.47.md)。
 

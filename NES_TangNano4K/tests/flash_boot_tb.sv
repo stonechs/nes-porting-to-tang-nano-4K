@@ -10,22 +10,28 @@ module flash_boot_tb;
     wire menu=busy && flags[29];
     wire deny=busy && !meta_read;
     reg [7:0] buttons=0;
-    reg menu_key_n=1,down_key_n=1;
+    reg left_key_n=1,right_key_n=1,frame_tick=0;
     wire [7:0] virtual_pad_state;
     wire menu_request;
     integer returns=0;
-    // Two synchronizer stages followed by one register, no frame qualification.
+    // Keep real thresholds but accelerate the 60 Hz tick for the CPU test.
+    task automatic frames(input integer count);
+        repeat(count) begin
+            frame_tick=1; @(negedge clk);
+            frame_tick=0; @(negedge clk);
+        end
+    endtask
     task automatic sample_key(input bit left, input bit right=0);
         begin
-            @(negedge clk); menu_key_n=!left; down_key_n=!right;
+            @(negedge clk); left_key_n=!left; right_key_n=!right;
             repeat(3) @(negedge clk);
         end
     endtask
     wire [7:0] pad;
     wire strobe;
     wire [1:0] clocks;
-    NES4KVirtualPad virtual_pad(.clk(clk),.reset(reset),.menu_key_n(menu_key_n),
-        .down_key_n(down_key_n),.menu_active(menu),.loading(busy),.manager(flags[31]),
+    NES4KVirtualPad virtual_pad(.clk(clk),.reset(reset),.left_key_n(left_key_n),
+        .right_key_n(right_key_n),.frame_tick(frame_tick),.menu_active(menu),.loading(busy),.manager(flags[31]),
         .host_hold(hold),.jtag_buttons(buttons),.virtual_pad_state(virtual_pad_state),
         .menu_request(menu_request));
     NES4KJoypadPort port(.clk(clk),.reset(reset),.controller1_buttons(virtual_pad_state),
@@ -205,7 +211,7 @@ module flash_boot_tb;
     wire [7:0] game_byte = game_word[haddr[1:0]*8 +: 8];
     always @(posedge clk) begin
         if (dut.menu_request) begin
-            if (busy || flags[31] || hold || !commit || sys_valid || sys_flags!=32'h40000000)
+            if ((busy && !menu) || flags[31] || hold || !commit || sys_valid || sys_flags!=32'h40000000)
                 $fatal(1,"unsafe menu request");
             returns=returns+1;
         end
@@ -302,8 +308,8 @@ module flash_boot_tb;
         if (banked) begin
             if (ram[4]!=(corrupt ? 0 : 1)) $fatal(1,"bad chain scan %d",ram[4]);
             if (delete_test) begin
-                press(2);
-                buttons=1; wait(!menu);buttons=0;
+                press(3);
+                buttons=1; repeat(200000) @(negedge clk); buttons=0; wait(!menu);
                 wait(menu);
                 if (ram[4] || erase_count!=22 || !(&chain_erased) || program_count)
                     $fatal(1,"incomplete multi-slot delete");
@@ -339,24 +345,41 @@ module flash_boot_tb;
         end
         if(delete_test) begin
             if(ram[4]!=(last_game?1:9) || ram[5]!=(last_game?0:8)) $fatal(1,"bad selected row");
-            press(3); // simultaneous A+B must not confirm
-            press(2);press(2); // request and cancel
+            press(2); press(1); // B alone must not open a prompt
+            press(3); press(2); // request and cancel
+            press(3); press(3); // a second chord cannot confirm
             if(erase_count || !menu || wel) $fatal(1,"cancel changed flash");
+            sample_key(1,1); repeat(350000) @(negedge clk);
+            frames(599);
+            if(returns || erase_count || !menu || wel) $fatal(1,"unsafe held chord");
+            frames(1);
+            if(returns!=1 || !busy || menu || wel) $fatal(1,"menu reset failed");
+            wait(menu); sample_key(0); repeat(250000) @(negedge clk);
+            if(erase_count || wel) $fatal(1,"reset erased game");
             if(!last_game) begin
                 bad_id=1;
-                press(2);press(1);
+                press(3);
+                buttons=1; repeat(200000) @(negedge clk); buttons=0;
+                // Confirmation commits on A release. Wait for the ID check
+                // and the fault screen's all-released poll before pressing Start.
+                wait(!menu); wait(menu);
+                repeat(250000) @(negedge clk);
                 if(erase_count || !menu || wel) $fatal(1,"unknown ID allowed");
                 bad_id=0;
                 press(8); // acknowledge error
                 repeat(450000) @(negedge clk);
                 wait(menu);
             end
-            press(2);
+            sample_key(0,1); repeat(150000) @(negedge clk);
+            sample_key(1,1); repeat(250000) @(negedge clk);
+            sample_key(0); repeat(250000) @(negedge clk);
             if(erase_count || !menu || wel) $fatal(1,"erase before confirmation");
-            buttons=1;wait(!menu);buttons=0;
+            sample_key(1); repeat(200000) @(negedge clk);
+            if(!menu || wel) $fatal(1,"erase before A release");
+            sample_key(0); wait(!menu);
             wait(erase_count==1);
-            sample_key(1); sample_key(1); sample_key(0); sample_key(0);
-            if (returns || !busy || menu) $fatal(1,"interrupted erase");
+            sample_key(1,1); frames(601); sample_key(0);
+            if (returns!=1 || !busy || menu) $fatal(1,"interrupted erase");
             wait(menu);
             if(erase_count!=12 || erased!=11'h7ff || !cs || wel) $fatal(1,"erase failed");
             if(last_game) begin
@@ -370,29 +393,37 @@ module flash_boot_tb;
         if (loaded || flags!='h20000000 || ram[4]!=9 || ram[5]!=8 || !cs)
             $fatal(1,"bad menu count/default: %h %d %d",flags,ram[4],ram[5]);
         if (!menu_chr) $fatal(1,"font not installed");
-        sample_key(0,1);
-        if (virtual_pad_state!=8'h20) $fatal(1,"right key is not Down");
+        sample_key(0,1); frames(4);
+        if (virtual_pad_state!=2) $fatal(1,"right tap did not send B");
+        repeat(150000) @(negedge clk);
+        sample_key(0); frames(5); sample_key(0,1); frames(9);
+        if (virtual_pad_state!=8'h10) $fatal(1,"first right double hold is not Up");
         repeat(500000) @(negedge clk);
-        if (ram[5]!=0 || !menu || !title_seen) $fatal(1,"down wrap/page/name %d %b",ram[5],title_seen);
+        if (ram[5]!=7 || !menu || !title_seen) $fatal(1,"up page/name %d %b",ram[5],title_seen);
         sample_key(0);
-        if (virtual_pad_state!=0) $fatal(1,"Down did not release");
+        if (virtual_pad_state!=0) $fatal(1,"Up did not release");
         repeat(150000) @(negedge clk);
-        sample_key(0,1);
-        repeat(300000) @(negedge clk);
-        if (ram[5]!=1) $fatal(1,"second Down did not advance exactly one row");
-        sample_key(0); sample_key(0);
+        sample_key(0,1); frames(4); sample_key(0); frames(3);
+        sample_key(0,1); frames(9);
+        if (virtual_pad_state!=8'h20) $fatal(1,"second right double hold is not Down");
+        repeat(500000) @(negedge clk);
+        if (ram[5]!=8) $fatal(1,"Down did not advance exactly one row");
+        sample_key(0);
         repeat(150000) @(negedge clk);
-        press(8'h10);
+        press(8'h20);
+        if (ram[5]!=0) $fatal(1,"Down did not wrap");
         buttons='h10;
         repeat(400000) @(negedge clk);
         if (ram[5]!=8 || !menu) $fatal(1,"up wrap or repeat %d",ram[5]);
         buttons=0;
         repeat(150000) @(negedge clk);
-        sample_key(1);
+        sample_key(1); frames(299);
+        if (virtual_pad_state!=1 || !menu) $fatal(1,"early Start");
+        frames(1);
         if (virtual_pad_state!=8'h08) $fatal(1,"left key is not Start");
         wait(!menu);
         if (!busy || flags!='h403f0000) $fatal(1,"Start failed");
-        $display("PASS physical Down, wrap/page, hold, second Down, virtual Up and physical Start");
+        $display("PASS double-hold Up/Down, page, wrap, single B and 5s Start");
         sample_key(1); sample_key(1);
         if(returns) $fatal(1,"interrupted game load");
         wait(!busy);
@@ -409,16 +440,18 @@ module flash_boot_tb;
         sample_key(1); sample_key(1);
         sample_key(0); sample_key(0);
         sample_key(0,1);
-        if (virtual_pad_state!=0) $fatal(1,"right key reached the game");
+        if (virtual_pad_state!=2) $fatal(1,"right key did not send B");
         sample_key(0); sample_key(0);
         if(returns || busy || !loaded) $fatal(1,"queued Start or right key reset");
         ram[2]=63; buttons=8; // stale slot and Start must not auto-launch
-        sample_key(1);
+        sample_key(1,1); frames(599);
+        if (returns || busy || !loaded) $fatal(1,"early reset");
+        frames(1);
         if(returns!=1 || !busy || loaded || !cpu_reset || flags!='h40000000)
             $fatal(1,"key did not reset NES to boot ROM");
         writes=0;chr_count=0;menu_chr=0;
         wait(menu);
-        sample_key(1);sample_key(1);
+        sample_key(1,1);frames(601);
         buttons=0;
         repeat(3) @(negedge clk);
         if (virtual_pad_state) $fatal(1,"held reset became Start");
@@ -426,10 +459,10 @@ module flash_boot_tb;
         if(!menu || loaded || !menu_chr || flags!='h20000000 || ram[4]!=9 || ram[5]!=8 ||
            !cs || erase_count || program_count || returns!=1) $fatal(1,"menu not restored");
         sample_key(0);sample_key(0);
-        $display("PASS game -> key reset -> menu, held Start, ignored right key, blocked copy");
+        $display("PASS game -> 10s chord -> menu, held Start, B, blocked copy");
         hold=1;
         repeat(12) @(negedge clk);
-        sample_key(1);sample_key(1);
+        sample_key(1,1);frames(601);
         if(busy || returns!=1) $fatal(1,"interrupted host HOLD");
         sample_key(0);sample_key(0);
         access('h802020,'h4e344b3f,1,1);
@@ -459,7 +492,7 @@ module flash_boot_tb;
         access('h802000,'h8100,1,0);access('h802004,'h4c53454e,1,0);
         if(!loaded || flags!='h8100) $fatal(1,"JTAG fallback");
         hold=0;
-        sample_key(0);sample_key(0);sample_key(1);sample_key(1);
+        sample_key(0);sample_key(1,1);frames(600);
         wait(menu);
         if(returns!=2 || loaded || flags!='h20000000 || ram[4]!=0)
             $fatal(1,"JTAG game did not return to empty menu");

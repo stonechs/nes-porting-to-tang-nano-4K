@@ -18,7 +18,7 @@ module nes4k_virtual_controller_tb;
   wire [7:0] joypad_bits, joypad_bits2;
   wire [1:0] last_joypad_clock;
   wire [7:0] live_buttons;
-  reg left_n = 1, right_n = 1, menu = 0, loading = 0, hold = 0;
+  reg left_n = 1, right_n = 1, menu = 0, loading = 0, hold = 0, frame_tick = 0;
   wire menu_request;
 
   always #5 clk = ~clk;
@@ -39,7 +39,7 @@ module nes4k_virtual_controller_tb;
   );
 
   NES4KVirtualPad virtual_pad (
-    .clk(clk), .reset(reset), .menu_key_n(left_n), .down_key_n(right_n),
+    .clk(clk), .reset(reset), .left_key_n(left_n), .right_key_n(right_n), .frame_tick(frame_tick),
     .menu_active(menu), .loading(loading), .manager(1'b0), .host_hold(hold),
     .jtag_buttons(pad_state), .virtual_pad_state(live_buttons),
     .menu_request(menu_request)
@@ -129,7 +129,36 @@ module nes4k_virtual_controller_tb;
     end
   endtask
 
-  integer index;
+  integer index, resets = 0;
+  always @(posedge clk) if (menu_request) resets <= resets + 1;
+
+  task automatic keys(input [1:0] state);
+    @(negedge clk);
+    {right_n,left_n} = ~state;
+    repeat (3) @(negedge clk);
+  endtask
+
+  task automatic frames(input integer count);
+    @(negedge clk); // align even when called just after a strobe or JTAG update
+    repeat (count) begin
+      frame_tick = 1; @(negedge clk);
+      frame_tick = 0; @(negedge clk);
+    end
+  endtask
+
+  task automatic check_pad(input [7:0] expected);
+    if (live_buttons !== expected)
+      $fatal(1,"pad mismatch at %t: expected %h got %h", $time, expected, live_buttons);
+  endtask
+
+  task automatic double_hold(input [1:0] key, input [7:0] expected);
+    keys(key); frames(4); keys(0); frames(6); keys(key); frames(8);
+    check_pad({6'b0,key});
+    frames(1); check_pad(expected);
+    frames(320); check_pad(expected);
+    keys(0); check_pad(0);
+  endtask
+
   initial begin
     repeat (4) @(posedge clk);
     @(negedge clk);
@@ -156,30 +185,73 @@ module nes4k_virtual_controller_tb;
     if (joypad_bits2 !== 8'h00)
       $fatal(1, "Player 2 should remain released");
     send_pad_command(8'h00);
-    @(negedge clk); loading = 1; menu = 1;
+    @(negedge clk);
     // A single-clock input pulse must survive synchronization without filtering.
     right_n = 0;
     @(negedge clk); right_n = 1;
     repeat (2) @(negedge clk);
-    if (live_buttons !== 8'h20) $fatal(1, "Down pulse was filtered");
+    check_pad(8'h02);
     @(negedge clk);
-    if (live_buttons !== 0) $fatal(1, "Down pulse was stretched");
+    check_pad(0);
+    frames(19);
     left_n = 0;
     repeat (3) @(negedge clk);
-    if (live_buttons !== 8'h08 || menu_request) $fatal(1, "menu Start");
+    check_pad(8'h01);
     send_pad_command(8'h89);
     latch_buttons(8'h89);
     @(negedge clk); left_n = 1; right_n = 0;
     repeat (3) @(negedge clk);
-    if (live_buttons !== 8'ha9 || joypad_bits !== 8'h89)
-      $fatal(1, "board release lost PC Start or changed a serial snapshot");
+    if (live_buttons !== 8'h8b || joypad_bits !== 8'h89)
+      $fatal(1, "board release lost PC A or changed a serial snapshot");
     send_pad_command(8'h00);
-    latch_buttons(8'h20);
+    latch_buttons(8'h02);
     @(negedge clk); hold = 1;
     repeat (3) @(negedge clk); hold = 0;
     repeat (3) @(negedge clk);
-    if (live_buttons !== 0) $fatal(1, "held Down replayed after HOLD");
-    $display("PASS: unfiltered board keys, shared virtual pad, overlapping USER1 and snapshot");
+    check_pad(0);
+    keys(0);
+    double_hold(1,8'h40);
+    double_hold(2,8'h10);
+    double_hold(1,8'h80);
+    double_hold(2,8'h20);
+    double_hold(1,8'h40);
+    double_hold(2,8'h10);
+    // A second tap without a hold must not consume the next direction.
+    keys(1); frames(2); keys(0); frames(3); keys(1); frames(8); keys(0);
+    double_hold(1,8'h80);
+    // A late second press is an ordinary hold, not a double tap.
+    keys(1); frames(2); keys(0); frames(18); keys(1);
+    frames(299); check_pad(1); frames(1); check_pad(8'h08);
+    frames(301); check_pad(8'h08);
+    keys(0); check_pad(0);
+    keys(2); frames(299); check_pad(2); frames(1); check_pad(8'h04);
+    keys(0); check_pad(0);
+    // Horizontal movement and firing B can overlap.
+    keys(1); frames(3); keys(0); frames(2); keys(1); frames(9);
+    keys(3); check_pad(8'h42); keys(1); check_pad(8'h40); keys(0);
+    frames(20);
+    keys(1); frames(260); keys(3); frames(300); check_pad(3);
+    frames(299); check_pad(3);
+    if (resets != 0) $fatal(1, "reset before 600 consecutive frames");
+    keys(2); frames(1); keys(3); frames(599);
+    if (resets != 0) $fatal(1, "interrupted chord accumulated time");
+    frames(1); check_pad(0); frames(605);
+    if (resets != 1) $fatal(1, "reset must fire once per chord");
+    keys(0); menu=1; loading=1;
+    // The serial port sees the same A+B regardless of source. Only the
+    // physical pins can initiate a reset, even after 600 ticks of PC A+B.
+    send_pad_command(3); frames(601); latch_buttons(3);
+    if (resets != 1) $fatal(1, "PC A+B reset the console");
+    send_pad_command(1); keys(2); latch_buttons(3);
+    keys(0); send_pad_command(0); frames(19);
+    keys(2); check_pad(2); frames(4); keys(0); frames(3);
+    keys(2); frames(9); check_pad(8'h10); keys(0);
+    keys(1); check_pad(1); frames(300); check_pad(8'h08);
+    keys(0); keys(3); check_pad(3); latch_buttons(3); frames(600);
+    if (resets != 2) $fatal(1, "menu chord did not reset");
+    hold=1; frames(610); hold=0; frames(610);
+    if (resets != 2) $fatal(1, "reset during/after HOLD");
+    $display("PASS: A/B, double hold L/R and U/D, 5s Start/Select, 10s simultaneous reset");
     $display("PASS: USER1 button opcode, independent pad register, latch and NES serial order");
     $finish;
   end

@@ -74,9 +74,9 @@ wire [7:0] controller1_live =
 
 在现有 strobe 锁存位置，把 `joypad_bits` 载入 `controller1_live`。随后保留已有的移位过程。这样 JTAG 状态在一次手柄读取过程中变化时，不会改变正在移出的快照，只会在下一次 NES 锁存手柄时生效。
 
-从 V3.1.53 起，[NES4KVirtualPad](../NES/fpganes/src/NES4KJoypadPort.v) 每个 PPU 时钟将 JTAG 的 8 位状态和菜单按键按位 OR，整体写入 `virtual_pad_state`。菜单中，板载左键 USR_KEY_2 对应 Start（bit 3），右键 USR_KEY_1 对应 Down（bit 5）。PC 键位由 USER1 独立保存，板载键松开不会清除 PC 仍按住的同名键。6502 照常经 `$4016` 读取手柄快照。
+V3.1.54 的 [NES4KVirtualPad](../NES/fpganes/src/NES4KJoypadPort.v) 在 FPGA 中识别板载按键手势。每个 PPU 时钟将识别出的 8 位状态和 USER1 保存的 PC 状态按位 OR，整体写入 `virtual_pad_state`。松开任一来源的按键不会清除另一来源仍按住的同名键。菜单和游戏只通过 `$4016` 读取同一份手柄快照，无法区分来源。
 
-输入使用两级寄存器同步，无消抖或脉冲展宽。进入游戏后，板载键不再写入手柄按键位，左键单独发出[返回菜单请求](flash_boot.md)，右键无操作。启动、返回菜单或主机接管期间持续按住的按键，须松开后才能再次触发。菜单沿用原有的按下沿检测。
+两级寄存器同步低有效输入，不做消抖。两个 `NES4KPadAxis` 独立计算短按时长、松开间隔和第二次按住的时间，使用同步到 PPU 域的 60 Hz HDMI 帧脉冲。第一次按下不足 18 帧，松开后不足 18 帧再次按下，第二次保持 9 帧转为方向。仅在有效方向松开时翻转下一次方向。独立长按计数在组合变化时清零。单键满 300 帧转为 Start 或 Select，已识别的方向优先。两颗实体键连续重叠 600 帧产生一次硬件复位请求。PC 的 A+B 组合只产生手柄输入，不复位。详见[操作说明](flash_boot.md)。
 
 ## 6. PC 工具行为与按键状态
 
