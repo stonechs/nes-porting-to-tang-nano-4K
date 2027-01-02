@@ -5,9 +5,12 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+import subprocess
+import sys
 import time
 import tkinter as tk
 from pathlib import Path
+from tkinter import messagebox
 
 
 DEFAULT_DLL = Path(
@@ -15,6 +18,7 @@ DEFAULT_DLL = Path(
 )
 IR_USER1 = 0x42
 OP_SET_PAD_STATE = 0x07
+TITLE = "Tang Nano 4K NES 虚拟手柄"
 
 KEY_BITS = {
     "z": 0,
@@ -277,27 +281,46 @@ class VirtualController:
         self.root.destroy()
 
 
+def launch_windowed() -> bool:
+    """Let a console launcher exit without hiding a shared terminal."""
+    exe = Path(sys.executable)
+    if sys.platform != "win32" or exe.name.lower() != "python.exe":
+        return False
+    pythonw = exe.with_name("pythonw.exe")
+    if not pythonw.is_file():
+        raise FileNotFoundError(f"找不到无控制台解释器：{pythonw}")
+    subprocess.Popen(
+        [str(pythonw), "-B", str(Path(__file__).resolve()), *sys.argv[1:]],
+        creationflags=subprocess.CREATE_NO_WINDOW,
+    )
+    return True
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ftd2xx", type=Path, default=DEFAULT_DLL)
     parser.add_argument("--channel", type=int, choices=(0, 1), default=0)
     args = parser.parse_args()
-    if not args.ftd2xx.is_file():
-        parser.error(f"FTD2XX DLL not found: {args.ftd2xx}")
-
-    dev = FTDI(args.ftd2xx, args.channel)
+    dev = None
     try:
+        if launch_windowed():
+            return 0
+        if not args.ftd2xx.is_file():
+            raise FileNotFoundError(f"找不到 FTD2XX DLL：{args.ftd2xx}")
+        dev = FTDI(args.ftd2xx, args.channel)
         configure_mpsse(dev)
         tap_reset(dev)
         select_ir(dev, IR_USER1)
         root = tk.Tk()
-        root.title("Tang Nano 4K NES 虚拟手柄")
+        root.title(TITLE)
         root.resizable(False, False)
         VirtualController(root, dev)
         root.mainloop()
-    except Exception:
-        dev.close()
-        raise
+    except Exception as exc:
+        if dev is not None:
+            dev.close()
+        messagebox.showerror(TITLE, f"虚拟手柄启动失败。\n{exc}")
+        return 1
     return 0
 
 

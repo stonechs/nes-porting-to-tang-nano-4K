@@ -1,3 +1,7 @@
+## 2027-01-02 · V3.1.56 虚拟手柄无控制台启动
+
+PC 端新增 [双击入口](../tools/virtual_controller.pyw)，原有 [Python 脚本](../tools/virtual_controller.py) 也会在访问 JTAG 前自动切换到同目录的 pythonw，启动失败弹窗提示。手柄单元测试 8 项和工具回归 33 项通过。Windows Python 3.12 下用模拟 FTDI 和隐藏的真实 Tk 窗口检查 py、python、pyw、pythonw 四种启动方式，均只创建一个手柄窗口，运行时无控制台，通道和带空格的 DLL 路径保持不变。未占用单板。RTL 和启动程序无修改，沿用 V3.1.55 位流，未重新构建或下载。
+
 ## 2027-01-02 · V3.1.55 三击换向
 
 双击按住重复当前方向，三击切换并记住新方向。单次长按 3 秒触发 Start 或 Select，方向长按保持不变。启动 ROM 与 V3.1.54 一致。手柄双仿真、5 项 Python 测试、3 项 6502 菜单回归和整机构建通过。布线后 3,182 Logic、1,835 Register、2,059 CLS、10 BSRAM。全局 STA 报告 614 个 setup、0 个 hold 违例端点。尚未上板。见[验证报告](../report/pad_gestures_v3.1.55.md)。

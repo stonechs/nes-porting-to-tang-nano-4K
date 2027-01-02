@@ -90,7 +90,9 @@ PC 工具实现于 `tools/virtual_controller.py`，使用 Python 标准库 Tkint
 
 采用“只在变化时发送”时，若进程突然崩溃、USB 线拔出或最后一条松开命令未送达，FPGA 会继续保留最后一次收到的状态。失焦释放和正常退出释放可处理常见情况，进程崩溃无法主动发送命令。若需要覆盖这种异常，需增加 JTAG 心跳和 FPGA 超时清零。心跳会产生定期 JTAG 流量，与严格的变化触发策略不同，可作为后续可选增强。
 
-键盘监听限定在虚拟手柄小窗口获得焦点时。按键监听只跟踪上述八个键。工具目前需要 Windows Python、Tkinter 和 Gowin Programmer 随附的 `ftd2xx.dll`。从仓库根目录运行 `py -3 .\NES_TangNano4K\tools\virtual_controller.py --channel 0`。若需在其他应用运行时也控制 NES，可后续增加系统级键盘钩子及其退出清理。
+键盘监听限定在虚拟手柄小窗口获得焦点时，只跟踪上述八个键。工具需要 Windows Python、Tkinter 和 Gowin Programmer 随附的 `ftd2xx.dll`。
+
+从 V3.1.56 起，双击 [virtual_controller.pyw](../tools/virtual_controller.pyw) 可直接打开手柄窗口。它调用同目录的 [virtual_controller.py](../tools/virtual_controller.py)。也可从仓库根目录运行 `py -3.12 .\NES_TangNano4K\tools\virtual_controller.py --channel 0`。脚本会在连接 JTAG 前交给同一 Python 安装目录下的 `pythonw.exe`，保留 `--channel` 和 `--ftd2xx` 参数，已有终端可以继续使用。连接失败时弹窗显示原因。Windows 双击 `.py` 时可能在脚本开始执行前短暂显示控制台，使用 `.pyw` 可避免。
 
 ## 7. 建议的验证
 

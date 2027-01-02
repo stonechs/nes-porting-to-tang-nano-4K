@@ -28,10 +28,10 @@ Mapper 1 和 2 要求 iNES 头的 CHR 数量为 0。没有新增 PPU 外存访�
 
 ![实板 HDMI 菜单，7 个游戏，默认选中 1 号槽](screenshots/boot_menu_v3.1.47.png)
 
-在 `NES_TangNano4K` 目录执行以下命令打开虚拟手柄。让手柄窗口保持焦点。
+双击 [virtual_controller.pyw](../tools/virtual_controller.pyw) 直接打开手柄窗口。也可以在 `NES_TangNano4K` 目录执行以下命令。让手柄窗口保持焦点。
 
 ~~~powershell
-py -3.12 -B dist/V3.1.40/virtual_controller.py
+py -3.12 -B tools/virtual_controller.py
 ~~~
 
 V3.1.55 在菜单和游戏中使用同一份手柄状态。元件面朝上，USB-C 在上、HDMI 在下。

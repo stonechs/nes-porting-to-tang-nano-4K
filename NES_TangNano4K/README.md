@@ -1,4 +1,6 @@
-# Tang Nano 4K NES V3.1.55
+# Tang Nano 4K NES V3.1.56
+
+**双击 [virtual_controller.pyw](tools/virtual_controller.pyw) 即可打开虚拟手柄，不弹出控制台。** 请把它和 [virtual_controller.py](tools/virtual_controller.py) 放在一起。原来的 `.py` 也可单独使用，启动后自动切换到无控制台模式。Windows 双击 `.py` 时可能先闪一下黑框。本次只更新 PC 工具，使用 V3.1.55 位流即可。
 
 **V3.1.55 双击按住保持当前方向，三击才换向。** USB-C 在上时，左键控制左右，初始向左。右键控制上下，初始向上。左、右键短按为 A、B，单次按住 3 秒为 Start、Select。双击后一直按住只输出方向。两键一起按满 10 秒复位回菜单。
 
