@@ -43,4 +43,13 @@ PPU 时钟目标 5.357 MHz，报告 Fmax 10.153 MHz。全局 STA 仍有 614 个 
 - [手柄测试](../tests/nes4k_virtual_controller_tb.sv)经 Icarus 和 Verilator 验证通过。覆盖双击重复、三击换向和切回、左右独立、第二次按下 8/9 帧、间隔 17/18 帧、长按 179/180 帧、方向长按、双键复位、JTAG 合并与串行锁存。
 - Python 3.12 运行 `tests/test_virtual_controller.py`，5 项通过。
 - [6502 菜单仿真](../tests/flash_boot_tb.sv)的常规启动、删除默认游戏、删除最后一个游戏共 3 项通过。常规用例检查光标从索引 8 连续上移至 7、6，三击换向至 7，再次双击至 8。左键双击持续 200 帧未启动，单次长按至第 180 帧才发出 Start。日志在 `build/V3.1.55/flash-regression/`。
-- 本版未下载至实板，未写入配置 Flash 或游戏 Flash。
+
+## 实板验证
+
+2027-01-02，Tang Nano 4K（GW1NSR-4C，ID `0x0100981B`）。使用提交 `ae6b76c` 对应的 V3.1.55 位流。V3.1.56（`f549457`）仅更新 PC 虚拟手柄，沿用这一位流。
+
+1. **易失 SRAM**。Gowin Programmer 执行 SRAM Program and Verify，校验通过。UserCode 为 `0x00000438`，JTAG 确认进入菜单。
+2. **外置游戏 Flash**。6502 识别到 PUYA P25Q32H（JEDEC `85 60 16`）。确认游戏区为空后，将 `mario.NES`、`pig.NES` 分别写入 1、2 号槽。写入后独立回读两个完整槽镜像，各 41,216 字节，逐字节比对通过。其他槽头及默认目录记录保持不变，默认游戏仍为 3 号槽 Balloon。
+3. **FPGA 片内配置 Flash**。Gowin Programmer 通过 FT2CH 通道 0、2.5 MHz 执行 embFlash Erase,Program,Verify，校验通过。随后执行 Reprogram 从片内 Flash 重新加载，读回 UserCode `0x00000438`、状态码 `0x0001B020`。JTAG 返回 `flags=0x20000000`、`menu=True`，确认进入菜单。
+
+编程及重载日志在 `build/V3.1.55/board/`，外置游戏 Flash 的安装及回读日志在 `build/V3.1.56/board/`。本次未做物理断电重启测试，也未直接测量板载按键手势。
