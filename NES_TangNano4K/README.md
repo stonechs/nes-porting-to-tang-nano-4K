@@ -1,4 +1,6 @@
-# Tang Nano 4K NES V3.1.52
+# Tang Nano 4K NES V3.1.53
+
+**V3.1.53 可以用板载按键选游戏。** 元件面朝上、USB-C 在上时，菜单中按右键向下移动一项，按左键启动选中的游戏。游戏中左键返回菜单，右键无操作。虚拟手柄仍可使用。见[按键说明](docs/flash_boot.md)和[验证记录](report/menu_keys_v3.1.53.md)。
 
 V3.1.52 源码改用共享 BDD 译码 6502 微码。与 V3.1.51 相比，微码从 145 降至 131 LUT，CPU 子树合计增加 13 LUT。整机布线后少 8 Logic、多 10 CLS，仍使用 10 块 BSRAM。实板已验证 Balloon、挖地雷、魂斗罗和 Mario 的启动与基本操作，见[微码设计与回归报告](report/microcode_bdd_v3.1.52.md)。已发布的 [V3.1.51 下载包](dist/V3.1.51/README.md)保持不变。
 

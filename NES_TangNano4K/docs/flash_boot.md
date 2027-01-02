@@ -1,4 +1,4 @@
-# V3.1.51 · 多 Mapper 游戏菜单与 Flash 管理
+# V3.1.53 · 多 Mapper 游戏菜单与 Flash 管理
 
 使用 [V3.1.51 完整包](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.51/NES4K_V3.1.51.zip) 时，请按[游戏下载脚本与手柄使用说明](../dist/V3.1.51/README.md)操作。发布包的脚本和 `service.bin` 放在同一目录。下文命令适用于源码工作区。
 
@@ -34,16 +34,17 @@ Mapper 1 和 2 要求 iNES 头的 CHR 数量为 0。没有新增 PPU 外存访�
 py -3.12 -B dist/V3.1.40/virtual_controller.py
 ~~~
 
+- **板载按键（V3.1.53 起）** 元件面朝上，USB-C 在上、HDMI 在下。按右键向下移动光标，按左键启动当前游戏。仅选游戏时无需连接 PC 或打开虚拟手柄。实体键不提供删除确认。
 - **↑ / ↓** 每次按下移动一项，长按不重复。每页 8 项，跨页自动换页，首尾循环。左侧数字是实际槽号，右上角是有效游戏总数。
 - **Enter（Start）** 加载高亮游戏，启动时间随 PRG 容量增加。菜单不会超时自动进入游戏，也不会改写默认槽。
 - **X（B）** 请求删除光标所在的游戏。核对画面底部的槽号和箭头旁的文件名，松开全部按键，再单独按 **Z（A）** 永久删除，或按 **X** 取消。按住 X 或同时按 X、Z 不会确认。删除成功后自动刷新列表。遇到 `DELETE FAILED`，按键返回后先检查槽位。
 - **板载复位** 元件面朝上，USB-C 在上、HDMI 在下。游戏中按一下 USB-C 左边靠 Sipeed 标志的按钮（[USR_KEY_2，15 脚](https://raw.githubusercontent.com/sipeed/sipeed_wiki/main/docs/hardware/zh/tang/Tang-Nano/assets/Tang_nano_4K_0813.jpg)），即可回到菜单，光标回到默认游戏。支持从 Flash 启动和 JTAG 直载的游戏。当前进度会丢失，游戏文件及默认设置不变。虚拟手柄可以保持连接。
-- **按键时间** 建议按住约 50 ms。长按只触发一次。列表显示中、复制游戏、运行 Flash 服务、菜单擦除或主机 HOLD 时忽略按键，操作完成后须松开再按。
+- **按键时间** 板载键没有消抖或自动连发。菜单每帧读取手柄，极短的点按可能错过采样。连续操作时请在两次按压之间松开。复制游戏、运行 Flash 服务、擦除或主机 HOLD 时不接收板载键操作。切换界面时按住左键不会立即触发下一次操作。游戏中右键无操作。
 - **PC 返回菜单** 先关闭虚拟手柄，执行 `py -3.12 -B tools/flash/nes_flash.py menu`，再打开手柄。
 
 ![两个同名游戏，箭头和提示均指向临时测试槽 08](screenshots/delete_confirm_v3.1.47.png)
 
-菜单由[6502 汇编程序](../tools/flash/menu.inc)在板上绘制，按键由 PC 的 JTAG 虚拟手柄发送。安装与比对文件名来自命令行传入的文件名，含扩展名，不含路径。
+菜单由[6502 汇编程序](../tools/flash/menu.inc)在板上绘制。板载按键和 PC 的 JTAG 虚拟手柄共用[虚拟手柄状态寄存器](virtual_controller_design.md)。安装与比对文件名来自命令行传入的文件名，含扩展名，不含路径。
 
 ## 构建和使用
 

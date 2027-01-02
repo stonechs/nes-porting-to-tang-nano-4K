@@ -35,7 +35,7 @@
 
 module NES_TN4K(
         input           clk27M,
-        input           menu_key_n,
+        input           menu_key_n, down_key_n,
         input           flash_miso,
         output          flash_cs_n, flash_clk, flash_mosi,
         // VGA output vga_vo, output vga_ho, output vga_ro, output vga_go, output vga_bo,
@@ -95,6 +95,7 @@ module NES_TN4K(
   wire [31:0] jtag_mapper_flags, jtag_wb_addr, jtag_wb_wdata, jtag_wb_rdata;
   wire [3:0] jtag_wb_sel;
   wire menu_active = flash_loading && jtag_mapper_flags[29];
+  wire menu_request;
   wire jtag_wb_we, jtag_wb_cyc, jtag_wb_ack, jtag_wb_error;
   wire jtag_prg_req, jtag_prg_we;
   wire [21:0] jtag_prg_addr;
@@ -735,7 +736,7 @@ wire audio_strobe;
   wire [5:0] color;
   wire joypad_strobe;
   wire [1:0] joypad_clock;
-  wire [7:0] virtual_pad_state;
+  wire [7:0] jtag_pad_state, virtual_pad_state;
   wire mem_read_cpu, mem_read_ppu;
   wire mem_write;
   reg prg_read_seen = 0, ppu_read_seen = 0;
@@ -853,7 +854,7 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
     .i_sys_clk(clk_nes), .i_rst(jtag_reset_ppu), .tck_pad_i(1'b0), .tms_pad_i(1'b0), .tdi_pad_i(1'b0), .tdo_pad_o(),
     .o_wb_adr(jtag_wb_addr), .o_wb_dat(jtag_wb_wdata), .o_wb_sel(jtag_wb_sel), .o_wb_we(jtag_wb_we), .o_wb_cyc(jtag_wb_cyc),
     .i_wb_rdt(jtag_wb_rdata), .i_wb_ack(jtag_wb_ack), .i_wb_error(jtag_wb_error),
-    .o_serv_hold(jtag_hold), .o_pad_state(virtual_pad_state), .o_status());
+    .o_serv_hold(jtag_hold), .o_pad_state(jtag_pad_state), .o_status());
   // The shipping image keeps USER1 ROM loading and virtual-pad commands but
   // omits optional USER1 diagnostics unless explicitly enabled at compile time.
 `ifdef NES_4K_ENABLE_DIAGNOSTICS
@@ -868,7 +869,7 @@ NES #(.USE_LOGIC_MICROCODE(1), .USE_HYPERRAM_HANDSHAKE(1),
 `endif
   NES4KFlashBoot flash_boot(
     .clk(clk_nes), .reset(jtag_reset_ppu),
-    .menu_key_n(menu_key_n), .frame_tick(ppu_frame_start), .host_hold(jtag_hold),
+    .menu_request(menu_request),
     .cpu_reset(reset_nes), .relinquish(menu_active && jtag_hold), .cpu_addr(cpu_addr), .cpu_we(prg_write), .cpu_data(prg_din),
     .cpu_rd(flash_data), .manager(jtag_mapper_flags[31]), .cart_tag(jtag_mapper_flags[21:16]),
     .meta_we(cpu_cart_we), .meta_valid(cpu_cart_valid), .meta_data(cpu_cart_flags),
@@ -1073,6 +1074,13 @@ sd_controller	sd1 (
   assign conerr = 1'b0;
 `endif
 
+  NES4KVirtualPad virtual_pad(
+      .clk(clk_nes), .reset(jtag_reset_ppu),
+      .menu_key_n(menu_key_n), .down_key_n(down_key_n),
+      .menu_active(menu_active), .loading(flash_loading),
+      .manager(jtag_mapper_flags[31]), .host_hold(jtag_hold),
+      .jtag_buttons(jtag_pad_state), .virtual_pad_state(virtual_pad_state),
+      .menu_request(menu_request));
   wire [7:0] controller1_live_buttons;
   assign controller1_live_buttons = btn_nes | virtual_pad_state;
 

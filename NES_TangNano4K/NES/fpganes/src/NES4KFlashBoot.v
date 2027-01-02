@@ -18,13 +18,13 @@ module NES4KSpiPort(
     );
 endmodule
 
-// A CPU warm boot passes a slot. The physical key always requests the cold menu.
+// A CPU warm boot passes a slot. The left key in a game requests the cold menu.
 // The slot travels in CPU zero page $02. The cartridge tag is for reporting.
 module NES4KFlashBoot #(parameter POWER_ON_BOOT=1) (
     input wire clk, reset, cpu_reset, relinquish, input wire [15:0] cpu_addr,
     input wire cpu_we, input wire [7:0] cpu_data, output wire [7:0] cpu_rd,
     input wire manager, input wire [5:0] cart_tag,
-    input wire menu_key_n, frame_tick, host_hold,
+    input wire menu_request,
     output reg loading, output reg [2:0] bank, output wire restart,
     output wire meta_we, meta_valid, output wire [31:0] meta_data,
     output wire cs_n, sck, mosi, input wire miso
@@ -41,27 +41,6 @@ module NES4KFlashBoot #(parameter POWER_ON_BOOT=1) (
                     {cpu_addr[0] ? manager : active,7'd0};
 
     // $5003 ends a boot/job or re-enters the ROM. $5005 publishes the slot.
-    // Synchronize the active-low key in the PPU domain. Two consecutive
-    // frame samples qualify each edge, without a separate debounce counter.
-    // Consume a press during SPI ownership or host HOLD, never queue it.
-    reg key_meta, key_down, prev_down, armed;
-    wire blocked = loading || manager || host_hold;
-    wire menu_request = frame_tick && key_down && prev_down && armed && !blocked;
-    always @(posedge clk) begin
-        if (reset) begin
-            key_meta <= 0;
-            key_down <= 0;
-            prev_down <= 0;
-            armed <= 0;
-        end else begin
-            key_meta <= !menu_key_n;
-            key_down <= key_meta;
-            if (frame_tick) prev_down <= key_down;
-            if ((blocked && key_down) || menu_request) armed <= 0;
-            else if (frame_tick && !key_down && !prev_down) armed <= 1;
-        end
-    end
-
     assign restart = menu_request || (io_write && regno==3);
     wire enter = menu_request || (!loading && !cpu_data[7]);
     wire publish = loading && io_write && regno==5;

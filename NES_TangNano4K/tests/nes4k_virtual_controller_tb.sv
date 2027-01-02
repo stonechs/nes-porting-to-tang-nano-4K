@@ -17,7 +17,9 @@ module nes4k_virtual_controller_tb;
   reg [1:0] joypad_clock = 0;
   wire [7:0] joypad_bits, joypad_bits2;
   wire [1:0] last_joypad_clock;
-  wire [7:0] live_buttons = pad_state;
+  wire [7:0] live_buttons;
+  reg left_n = 1, right_n = 1, menu = 0, loading = 0, hold = 0;
+  wire menu_request;
 
   always #5 clk = ~clk;
 
@@ -34,6 +36,13 @@ module nes4k_virtual_controller_tb;
     .o_wb_sel(wb_sel), .o_wb_we(wb_we), .o_wb_cyc(wb_cyc),
     .i_wb_rdt(32'h0), .i_wb_ack(1'b0), .i_wb_error(1'b0),
     .o_serv_hold(serv_hold), .o_pad_state(pad_state), .o_status(status)
+  );
+
+  NES4KVirtualPad virtual_pad (
+    .clk(clk), .reset(reset), .menu_key_n(left_n), .down_key_n(right_n),
+    .menu_active(menu), .loading(loading), .manager(1'b0), .host_hold(hold),
+    .jtag_buttons(pad_state), .virtual_pad_state(live_buttons),
+    .menu_request(menu_request)
   );
 
   NES4KJoypadPort joypad (
@@ -146,6 +155,31 @@ module nes4k_virtual_controller_tb;
 
     if (joypad_bits2 !== 8'h00)
       $fatal(1, "Player 2 should remain released");
+    send_pad_command(8'h00);
+    @(negedge clk); loading = 1; menu = 1;
+    // A single-clock input pulse must survive synchronization without filtering.
+    right_n = 0;
+    @(negedge clk); right_n = 1;
+    repeat (2) @(negedge clk);
+    if (live_buttons !== 8'h20) $fatal(1, "Down pulse was filtered");
+    @(negedge clk);
+    if (live_buttons !== 0) $fatal(1, "Down pulse was stretched");
+    left_n = 0;
+    repeat (3) @(negedge clk);
+    if (live_buttons !== 8'h08 || menu_request) $fatal(1, "menu Start");
+    send_pad_command(8'h89);
+    latch_buttons(8'h89);
+    @(negedge clk); left_n = 1; right_n = 0;
+    repeat (3) @(negedge clk);
+    if (live_buttons !== 8'ha9 || joypad_bits !== 8'h89)
+      $fatal(1, "board release lost PC Start or changed a serial snapshot");
+    send_pad_command(8'h00);
+    latch_buttons(8'h20);
+    @(negedge clk); hold = 1;
+    repeat (3) @(negedge clk); hold = 0;
+    repeat (3) @(negedge clk);
+    if (live_buttons !== 0) $fatal(1, "held Down replayed after HOLD");
+    $display("PASS: unfiltered board keys, shared virtual pad, overlapping USER1 and snapshot");
     $display("PASS: USER1 button opcode, independent pad register, latch and NES serial order");
     $finish;
   end

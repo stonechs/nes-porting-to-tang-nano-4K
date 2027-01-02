@@ -1,6 +1,9 @@
 // USR_KEY_2, left of USB-C with the connector at the top. Bank 3 is 1.8 V.
 IO_LOC "menu_key_n" 15;
 IO_PORT "menu_key_n" IO_TYPE=LVCMOS18 PULL_MODE=UP;
+// USR_KEY_1, right of USB-C. Down in the boot menu only.
+IO_LOC "down_key_n" 14;
+IO_PORT "down_key_n" IO_TYPE=LVCMOS18 PULL_MODE=UP;
 IO_LOC "clk27M" 45;
 IO_PORT "clk27M" IO_TYPE=LVCMOS33 PULL_MODE=UP;
 IO_LOC "tmds_clk_p" 28;

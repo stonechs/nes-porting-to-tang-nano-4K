@@ -41,7 +41,7 @@ module flash_cpu_tb;
     reg wel=0;
     wire miso=response[7-bits%8];
     NES4KFlashBoot #(.POWER_ON_BOOT(0)) dut(.clk(clk),.reset(rst),.relinquish(1'b0),
-        .menu_key_n(1'b0),.frame_tick(1'b1),.host_hold(1'b0),
+        .menu_request(1'b0),
         .cpu_reset(stop_cpu),.cpu_addr(addr),.cpu_we(cpu_we),.cpu_data(wr),
         .cpu_rd(spi_rd),.manager(1'b1),.cart_tag(0),
         .meta_we(meta_we),.meta_valid(meta_valid),.restart(ctrl),.loading(loading),

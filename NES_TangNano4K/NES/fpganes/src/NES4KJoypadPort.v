@@ -1,3 +1,36 @@
+// Board keys drive virtual pad bits 3 and 5 in the menu only. Register
+// all eight bits together so a concurrent USER1 update stays atomic.
+module NES4KVirtualPad(
+  input wire clk, reset, menu_key_n, down_key_n,
+  input wire menu_active, loading, manager, host_hold,
+  input wire [7:0] jtag_buttons,
+  output reg [7:0] virtual_pad_state,
+  output wire menu_request
+);
+  reg [1:0] key_meta, key_down, armed;
+  wire blocked = manager || host_hold || (loading && !menu_active);
+  wire [1:0] pressed = key_down & armed;
+  assign menu_request = !loading && !blocked && pressed[0];
+
+  always @(posedge clk) begin
+    if (reset) begin
+      key_meta <= 0;
+      key_down <= 0;
+      armed <= 0;
+      virtual_pad_state <= 0;
+    end else begin
+      // Synchronize the pins only. No debounce timer or frame filter.
+      key_meta <= ~{down_key_n, menu_key_n};
+      key_down <= key_meta;
+      // A press held through a game/menu transition cannot trigger both.
+      if (blocked || menu_request) armed <= 0;
+      else armed <= armed | ~key_down;
+      virtual_pad_state <= jtag_buttons |
+          ((menu_active && !blocked) ? {2'b0, pressed[1], 1'b0, pressed[0], 3'b0} : 8'b0);
+    end
+  end
+endmodule
+
 // Serial NES controller port. Button bit 0 is A and is shifted out first.
 module NES4KJoypadPort(
   input wire clk,

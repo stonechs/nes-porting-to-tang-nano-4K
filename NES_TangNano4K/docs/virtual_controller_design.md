@@ -74,7 +74,9 @@ wire [7:0] controller1_live =
 
 在现有 strobe 锁存位置，把 `joypad_bits` 载入 `controller1_live`。随后保留已有的移位过程。这样 JTAG 状态在一次手柄读取过程中变化时，不会改变正在移出的快照，只会在下一次 NES 锁存手柄时生效。
 
-V3.1.11 移除了用板载按钮模拟手柄的逻辑。V3.1.48 恢复 USB-C 左侧的 USR_KEY_2，仅用于[复位回菜单](flash_boot.md)，不占用手柄位。默认游戏输入仍使用虚拟手柄。可选 USB 手柄分支仍保留，启用时与虚拟状态按位 OR。
+从 V3.1.53 起，[NES4KVirtualPad](../NES/fpganes/src/NES4KJoypadPort.v) 每个 PPU 时钟将 JTAG 的 8 位状态和菜单按键按位 OR，整体写入 `virtual_pad_state`。菜单中，板载左键 USR_KEY_2 对应 Start（bit 3），右键 USR_KEY_1 对应 Down（bit 5）。PC 键位由 USER1 独立保存，板载键松开不会清除 PC 仍按住的同名键。6502 照常经 `$4016` 读取手柄快照。
+
+输入使用两级寄存器同步，无消抖或脉冲展宽。进入游戏后，板载键不再写入手柄按键位，左键单独发出[返回菜单请求](flash_boot.md)，右键无操作。启动、返回菜单或主机接管期间持续按住的按键，须松开后才能再次触发。菜单沿用原有的按下沿检测。
 
 ## 6. PC 工具行为与按键状态
 

@@ -10,21 +10,25 @@ module flash_boot_tb;
     wire menu=busy && flags[29];
     wire deny=busy && !meta_read;
     reg [7:0] buttons=0;
-    reg menu_key_n=1,frame_tick=0;
+    reg menu_key_n=1,down_key_n=1;
+    wire [7:0] virtual_pad_state;
+    wire menu_request;
     integer returns=0;
-    // Compress the interval between frame strobes, keeping both synchronizer stages.
-    task automatic sample_key(input bit down);
+    // Two synchronizer stages followed by one register, no frame qualification.
+    task automatic sample_key(input bit left, input bit right=0);
         begin
-            @(negedge clk); menu_key_n=!down;
-            repeat(4) @(negedge clk);
-            frame_tick=1;
-            @(negedge clk);frame_tick=0;
+            @(negedge clk); menu_key_n=!left; down_key_n=!right;
+            repeat(3) @(negedge clk);
         end
     endtask
     wire [7:0] pad;
     wire strobe;
     wire [1:0] clocks;
-    NES4KJoypadPort port(.clk(clk),.reset(reset),.controller1_buttons(buttons),
+    NES4KVirtualPad virtual_pad(.clk(clk),.reset(reset),.menu_key_n(menu_key_n),
+        .down_key_n(down_key_n),.menu_active(menu),.loading(busy),.manager(flags[31]),
+        .host_hold(hold),.jtag_buttons(buttons),.virtual_pad_state(virtual_pad_state),
+        .menu_request(menu_request));
+    NES4KJoypadPort port(.clk(clk),.reset(reset),.controller1_buttons(virtual_pad_state),
         .joypad_strobe(strobe),.joypad_clock(clocks),.joypad_bits(pad));
     assign err=be || (cyc && deny);
     wire [21:0] pa;
@@ -170,7 +174,7 @@ module flash_boot_tb;
     NES4KFlashBoot dut(.clk(clk),.reset(reset),.cpu_reset(cpu_reset),
         .relinquish(menu && hold),.cpu_addr(cpu_addr),.cpu_we(cpu_we),.cpu_data(wr),.cpu_rd(spi_rd),
         .manager(flags[31]),.cart_tag(flags[21:16]),
-        .menu_key_n(menu_key_n),.frame_tick(frame_tick),.host_hold(hold),
+        .menu_request(menu_request),
         .meta_we(sys_we),.meta_valid(sys_valid),.meta_data(sys_flags),
         .loading(busy),.bank(bank),.restart(commit),
         .cs_n(cs),.sck(sck),.mosi(mosi),.miso(miso));
@@ -366,21 +370,29 @@ module flash_boot_tb;
         if (loaded || flags!='h20000000 || ram[4]!=9 || ram[5]!=8 || !cs)
             $fatal(1,"bad menu count/default: %h %d %d",flags,ram[4],ram[5]);
         if (!menu_chr) $fatal(1,"font not installed");
-        buttons='h20;
+        sample_key(0,1);
+        if (virtual_pad_state!=8'h20) $fatal(1,"right key is not Down");
         repeat(500000) @(negedge clk);
         if (ram[5]!=0 || !menu || !title_seen) $fatal(1,"down wrap/page/name %d %b",ram[5],title_seen);
-        buttons=0;
+        sample_key(0);
+        if (virtual_pad_state!=0) $fatal(1,"Down did not release");
         repeat(150000) @(negedge clk);
+        sample_key(0,1);
+        repeat(300000) @(negedge clk);
+        if (ram[5]!=1) $fatal(1,"second Down did not advance exactly one row");
+        sample_key(0); sample_key(0);
+        repeat(150000) @(negedge clk);
+        press(8'h10);
         buttons='h10;
         repeat(400000) @(negedge clk);
         if (ram[5]!=8 || !menu) $fatal(1,"up wrap or repeat %d",ram[5]);
         buttons=0;
         repeat(150000) @(negedge clk);
-        buttons=8;
+        sample_key(1);
+        if (virtual_pad_state!=8'h08) $fatal(1,"left key is not Start");
         wait(!menu);
-        buttons=0;
         if (!busy || flags!='h403f0000) $fatal(1,"Start failed");
-        $display("PASS menu default, sparse slots, title, wrap, edge-triggered input and Start");
+        $display("PASS physical Down, wrap/page, hold, second Down, virtual Up and physical Start");
         sample_key(1); sample_key(1);
         if(returns) $fatal(1,"interrupted game load");
         wait(!busy);
@@ -393,12 +405,13 @@ module flash_boot_tb;
             if(cpu_addr==16'hc123) break;
         end
         if(cpu_addr!==16'hc123) $fatal(1,"game entry not reached: got %h, expected C123",cpu_addr);
-        // The press during copy is still held. A one-frame bounce after
-        // release must not cause a restart either.
+        // Holding Start through the copy must not reset the game.
         sample_key(1); sample_key(1);
         sample_key(0); sample_key(0);
-        sample_key(1); sample_key(0); sample_key(1);
-        if(returns || busy || !loaded) $fatal(1,"queued press or bounce");
+        sample_key(0,1);
+        if (virtual_pad_state!=0) $fatal(1,"right key reached the game");
+        sample_key(0); sample_key(0);
+        if(returns || busy || !loaded) $fatal(1,"queued Start or right key reset");
         ram[2]=63; buttons=8; // stale slot and Start must not auto-launch
         sample_key(1);
         if(returns!=1 || !busy || loaded || !cpu_reset || flags!='h40000000)
@@ -406,12 +419,14 @@ module flash_boot_tb;
         writes=0;chr_count=0;menu_chr=0;
         wait(menu);
         sample_key(1);sample_key(1);
+        buttons=0;
+        repeat(3) @(negedge clk);
+        if (virtual_pad_state) $fatal(1,"held reset became Start");
         repeat(250000) @(negedge clk);
         if(!menu || loaded || !menu_chr || flags!='h20000000 || ram[4]!=9 || ram[5]!=8 ||
            !cs || erase_count || program_count || returns!=1) $fatal(1,"menu not restored");
-        buttons=0;
         sample_key(0);sample_key(0);
-        $display("PASS game -> key reset -> menu, bounce, held Start, blocked copy");
+        $display("PASS game -> key reset -> menu, held Start, ignored right key, blocked copy");
         hold=1;
         repeat(12) @(negedge clk);
         sample_key(1);sample_key(1);
