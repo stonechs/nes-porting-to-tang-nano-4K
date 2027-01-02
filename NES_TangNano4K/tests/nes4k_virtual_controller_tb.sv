@@ -159,6 +159,15 @@ module nes4k_virtual_controller_tb;
     keys(0); check_pad(0);
   endtask
 
+  task automatic triple_click(input [1:0] key, input [7:0] expected);
+    repeat (2) begin
+      keys(key); frames(4); check_pad({6'b0,key}); keys(0); frames(6);
+    end
+    keys(key); @(negedge clk); check_pad(expected);
+    frames(181); check_pad(expected);
+    keys(0); check_pad(0);
+  endtask
+
   initial begin
     repeat (4) @(posedge clk);
     @(negedge clk);
@@ -212,19 +221,30 @@ module nes4k_virtual_controller_tb;
     keys(0);
     double_hold(1,8'h40);
     double_hold(2,8'h10);
-    double_hold(1,8'h80);
-    double_hold(2,8'h20);
     double_hold(1,8'h40);
     double_hold(2,8'h10);
-    // A second tap without a hold must not consume the next direction.
-    keys(1); frames(2); keys(0); frames(3); keys(1); frames(8); keys(0);
+    triple_click(1,8'h80);
     double_hold(1,8'h80);
+    double_hold(2,8'h10);
+    triple_click(2,8'h20);
+    double_hold(2,8'h20);
+    double_hold(1,8'h80);
+    // Waiting out the third press window must not change direction.
+    keys(1); frames(2); keys(0); frames(3); keys(1); frames(8); keys(0);
+    frames(18);
+    double_hold(1,8'h80);
+    // A short third tap changes direction even without holding it.
+    keys(1); frames(3); keys(0); frames(17); keys(1); frames(8); keys(0);
+    frames(17); keys(1); @(negedge clk); check_pad(8'h40); keys(0);
+    double_hold(1,8'h40);
+    triple_click(2,8'h10);
+    double_hold(2,8'h10);
     // A late second press is an ordinary hold, not a double tap.
     keys(1); frames(2); keys(0); frames(18); keys(1);
-    frames(299); check_pad(1); frames(1); check_pad(8'h08);
+    frames(179); check_pad(1); frames(1); check_pad(8'h08);
     frames(301); check_pad(8'h08);
     keys(0); check_pad(0);
-    keys(2); frames(299); check_pad(2); frames(1); check_pad(8'h04);
+    keys(2); frames(179); check_pad(2); frames(1); check_pad(8'h04);
     keys(0); check_pad(0);
     // Horizontal movement and firing B can overlap.
     keys(1); frames(3); keys(0); frames(2); keys(1); frames(9);
@@ -246,12 +266,12 @@ module nes4k_virtual_controller_tb;
     keys(0); send_pad_command(0); frames(19);
     keys(2); check_pad(2); frames(4); keys(0); frames(3);
     keys(2); frames(9); check_pad(8'h10); keys(0);
-    keys(1); check_pad(1); frames(300); check_pad(8'h08);
+    keys(1); check_pad(1); frames(180); check_pad(8'h08);
     keys(0); keys(3); check_pad(3); latch_buttons(3); frames(600);
     if (resets != 2) $fatal(1, "menu chord did not reset");
     hold=1; frames(610); hold=0; frames(610);
     if (resets != 2) $fatal(1, "reset during/after HOLD");
-    $display("PASS: A/B, double hold L/R and U/D, 5s Start/Select, 10s simultaneous reset");
+    $display("PASS: A/B, repeat double hold, triple reverse, 3s Start/Select, 10s reset");
     $display("PASS: USER1 button opcode, independent pad register, latch and NES serial order");
     $finish;
   end

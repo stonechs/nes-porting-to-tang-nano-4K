@@ -1,33 +1,37 @@
-// One axis per physical key. The first short press opens a second-press
-// window on release. Only a completed double-hold changes the next direction.
+// Each axis remembers its direction. A double-hold reuses it. A third
+// press after two short taps toggles it once and drives the new direction.
 module NES4KPadAxis(
   input wire clk, clear, frame_tick, down,
   output wire [1:0] direction
 );
   localparam [4:0] TAP_FRAMES = 18, HOLD_FRAMES = 9; // 300 / 150 ms at 60 Hz
   reg [4:0] age;
-  reg was_down, pending, second, active, reverse;
+  reg [1:0] taps;
+  reg was_down, active, reverse;
   assign direction = (active && down) ? {reverse, ~reverse} : 2'b00;
   always @(posedge clk) begin
     if (clear) begin
       age <= 0;
       was_down <= 0;
-      pending <= 0;
-      second <= 0;
+      taps <= 0;
       active <= 0;
       reverse <= 0;
     end else begin
       was_down <= down;
       if (down != was_down) begin
         age <= 0;
-        second <= down && pending;
-        pending <= !down && !second && age < TAP_FRAMES;
-        active <= 0;
-        if (active) reverse <= ~reverse;
+        active <= down && taps == 2;
+        if (down) begin
+          if (taps == 2) reverse <= ~reverse;
+        end else begin
+          // Once the second press became a direction, release ends the
+          // gesture. It cannot also count as a tap of a triple click.
+          taps <= (!active && age < TAP_FRAMES) ? taps + 1'b1 : 0;
+        end
       end else if (frame_tick && age < TAP_FRAMES) begin
         age <= age + 1'b1;
-        if (age == TAP_FRAMES-1) pending <= 0;
-        if (second && age == HOLD_FRAMES-1) active <= 1;
+        if (!down && age == TAP_FRAMES-1) taps <= 0;
+        if (down && taps == 1 && age == HOLD_FRAMES-1) active <= 1;
       end
     end
   end
@@ -52,8 +56,8 @@ module NES4KVirtualPad(
       .down(pressed[1]), .direction(vertical));
 
   // Only time an unchanged combination. A chord never generates Start or
-  // Select at 5 s. Both keys must overlap continuously for the full 10 s.
-  localparam [9:0] LONG_FRAMES = 300, RESET_FRAMES = 600;
+  // Select at 3 s. Both keys must overlap continuously for the full 10 s.
+  localparam [9:0] LONG_FRAMES = 180, RESET_FRAMES = 600;
   reg [9:0] duration;
   wire both = &pressed;
   wire same = pressed == previous;
