@@ -1,6 +1,6 @@
 # V3.1.55 · 多 Mapper 游戏菜单与 Flash 管理
 
-使用 [V3.1.51 完整包](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.51/NES4K_V3.1.51.zip) 时，请按[游戏下载脚本与手柄使用说明](../dist/V3.1.51/README.md)操作。发布包的脚本和 `service.bin` 放在同一目录。下文命令适用于源码工作区。
+使用 [V3.1.56 完整包](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.56/NES4K_V3.1.56.zip) 时，请按[游戏下载脚本与手柄使用说明](../dist/V3.1.56/README.md)操作。发布包的脚本和 `service.bin` 放在同一目录。下文命令适用于源码工作区。
 
 **V3.1.46 的 N4K1 游戏槽可以直接保留。** V3.1.45 及更早的游戏槽不会出现在菜单里，直接选槽也会拒绝启动。迁移需用原始 `.nes` 文件重新安装，原来的默认目录和槽号可继续使用。请同时更新位流、`nes_flash.py` 和 `service.bin`。
 
@@ -16,7 +16,7 @@
 | 2 · UxROM | 32 / 64 / 128 / 256 KiB | 8 KiB CHR RAM | 1 / 2 / 4 / 8 |
 | 1 · MMC1 | 32 / 64 / 128 / 256 KiB | 8 KiB CHR RAM | 1 / 2 / 4 / 8 |
 
-**先试运行，再决定是否安装。** 在本目录执行 `py -3.12 -B tools/flash/nes_flash.py load .\roms\game.nes`，将文件名换成自己的游戏。直载只写运行内存，全部回读通过后释放 CPU。**V3.1.50 和 V3.1.51 位流均需配套使用源码版 `nes_flash.py`。** V3.1.49 及更早的脚本会把 CHR 和配置写到现在的 HyperRAM 区域，不能正确启动。新工具连接时先读元数据并检查 USER2 错误位。
+**先试运行，再决定是否安装。** 在本目录执行 `py -3.12 -B tools/flash/nes_flash.py load .\roms\game.nes`，将文件名换成自己的游戏。直载只写运行内存，全部回读通过后释放 CPU。**V3.1.50 及后续位流均需配套使用新版 `nes_flash.py`。** V3.1.49 及更早的脚本会把 CHR 和配置写到现在的 HyperRAM 区域，不能正确启动。新工具连接时先读元数据并检查 USER2 错误位。
 
 Mapper 1 和 2 要求 iNES 头的 CHR 数量为 0。没有新增 PPU 外存访问。Mapper 2 不模拟总线冲突。Mapper 1 支持一块 8 KiB 易失 PRG RAM，所有游戏共用，切换时不保证清零。**即使卡带标记带电池，进度也不会保存到 Flash。** 不支持大于 256 KiB 的 PRG、额外 RAM 分页、特殊板型接线、NES 2.0、Trainer 或四屏镜像。
 

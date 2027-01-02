@@ -1,3 +1,7 @@
+## 2027-01-02 · V3.1.56 有声版交付
+
+[完整包](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.56/NES4K_V3.1.56.zip)包含实板版 `NES4K_V3.1.55.fs`、独立 Gowin 工程、Flash 工具和服务固件、无控制台虚拟手柄、[操作说明](../dist/V3.1.56/README.md)及 SHA256 清单。完整包 SHA256 为 `3ed84a3c73849b559bf73d42d8669895a2176449ddef0e35641e88a656839faa`。工程解压重建通过，54 个工程引用都可解析，生成位流与实板版只有时间注释不同。解压包工具离线测试 41 项通过。未包含游戏 ROM。
+
 ## 2027-01-02 · 实板配置与游戏存储
 
 已将 V3.1.55 位流写入 FPGA 片内配置 Flash 并通过校验。执行 Reprogram 后读回 UserCode `0x00000438`，JTAG 确认进入菜单。外置游戏 Flash 的 1、2 号槽分别安装 Mario、Pig，两个镜像均通过完整回读。默认仍为 3 号槽 Balloon。未做物理断电重启测试。见[实板记录](../report/pad_gestures_v3.1.55.md#实板验证)。

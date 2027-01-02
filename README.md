@@ -5,9 +5,9 @@
 
 **[▶ Online Demo](https://stonechs.github.io/nes-porting-to-tang-nano-4K/)** · Watch Pig, Mario and Balloon Fight with sound.
 
-Play NES games on a Sipeed Tang Nano 4K with **640×480 HDMI video and 48 kHz audio**. The FPGA runs the 6502, PPU, four audio channels, HyperRAM controller and JTAG loader together. Load a game over USB and use your keyboard as a controller.
+Play NES games on a Sipeed Tang Nano 4K with **640×480 HDMI video and 48 kHz audio**. The FPGA runs the 6502, PPU, four audio channels, HyperRAM controller and JTAG loader together. Save the FPGA configuration and games to Flash to play with the two onboard buttons, or connect a PC and use your keyboard.
 
-[Download V3.1.51](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.51/NES4K_V3.1.51.zip) · [Release notes](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.51) · [Run a game](#run-a-game) · [4K project guide](NES_TangNano4K/README.md) · [Retrospective](NES_TangNano4K/docs/NES_TangNano4K_development_retrospective.en.md) · [Original 9K project](#tang-nano-9k-project)
+[Download V3.1.56](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.56/NES4K_V3.1.56.zip) · [Release notes](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.56) · [Run a game](#run-a-game) · [4K project guide](NES_TangNano4K/README.md) · [Retrospective](NES_TangNano4K/docs/NES_TangNano4K_development_retrospective.en.md) · [Original 9K project](#tang-nano-9k-project)
 
 ## Gameplay with sound
 
@@ -28,12 +28,12 @@ Captured over HDMI on **V3.1.51** after loading Contra from the board’s extern
 
 ## Run a game
 
-**V3.1.51 requires the new `nes_flash.py` from the full package.** Older loaders use incompatible addresses. Do not run `load_rom_user1.py` directly.
+**V3.1.56 includes the board-tested V3.1.55 bitstream and an updated Windows controller.** If you already run V3.1.55, only the controller scripts need updating. Use the bundled `nes_flash.py` to load games. Loaders from V3.1.49 and earlier use incompatible addresses. No game ROMs are included.
 
-Supply an iNES game for Mapper 0 (NROM), Mapper 1 (MMC1 with CHR RAM) or Mapper 2 (UxROM with CHR RAM). See the [package guide](NES_TangNano4K/dist/V3.1.51/README.md) for ROM sizes and Flash commands.
+Supply an iNES game for Mapper 0 (NROM), Mapper 1 (MMC1 with CHR RAM) or Mapper 2 (UxROM with CHR RAM). See the [package guide](NES_TangNano4K/dist/V3.1.56/README.md) for ROM sizes and Flash commands.
 
 1. Connect the board to a Windows PC over USB and a display over HDMI. Install Python 3.12 with Tkinter and Gowin Programmer.
-2. Extract the full ZIP into a new folder. In Gowin Programmer, run **SRAM Program and Verify** on `NES4K_V3.1.51.fs`, then release the JTAG connection.
+2. Extract the full ZIP into a new folder. In Gowin Programmer, run **SRAM Program and Verify** on `NES4K_V3.1.55.fs`, then release the JTAG connection.
 3. Open PowerShell in the extracted folder. Replace the ROM path below, load the game and start the controller.
 
 ```powershell
@@ -43,7 +43,22 @@ py -3.12 .\virtual_controller.py
 
 To save the game to external Flash, replace `load` with `install`. Close the controller before downloading. For a custom DLL path, add `--ftd2xx "D:\path\ftd2xx.dll"` before `load` or `install`, and at the end of the controller command.
 
-Keep the controller window in focus. Use the **arrow keys** to move, **Z** for A, **X** for B, **Enter** for Start and **Space** for Select. Losing focus releases all buttons. Close the controller before switching games, then rerun the two commands. You can keep the FPGA configured between games.
+You can also double-click `virtual_controller.pyw` to open the controller without a console. Keep it beside `virtual_controller.py`. Keep the controller window in focus. Use the **arrow keys** to move, **Z** for A, **X** for B, **Enter** for Start and **Space** for Select. Losing focus releases all buttons. Close the controller before switching games, then rerun the two commands. You can keep the FPGA configured between games.
+
+### Onboard controls and standalone boot
+
+Hold the board component side up with USB-C at the top. **Double-tap and hold to move in the current direction. Triple-tap to reverse it.** For example, triple-tap the right button to move down, then double-tap and hold it to move down again. Hold the left button for 3 seconds to launch the selected game.
+
+| Gesture | Left button | Right button |
+|---|---|---|
+| Tap | A | B |
+| Double-tap and hold | Horizontal, initially left | Vertical, initially up |
+| Triple-tap | Reverse left/right | Reverse up/down |
+| Single hold for 3 seconds | Start | Select |
+
+Hold both onboard buttons for **10 seconds** to reset to the menu. In the menu, press **A+B** (Z+X) to request deletion. Check the slot number, release all buttons, then press and release A alone to permanently delete the game. B cancels. Holding both buttons to reset cannot confirm deletion.
+
+For standalone boot, use **embFlash Erase,Program,Verify** in Gowin Programmer with `NES4K_V3.1.55.fs`. This replaces the existing FPGA configuration. Install games separately in external Flash with `nes_flash.py install`. [Board verification](NES_TangNano4K/report/pad_gestures_v3.1.55.md#实板验证) · [Package guide](NES_TangNano4K/dist/V3.1.56/README.md)
 
 ## How the NES fits on the 4K
 
@@ -55,13 +70,14 @@ With four-channel audio enabled, **post-route Logic fell 38.0%** between V3.1.19
 
 | Build | Logic / 4,608 | BSRAM / 10 | Milestone |
 |---|---:|---:|---|
-| [V3.1.19](NES_TangNano4K/report/black_screen_nrom_v3.1.19.md) | 4,543 | 10 | NROM with HDMI audio |
-| [V3.1.28](NES_TangNano4K/report/compact_hyperram_v3.1.28.md) | 3,142 | 10 | Single-word HyperRAM controller |
-| [V3.1.29](NES_TangNano4K/report/area_v3.1.29.md) | 2,803 | 10 | Shared audio arithmetic and lookup slots |
-| [V3.1.31](NES_TangNano4K/report/microcode_joint_v3.1.31.md) | 2,972 | 9 | Release build trades logic for one free BSRAM |
-| [V3.1.36](NES_TangNano4K/docs/project_status.md) | 2,881 | 9 | Previous mainline RTL at `401385e` |
-| [V3.1.40](NES_TangNano4K/report/jtag_sampling_v3.1.40.md) | 2,815 | 9 | Mainline RTL from `61006f4` with optimized CPU decode and two-stage USER1 sampling |
+| [V3.1.55](NES_TangNano4K/report/pad_gestures_v3.1.55.md) | 3,182 | 10 | Shared 6502 microcode decoder and two-button controls. This bitstream ships with V3.1.56. |
 | [V3.1.51](NES_TangNano4K/report/jtag_meta_v3.1.51.md) | 3,116 | 10 | Flash menu, MMC1 and UxROM support, 22-bit JTAG word addresses |
+| [V3.1.40](NES_TangNano4K/report/jtag_sampling_v3.1.40.md) | 2,815 | 9 | Mainline RTL from `61006f4` with optimized CPU decode and two-stage USER1 sampling |
+| [V3.1.36](NES_TangNano4K/docs/project_status.md) | 2,881 | 9 | Previous mainline RTL at `401385e` |
+| [V3.1.31](NES_TangNano4K/report/microcode_joint_v3.1.31.md) | 2,972 | 9 | Release build trades logic for one free BSRAM |
+| [V3.1.29](NES_TangNano4K/report/area_v3.1.29.md) | 2,803 | 10 | Shared audio arithmetic and lookup slots |
+| [V3.1.28](NES_TangNano4K/report/compact_hyperram_v3.1.28.md) | 3,142 | 10 | Single-word HyperRAM controller |
+| [V3.1.19](NES_TangNano4K/report/black_screen_nrom_v3.1.19.md) | 4,543 | 10 | NROM with HDMI audio |
 
 - **Memory traffic.** The 8-bit CPU reads from a cached 32-bit PRG word. The controller transfers one aligned word per request. Keeping CHR and nametables on chip lets the PPU fetch graphics without waiting for HyperRAM.
 - **Shared memory and arithmetic.** Each CPU cycle spans three PPU dots. One RAM read slot per dot serves sprite evaluation. The other rotates through opcode decode and two audio mixing tables. Four independent audio channels take turns using one update circuit.

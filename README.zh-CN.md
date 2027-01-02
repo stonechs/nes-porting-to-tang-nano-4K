@@ -5,9 +5,9 @@
 
 **[▶ 在线看实机演示](https://stonechs.github.io/nes-porting-to-tang-nano-4K/)** · 《三只小猪》《超级马里奥兄弟》《气球大战》均为 HDMI 实机录制，带游戏原声。
 
-一块 Sipeed Tang Nano 4K 就能运行 NES 游戏，通过同一根 HDMI 线输出 **640×480 画面和 48 kHz 音频**。6502 CPU、PPU、四路音频、HyperRAM 控制器和 JTAG 加载器都在 FPGA 上运行。电脑只需通过 USB 加载游戏，再用键盘充当手柄。
+一块 Sipeed Tang Nano 4K 就能运行 NES 游戏，通过同一根 HDMI 线输出 **640×480 画面和 48 kHz 音频**。6502 CPU、PPU、四路音频、HyperRAM 控制器和 JTAG 加载器都在 FPGA 上运行。将位流写入 FPGA 片内 Flash、把游戏安装到外置 Flash 后，接上电源和显示器就能用板载双键选游戏，也可以连接电脑用键盘控制。
 
-[下载 V3.1.51](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.51/NES4K_V3.1.51.zip) · [发布说明](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.51) · [运行游戏](#运行游戏) · [4K 工程说明](NES_TangNano4K/README.md) · [移植复盘](NES_TangNano4K/docs/NES_TangNano4K_development_retrospective.md) · [原版 9K 工程](#原版-9k-工程)
+[下载 V3.1.56](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/download/V3.1.56/NES4K_V3.1.56.zip) · [发布说明](https://github.com/stonechs/nes-porting-to-tang-nano-4K/releases/tag/V3.1.56) · [运行游戏](#运行游戏) · [4K 工程说明](NES_TangNano4K/README.md) · [移植复盘](NES_TangNano4K/docs/NES_TangNano4K_development_retrospective.md) · [原版 9K 工程](#原版-9k-工程)
 
 ## 有声实机演示
 
@@ -28,12 +28,12 @@
 
 ## 运行游戏
 
-**V3.1.51 必须使用完整包中的新版 `nes_flash.py`。** 旧版下载器的地址不兼容。请勿直接运行 `load_rom_user1.py`。
+**V3.1.56 完整包包含实板验证过的 V3.1.55 位流和新版 Windows 手柄。** 已经使用该位流的用户只需更新手柄脚本。下载游戏请用包内的 `nes_flash.py`，V3.1.49 及更早的下载器地址不兼容。包内不含游戏 ROM。
 
-请自备 iNES 游戏。支持 Mapper 0（NROM）和使用 CHR RAM 的 Mapper 1（MMC1）、Mapper 2（UxROM）。[下载与手柄说明](NES_TangNano4K/dist/V3.1.51/README.md)列出了容量限制和 Flash 管理命令。
+请自备 iNES 游戏。支持 Mapper 0（NROM）和使用 CHR RAM 的 Mapper 1（MMC1）、Mapper 2（UxROM）。[下载与手柄说明](NES_TangNano4K/dist/V3.1.56/README.md)列出了容量限制和 Flash 管理命令。
 
 1. 用 USB 连接 Windows 电脑，用 HDMI 连接显示器。安装带 Tkinter 的 Python 3.12 和 Gowin Programmer。
-2. 将完整包解压到新目录。在 Gowin Programmer 中对 `NES4K_V3.1.51.fs` 执行 **SRAM Program and Verify**，完成后释放 JTAG。
+2. 将完整包解压到新目录。在 Gowin Programmer 中对 `NES4K_V3.1.55.fs` 执行 **SRAM Program and Verify**，完成后释放 JTAG。
 3. 在解压目录打开 PowerShell。将示例路径换成自己的 ROM，先直载游戏，再打开手柄。
 
 ```powershell
@@ -45,7 +45,7 @@ py -3.12 .\virtual_controller.py
 
 ### 键盘手柄
 
-保持虚拟手柄窗口处于前台。切换到其他窗口时，脚本会自动松开所有按键。
+也可以直接双击 `virtual_controller.pyw`，只打开手柄窗口。请把它和 `virtual_controller.py` 放在一起，并保持窗口处于前台。切换到其他窗口时，脚本会自动松开所有按键。
 
 | 键盘 | NES 手柄 |
 |---|---|
@@ -57,6 +57,21 @@ py -3.12 .\virtual_controller.py
 
 **换游戏时**，先关闭手柄窗口，再用新的 ROM 路径依次运行上面两条命令。只要开发板没有断电，就无需重新下载位流。
 
+### 板载双键与独立启动
+
+元件面朝上，USB-C 在上。**双击按住重复当前方向，三击才换向**。例如，右键快速三击切换到向下，再双击按住可继续下移。按住左键 3 秒启动选中的游戏。
+
+| 操作 | 左键 | 右键 |
+|---|---|---|
+| 短按 | A | B |
+| 双击，第二次按住 | 水平方向，初始向左 | 垂直方向，初始向上 |
+| 三击 | 左右切换 | 上下切换 |
+| 单次按住 3 秒 | Start | Select |
+
+两键一起按满 **10 秒**复位回菜单。菜单同时按 **A+B**（键盘 Z+X）请求删除。核对槽号，松开所有键后单独按下再松开 A 才会永久删除，按 B 取消。持续按住两键复位不会确认删除。
+
+要让开发板脱离电脑运行，用 Gowin Programmer 的 **embFlash Erase,Program,Verify** 把 `NES4K_V3.1.55.fs` 写入 FPGA 片内配置 Flash。这会替换原有 FPGA 配置。游戏用 `nes_flash.py install` 另行写入外置 Flash。[实板重载验证](NES_TangNano4K/report/pad_gestures_v3.1.55.md#实板验证) · [操作说明](NES_TangNano4K/dist/V3.1.56/README.md)
+
 ## 怎样把有声 NES 装进 4K
 
 这个项目基于 [hi631 的 Tang Nano 9K 工程](https://github.com/hi631/tang-nano-9K)和 Ludvig Strigeus 的 fpganes 内核。移植到 4K 后，我们把原先的 PSRAM 接口换成了自研 HyperRAM 控制器，通过 JTAG 加载 ROM 和接收手柄输入。两路脉冲波、一路三角波和一路噪声混合成 16 位 PCM，HDMI 左右声道输出相同的混音。DMC 未启用。
@@ -65,13 +80,14 @@ py -3.12 .\virtual_controller.py
 
 | 版本 | Logic / 4,608 | BSRAM / 10 | 主要变化 |
 |---|---:|---:|---|
-| [V3.1.19](NES_TangNano4K/report/black_screen_nrom_v3.1.19.md) | 4,543 | 10 | NROM 游戏支持 HDMI 音频输出 |
-| [V3.1.28](NES_TangNano4K/report/compact_hyperram_v3.1.28.md) | 3,142 | 10 | 用底层 I/O 原语重写 HyperRAM PHY，每次传输一个 32 位字 |
-| [V3.1.29](NES_TangNano4K/report/area_v3.1.29.md) | 2,803 | 10 | 音频通道共用运算电路，查表分时使用 RAM 读口 |
-| [V3.1.31](NES_TangNano4K/report/microcode_joint_v3.1.31.md) | 2,972 | 9 | 发布版用 LUT 实现 CPU 微码，腾出一块 BSRAM |
-| [V3.1.36](NES_TangNano4K/docs/project_status.md) | 2,881 | 9 | 此前的主线 RTL 对应提交 `401385e` |
-| [V3.1.40](NES_TangNano4K/report/jtag_sampling_v3.1.40.md) | 2,815 | 9 | 主线 RTL 来自 `61006f4`，优化 CPU 译码，恢复 USER1 两级采样 |
+| [V3.1.55](NES_TangNano4K/report/pad_gestures_v3.1.55.md) | 3,182 | 10 | 共享 6502 微码译码、板载双键手柄，V3.1.56 沿用此位流 |
 | [V3.1.51](NES_TangNano4K/report/jtag_meta_v3.1.51.md) | 3,116 | 10 | 外置 Flash 菜单、MMC1 与 UxROM、22 位 JTAG 字地址 |
+| [V3.1.40](NES_TangNano4K/report/jtag_sampling_v3.1.40.md) | 2,815 | 9 | 主线 RTL 来自 `61006f4`，优化 CPU 译码，恢复 USER1 两级采样 |
+| [V3.1.36](NES_TangNano4K/docs/project_status.md) | 2,881 | 9 | 此前的主线 RTL 对应提交 `401385e` |
+| [V3.1.31](NES_TangNano4K/report/microcode_joint_v3.1.31.md) | 2,972 | 9 | 发布版用 LUT 实现 CPU 微码，腾出一块 BSRAM |
+| [V3.1.29](NES_TangNano4K/report/area_v3.1.29.md) | 2,803 | 10 | 音频通道共用运算电路，查表分时使用 RAM 读口 |
+| [V3.1.28](NES_TangNano4K/report/compact_hyperram_v3.1.28.md) | 3,142 | 10 | 用底层 I/O 原语重写 HyperRAM PHY，每次传输一个 32 位字 |
+| [V3.1.19](NES_TangNano4K/report/black_screen_nrom_v3.1.19.md) | 4,543 | 10 | NROM 游戏支持 HDMI 音频输出 |
 
 - **存储访问。** 8 位 CPU 从缓存的 32 位 PRG 字中取出所需字节。HyperRAM 控制器每次只传一个对齐的字。CHR 和名称表放在片内，PPU 取图时无需等待外存。
 - **存储和运算复用。** 每个 CPU 周期有三个 PPU 点。每个点给精灵求值保留一次 RAM 读取机会，另一次由操作码译码和两张音频混音表轮流使用。四个音频通道各自保存状态，共用一套更新电路。
